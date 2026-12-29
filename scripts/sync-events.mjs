@@ -1,1 +1,184 @@
+// scripts/sync-events.mjs
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+const TICKETMASTER_API_KEY = process.env.TICKETMASTER_API_KEY;
 
+if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+  throw new Error('Missing SUPABASE_URL or SUPABASE_SECRET_KEY');
+}
+
+const RSS_FEEDS = [
+  { id: 'bellingham', name: 'City of Bellingham Events', url: 'https://www.bellingham.org/events/feed/', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'lynden', name: 'Lynden Chamber Events', url: 'https://www.lynden.org/events/feed/', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'ferndale', name: 'Ferndale Downtown Events', url: 'https://www.ferndaledowntown.com/events/feed/', town: 'Ferndale', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'abbotsford', name: 'Tourism Abbotsford', url: 'https://tourismabbotsford.ca/feed/', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'langley', name: 'Tourism Langley', url: 'https://tourism-langley.ca/feed/', town: 'Langley', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'chilliwack', name: 'Tourism Chilliwack', url: 'https://tourismchilliwack.com/feed/', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'wcls', name: 'Whatcom County Library System', url: 'https://www.wcls.org/feed/', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Libraries' }
+];
+
+const NEWS_BLOCKLIST = /\b(police|arrest|crash|fatal|construction|detour|obituary|budget|council|ordinance|zoning|press release|closure|advisory|crime|news|opinion|editorial|election|vote|ballot|tax|levy|hearing|meeting minutes|agenda)\b/i;
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function stripHtml(str = '') {
+  return str.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function decodeXml(str = '') {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function extractTag(block, tag) {
+  const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+  return m ? decodeXml(stripHtml(m[1])) : '';
+}
+
+async function fetchTicketmasterEvents() {
+  if (!TICKETMASTER_API_KEY) {
+    console.log('No TICKETMASTER_API_KEY set; skipping Ticketmaster.');
+    return [];
+  }
+  const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  // Search around Lynden / Bellingham / Abbotsford (60 mile radius covers Whatcom, Skagit & Fraser Valley)
+  const url = `https://app.ticketmaster.com/discovery/v2/events.json?apikey=${encodeURIComponent(TICKETMASTER_API_KEY)}&latlong=48.9465,-122.4521&radius=60&unit=miles&size=50&sort=date,asc&startDateTime=${encodeURIComponent(nowIso)}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      console.error('Ticketmaster error:', res.status, await res.text());
+      return [];
+    }
+    const json = await res.json();
+    const events = json?._embedded?.events || [];
+    return events.map(ev => {
+      const venue = ev._embedded?.venues?.[0];
+      const city = venue?.city?.name || 'Bellingham';
+      const country = venue?.country?.countryCode === 'CA' ? 'BC' : 'US';
+      const area = country === 'BC' ? 'BC (~90 min)' : (city === 'Mount Vernon' || city === 'Burlington' || city === 'Anacortes' ? 'Skagit County' : 'Whatcom County');
+      const segment = ev.classifications?.[0]?.segment?.name || '';
+      const category = segment === 'Sports' ? 'Sports'
+        : segment === 'Music' || segment === 'Arts & Theatre' ? 'Music & Arts'
+        : segment === 'Family' ? 'Family'
+        : 'Community';
+      const img = ev.images?.find(i => i.ratio === '16_9' && i.width >= 600)?.url || ev.images?.[0]?.url || '';
+      const localDate = ev.dates?.start?.localDate || todayISO();
+      const localTime = ev.dates?.start?.localTime ? ev.dates.start.localTime.slice(0, 5) : 'Check link';
+
+      return {
+        external_id: `tm-${ev.id}`,
+        title: ev.name,
+        town: city,
+        area,
+        region: country,
+        event_date: localDate,
+        time: localTime,
+        category,
+        who: category === 'Family' ? 'Family' : 'All Ages',
+        frequency: 'one-time',
+        price: 0,
+        drive_min: country === 'BC' ? 45 : 25,
+        match_score: 90,
+        source: 'Ticketmaster',
+        source_group: 'Cities & Tourism',
+        social_platform: '',
+        url: ev.url || 'https://www.ticketmaster.com/',
+        image_url: img,
+        description: ev.info || (venue?.name ? `Live at ${venue.name} in ${city}. Tap to view ticket details and showtimes.` : `Live event in ${city}.`)
+      };
+    });
+  } catch (err) {
+    console.error('Ticketmaster fetch failed:', err.message);
+    return [];
+  }
+}
+
+async function fetchRssEvents() {
+  const out = [];
+  for (const feed of RSS_FEEDS) {
+    try {
+      const res = await fetch(feed.url, { headers: { 'User-Agent': 'PNWEventsBot/1.0' } });
+      if (!res.ok) continue;
+      const xml = await res.text();
+      const items = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+      for (const block of items.slice(0, 12)) {
+        const title = extractTag(block, 'title');
+        const desc = extractTag(block, 'description');
+        const link = extractTag(block, 'link') || feed.url;
+        const pubDate = extractTag(block, 'pubDate');
+        if (!title || NEWS_BLOCKLIST.test(`${title} ${desc}`)) continue;
+
+        let eventDate = todayISO();
+        if (pubDate) {
+          const parsed = new Date(pubDate);
+          if (!isNaN(parsed.getTime())) {
+            const iso = parsed.toISOString().slice(0, 10);
+            if (iso >= todayISO()) eventDate = iso;
+          }
+        }
+
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50);
+        out.push({
+          external_id: `rss-${feed.id}-${slug}`,
+          title,
+          town: feed.town,
+          area: feed.area,
+          region: feed.region,
+          event_date: eventDate,
+          time: 'Check link',
+          category: feed.group === 'Libraries' ? 'Family' : 'Community',
+          who: 'All Ages',
+          frequency: 'one-time',
+          price: 0,
+          drive_min: feed.town === 'Lynden' ? 5 : 25,
+          match_score: 85,
+          source: feed.name,
+          source_group: feed.group,
+          social_platform: '',
+          url: link,
+          image_url: '',
+          description: desc.slice(0, 220)
+        });
+      }
+    } catch (err) {
+      console.error(`RSS failed (${feed.id}):`, err.message);
+    }
+  }
+  return out;
+}
+
+async function upsertToSupabase(rows) {
+  if (!rows.length) {
+    console.log('No rows to upsert.');
+    return;
+  }
+  // Deduplicate by external_id inside this batch
+  const deduped = Array.from(new Map(rows.map(r => [r.external_id, r])).values());
+  const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/events?on_conflict=external_id`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_SECRET_KEY,
+      'Authorization': `Bearer ${SUPABASE_SECRET_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify(deduped)
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase upsert failed: ${res.status} ${await res.text()}`);
+  }
+  console.log(`Synced ${deduped.length} events to Supabase.`);
+}
+
+const [tmEvents, rssEvents] = await Promise.all([
+  fetchTicketmasterEvents(),
+  fetchRssEvents()
+]);
+await upsertToSupabase([...tmEvents, ...rssEvents]);
