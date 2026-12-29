@@ -1,0 +1,26 @@
+name: Sync PNW Events to Supabase
+
+on:
+  schedule:
+    # Runs every 6 hours at :17 past the hour (avoids top-of-hour congestion)
+    - cron: '17 */6 * * *'
+  workflow_dispatch: # Lets you click "Run workflow" manually anytime
+
+concurrency:
+  group: sync-pnw-events
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Fetch Ticketmaster & RSS events and upsert to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: node scripts/sync-events.mjs
