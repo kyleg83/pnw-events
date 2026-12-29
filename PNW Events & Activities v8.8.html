@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PNW Events &amp; Activities v8.8</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pnw: {
+              forest: '#0f2d4a',
+              pine: '#163e66',
+              slate: '#334155'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Hero Header -->
+  <header class="bg-gradient-to-r from-[#0b2239] via-[#103256] to-[#1d4ed8] text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-lg shrink-0 shadow-sm">
+          &#127794;
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
+            <span>PNW Events &amp; Activities</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v8.8</span>
+          </h1>
+          <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="auth-toggle-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+          <span id="auth-btn-icon">&#128100;</span>
+          <span id="auth-btn-label" class="hidden sm:inline">Sign In</span>
+        </button>
+        <button id="watchlist-toggle-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+          <span>&#9733;</span>
+          <span class="hidden sm:inline">Saved</span>
+          <span id="watchlist-count" class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-px rounded-full leading-tight">0</span>
+        </button>
+        <button id="menu-toggle-btn" type="button" aria-label="Open menu" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Conditions Bar -->
+    <div class="bg-black/20 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-start sm:items-center justify-between gap-2 text-[11px]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">Border Wait:</span>
+            <span id="cond-border" class="font-semibold text-white">Lynden 5m &bull; Sumas 10m &bull; Peace Arch 15m</span>
+          </div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">Lynden:</span>
+            <span id="cond-temp" class="font-semibold text-white">41&deg;F</span>
+          </div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">Deception Pass:</span>
+            <span id="cond-pass" class="font-semibold text-emerald-300">Open</span>
+          </div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">Mt. Baker Hwy (542):</span>
+            <span id="cond-baker" class="font-semibold text-emerald-300">Open</span>
+          </div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">N. Cascades (SR 20):</span>
+            <span id="cond-sr20" class="font-semibold text-amber-300">Winter Closure</span>
+          </div>
+          <span class="text-white/25 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1">
+            <span class="text-blue-200">Tide (Cherry Pt):</span>
+            <span id="cond-tide" class="font-semibold text-white">Loading...</span>
+          </div>
+        </div>
+        <button id="refresh-conditions-btn" type="button" title="Refresh live conditions & fetch new events" aria-label="Refresh live conditions and fetch new events" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[11px] font-bold transition cursor-pointer shrink-0 disabled:opacity-60">
+          <span id="refresh-conditions-icon" class="inline-block">&#8635;</span>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Signed-Out Preview Banner (hidden when signed in) -->
+    <section id="preview-banner" class="hidden rounded-2xl bg-gradient-to-r from-[#0b2239] via-[#103256] to-[#1d4ed8] text-white p-5 sm:p-6 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1 max-w-2xl">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-blue-200">Whatcom &bull; Skagit &bull; BC Event Radar</p>
+        <h2 class="text-lg sm:text-xl font-extrabold leading-tight">Every local event in one clean feed&mdash;no digging through 20 Facebook pages.</h2>
+        <p class="text-xs text-blue-100/90 leading-relaxed">Browse a preview below. Create a free account to unlock all 35+ upcoming events, smart filters, School Break Mode, saved watchlists, and personal notes synced across devices.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+        <button id="preview-signin-btn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white text-[#0b2239] hover:bg-blue-50 text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap">Sign In / Join Free</button>
+      </div>
+    </section>
+
+    <!-- Filter Controls Bar -->
+    <section id="filter-section" class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div id="filter-lock-overlay" class="hidden absolute inset-0 z-10 rounded-2xl bg-white/55 backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer" title="Sign in to unlock filters">
+        <div class="bg-white border border-slate-200 shadow-md rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs font-bold text-slate-800">
+          <span>&#128274;</span>
+          <span>Sign in free to unlock filters, search &amp; School Break Mode</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label for="filter-when" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">When are you going?</label>
+          <select id="filter-when" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">All Upcoming</option>
+            <option value="today">Today</option>
+            <option value="weekend">This Weekend</option>
+            <option value="week">Next 7 Days</option>
+            <option value="month">Next 30 Days</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-who" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Who's going?</label>
+          <select id="filter-who" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">Anyone (Use Preferences)</option>
+            <option value="Kids">Kids</option>
+            <option value="Teens">Teens</option>
+            <option value="Young Adults">Young Adults</option>
+            <option value="Couples">Couples / Date</option>
+            <option value="Family">Family</option>
+            <option value="Older Folks">Older Folks / Seniors</option>
+            <option value="Adults">Adults</option>
+            <option value="All Ages">All Ages</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-freq" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">One-Time vs. Weekly</label>
+          <select id="filter-freq" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">All Types</option>
+            <option value="one-time">One-Time Events</option>
+            <option value="weekly">Weekly / Recurring</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-group" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Group By</label>
+          <select id="filter-group" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="none">None (Flat Grid)</option>
+            <option value="category">Category</option>
+            <option value="area">Area / County</option>
+            <option value="schools">Schools &amp; Colleges</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filter-sort" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sort By</label>
+          <select id="filter-sort" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="match">Best Match</option>
+            <option value="date">Soonest Date</option>
+            <option value="drive">Shortest Drive</option>
+            <option value="price">Lowest Price</option>
+            <option value="schools">Schools &amp; Colleges First</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+          <input id="search-input" type="search" placeholder="Search events, towns, or keywords..." class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 cursor-pointer">
+            <input id="school-break-toggle" type="checkbox" class="accent-amber-600 rounded" />
+            <span>School Break Mode</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span id="results-count" class="font-semibold text-slate-700">0 events</span>
+          <button id="quick-submit-btn" type="button" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline cursor-pointer">Submit Event</button>
+          <span class="text-slate-300">|</span>
+          <button id="quick-choose-btn" type="button" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline cursor-pointer">Preferences</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Events Grid Container -->
+    <section id="events-container" class="space-y-6"></section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
+    <p>PNW Events &amp; Activities v8.8 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p class="flex items-center justify-center gap-3">
+      <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
+      <span class="text-slate-300">|</span>
+      <a href="#terms" data-legal-open="terms" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Terms of Service</a>
+    </p>
+  </footer>
+
+  <!-- Backdrop -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 z-40 hidden"></div>
+
+  <!-- Slide-out Menu & Settings Drawer -->
+  <aside id="menu-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-900">Menu &amp; Settings</h2>
+        <p class="text-[11px] text-slate-500">Customize your PNW event radar</p>
+      </div>
+      <button id="close-menu-btn" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+      <!-- Featured: Preferences -->
+      <div class="space-y-2">
+        <button id="menu-feeds-btn" type="button" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-pnw-forest to-blue-700 hover:from-pnw-pine hover:to-blue-800 text-white shadow-md transition cursor-pointer">
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-xl leading-none">&#127919;</span>
+            <div>
+              <p class="text-sm font-extrabold leading-tight">Preferences</p>
+              <p class="text-[11px] text-blue-100/90 leading-tight mt-0.5">Pick towns, areas &amp; local sources</p>
+            </div>
+          </div>
+          <span class="text-white/80 text-sm font-bold">&rarr;</span>
+        </button>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Actions</p>
+        <button id="menu-scan-btn" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60">
+          <span>&#128225;</span>
+          <span>Run Free Scan</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="menu-add-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <span>&#10133;</span><span>Add Item</span>
+          </button>
+          <button id="menu-notes-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <span>&#128221;</span><span>Personal Notes</span>
+          </button>
+          <button id="menu-submit-btn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-xs font-bold text-emerald-800 cursor-pointer">
+            <span>&#128228;</span><span>Submit Community Event</span>
+          </button>
+          <button id="menu-share-btn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            <span>&#128203;</span><span>Copy Saved Plans</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Match Settings -->
+      <div class="space-y-3 pt-4 border-t border-slate-200">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Match Settings</p>
+          <button id="reset-match-btn" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="min-match-slider" class="text-xs font-semibold text-slate-700">Min. Match Score</label>
+            <span id="min-match-value" class="text-xs font-bold text-blue-700">0%</span>
+          </div>
+          <input id="min-match-slider" type="range" min="0" max="100" step="5" value="0" class="w-full accent-blue-600 cursor-pointer" />
+        </div>
+
+        <div class="pt-3 border-t border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="max-events-slider" class="text-xs font-semibold text-slate-700">Max Events to Show</label>
+            <span id="max-events-value" class="text-xs font-bold text-blue-700">All</span>
+          </div>
+          <input id="max-events-slider" type="range" min="10" max="500" step="10" value="500" class="w-full accent-blue-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>10</span>
+            <span>250</span>
+            <span>All</span>
+          </div>
+        </div>
+
+        <div id="category-sliders-container" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Watchlist Drawer -->
+  <aside id="watchlist-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-amber-50">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-900">&#9733; Saved Watchlist</h2>
+        <p class="text-[11px] text-slate-500">Your starred events &amp; plans</p>
+      </div>
+      <button id="close-watchlist-btn" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+    </div>
+    <div id="watchlist-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  </aside>
+
+  <!-- Preferences Modal (Locations + Local Sources) -->
+  <div id="feeds-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Preferences</h3>
+          <p class="text-[11px] text-slate-500">Select the towns, regions, and local sources you want to see in your feed.</p>
+        </div>
+        <button data-close-modal="feeds-modal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+        <div class="space-y-2.5">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Who&rsquo;s Going / Age Range</h4>
+            <p class="text-[11px] text-slate-400 mt-0.5">Choose one or more groups to prioritize. Events fitting these groups plus your other filters will appear.</p>
+          </div>
+          <div id="audience-toggles-container" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="pt-4 border-t border-slate-200 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Towns &amp; Areas</h4>
+          <div id="area-toggles-container" class="space-y-3"></div>
+        </div>
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Local Event Sources</h4>
+            <p class="text-[11px] text-slate-400 mt-0.5">Cities &amp; parks are ON by default. Libraries, schools &amp; colleges are OFF by default.</p>
+          </div>
+          <div id="feeds-list-container" class="space-y-5"></div>
+        </div>
+      </div>
+      <form id="add-feed-form" class="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-2">
+        <input id="new-feed-name" required placeholder="Custom source name" class="flex-1 min-w-[140px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+        <input id="new-feed-url" type="url" required placeholder="https://example.com/feed" class="flex-[2] min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Add Source</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Custom Event Modal -->
+  <div id="add-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Add Custom Event</h3>
+        <button data-close-modal="add-modal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="add-event-form" class="p-5 space-y-3 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Event Title</label>
+          <input id="add-title" required placeholder="e.g. Lynden Summer Market" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Town / City</label>
+            <input id="add-town" required placeholder="Lynden" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input id="add-date" type="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="add-category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+              <option>Community</option>
+              <option>Family</option>
+              <option>Outdoors</option>
+              <option>Music &amp; Arts</option>
+              <option>Food &amp; Markets</option>
+              <option>Schools &amp; Colleges</option>
+              <option>Sports</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Price ($0 = Free)</label>
+            <input id="add-price" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Event URL (optional)</label>
+          <input id="add-url" type="url" placeholder="https://example.com/event" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+          <textarea id="add-desc" rows="3" placeholder="Brief two-sentence description..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Event</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Personal Notes Modal -->
+  <div id="notes-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Loved It &amp; Personal Notes</h3>
+        <button data-close-modal="notes-modal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="personal-notes-input" rows="7" placeholder="Jot down favorite spots, parking tips, or future event ideas..." class="w-full rounded-xl border border-slate-200 p-3 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button id="save-notes-btn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Save Notes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Social Login Modal (Facebook / Instagram) -->
+  <div id="social-login-modal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div id="social-modal-header" class="px-5 py-4 text-white flex items-center justify-between bg-gradient-to-r from-[#1877F2] to-[#0c56b8]">
+        <div class="flex items-center gap-2.5">
+          <span id="social-modal-icon" class="text-xl leading-none">&#128241;</span>
+          <div>
+            <h3 id="social-modal-title" class="text-sm font-extrabold leading-tight">Sign in to view full details</h3>
+            <p id="social-modal-subtitle" class="text-[11px] text-white/85 leading-tight mt-0.5">Facebook Event</p>
+          </div>
+        </div>
+        <button data-close-modal="social-login-modal" type="button" class="text-white/80 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <p id="social-event-name" class="text-xs font-extrabold text-slate-900"></p>
+          <p id="social-event-meta" class="text-[11px] text-slate-500"></p>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          This local event is hosted on <strong id="social-platform-name">Facebook</strong>. If you aren't already logged in, sign in first so you can view the full post, RSVP, and see updates.
+        </p>
+        <div class="space-y-2">
+          <a id="social-login-link" href="https://www.facebook.com/login/" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer bg-[#1877F2] hover:bg-[#1465ce]">
+            <span id="social-login-btn-text">Log in to Facebook</span>
+            <span>&#8599;</span>
+          </a>
+          <a id="social-event-link" href="https://www.facebook.com/events/" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>Already logged in? Open Event Page</span>
+            <span>&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account / Auth Modal (Supabase) -->
+  <div id="auth-modal" class="fixed inset-0 bg-slate-900/55 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 bg-gradient-to-r from-[#0b2239] to-[#1d4ed8] text-white flex items-center justify-between">
+        <div>
+          <h3 id="auth-modal-title" class="text-sm font-extrabold leading-tight">Sign in to PNW Events</h3>
+          <p id="auth-modal-subtitle" class="text-[11px] text-blue-100/90 mt-0.5">Sync your saved events, preferences &amp; notes</p>
+        </div>
+        <button data-close-modal="auth-modal" type="button" class="text-white/80 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Signed-out view -->
+      <div id="auth-signed-out-view" class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="auth-google-btn" type="button" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>G</span><span>Google</span>
+          </button>
+          <button id="auth-facebook-btn" type="button" class="py-2.5 px-3 rounded-xl bg-[#1877F2] hover:bg-[#1465ce] text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>f</span><span>Facebook</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-[10px] text-slate-400 uppercase tracking-wider font-bold">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span>Or with email</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+
+        <form id="auth-email-form" class="space-y-3">
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <p id="auth-error-msg" class="text-[11px] font-semibold text-red-600 hidden"></p>
+          <div class="flex gap-2">
+            <button id="auth-signin-submit" type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Sign In</button>
+            <button id="auth-signup-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-blue-600 text-blue-700 hover:bg-blue-50 text-xs font-bold cursor-pointer">Create Account</button>
+          </div>
+        </form>
+        <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+          Free account required to unlock all events, filters &amp; saved plans.<br />
+          By continuing, you agree to our <a href="#terms" data-legal-open="terms" class="text-blue-600 hover:underline font-semibold">Terms of Service</a> and <a href="#privacy" data-legal-open="privacy" class="text-blue-600 hover:underline font-semibold">Privacy Policy</a>.
+        </p>
+      </div>
+
+      <!-- Signed-in view -->
+      <div id="auth-signed-in-view" class="p-5 space-y-4 hidden">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Signed in as</p>
+          <p id="auth-user-email" class="text-xs font-extrabold text-slate-900 break-all"></p>
+          <p class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
+            <span>&#9679;</span><span id="auth-tier-badge">Free Member</span>
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button id="auth-sync-now-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Sync Now</button>
+          <button id="auth-signout-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal Subpage: Privacy Policy (#privacy) -->
+  <div id="privacy-page" class="fixed inset-0 bg-slate-50 z-50 hidden overflow-y-auto">
+    <div class="sticky top-0 bg-gradient-to-r from-[#0b2239] via-[#103256] to-[#1d4ed8] text-white shadow-md z-10">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold leading-tight">Privacy Policy</h2>
+          <p class="text-[11px] text-blue-100/85">PNW Events &amp; Activities &bull; Effective December 28, 2026</p>
+        </div>
+        <button type="button" data-legal-close="true" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition cursor-pointer">&larr; Back to App</button>
+      </div>
+    </div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5 text-sm text-slate-700 leading-relaxed">
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+          <strong>Note:</strong> Replace bracketed placeholders (like <code>[your-email@example.com]</code>) with your actual contact details before launching paid memberships publicly.
+        </p>
+        <p>PNW Events &amp; Activities (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;) respects your privacy. This Privacy Policy explains what information we collect, how we use it, and how we protect it when you use our website and application (the &ldquo;Service&rdquo;).</p>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">1. Information We Collect</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Account Information:</strong> When you create an account using Email, Google, or Facebook, we collect your email address, name (if provided by your login provider), and an authentication identifier.</li>
+            <li><strong>Saved Preferences &amp; Content:</strong> We store the data you choose to save in our database (hosted by Supabase), including your selected towns/areas, event category sliders, custom RSS/event feeds, starred watchlist events, custom events you add, and personal notes.</li>
+            <li><strong>Payment Information (Future Paid Memberships):</strong> When you subscribe to a paid membership, payments are processed securely by <strong>Stripe</strong>. We do not store your full credit card number, CVV, or banking details on our servers. We only store your subscription status (<code>free</code> or <code>pro</code>) and a Stripe customer identifier to manage your access.</li>
+            <li><strong>Technical &amp; Usage Data:</strong> Standard browser storage (<code>localStorage</code>) is used to cache your filters and preferences so the app loads quickly.</li>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">2. How We Use Your Information</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Create and maintain your account and sync your preferences across devices.</li>
+            <li>Display local events, conditions, and watchlists tailored to your settings.</li>
+            <li>Process future subscription payments and verify membership access via Stripe.</li>
+            <li>Communicate important updates about your account or the Service.</li>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">3. Third-Party Services</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Supabase:</strong> Provides user authentication and database storage for your profile, preferences, watchlist, custom events, and notes.</li>
+            <li><strong>Stripe:</strong> Handles subscription billing and payment processing for paid memberships.</li>
+            <li><strong>Google / Facebook (Optional OAuth):</strong> If you choose to sign in with Google or Facebook, those providers verify your identity and share your basic profile/email with us per your privacy settings.</li>
+            <li><strong>External Event &amp; Condition Feeds:</strong> Event links, weather (Open-Meteo), and tide data (NOAA) come from third-party sources. Clicking an external event link (including Facebook or Instagram event pages) takes you off our Service, where that site&rsquo;s own privacy policy applies.</li>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">4. Data Sharing &amp; Selling</h3>
+          <p>We <strong>do not sell</strong> your personal information. We only share data with the third-party service providers listed above as needed to operate the Service, or when required by law.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">5. Your Choices &amp; Account Deletion</h3>
+          <p>You can update your saved preferences, watchlist, custom events, and notes at any time inside the app. You may request a copy of your data or ask to permanently delete your account and all associated database records by emailing <strong>[your-email@example.com]</strong>.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">6. Changes to This Policy</h3>
+          <p>We may update this Privacy Policy as the Service evolves (including when paid memberships launch). The updated effective date will always appear at the top of this page.</p>
+        </section>
+      </article>
+    </div>
+  </div>
+
+  <!-- Legal Subpage: Terms of Service (#terms) -->
+  <div id="terms-page" class="fixed inset-0 bg-slate-50 z-50 hidden overflow-y-auto">
+    <div class="sticky top-0 bg-gradient-to-r from-[#0b2239] via-[#103256] to-[#1d4ed8] text-white shadow-md z-10">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold leading-tight">Terms of Service</h2>
+          <p class="text-[11px] text-blue-100/85">PNW Events &amp; Activities &bull; Effective December 28, 2026</p>
+        </div>
+        <button type="button" data-legal-close="true" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition cursor-pointer">&larr; Back to App</button>
+      </div>
+    </div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5 text-sm text-slate-700 leading-relaxed">
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+          <strong>Note:</strong> Replace bracketed placeholders (like <code>[Your Name or Business Name]</code> and <code>[your-email@example.com]</code>) before launching paid memberships publicly.
+        </p>
+        <p>By accessing or using PNW Events &amp; Activities (the &ldquo;Service&rdquo;), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Service.</p>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">1. Description of Service</h3>
+          <p>PNW Events &amp; Activities aggregates and displays local event listings, community activities, and regional conditions (such as border wait times, weather, and tides) for Whatcom County, Skagit County, and neighboring British Columbia.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">2. Accounts &amp; Access</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Account Required:</strong> Certain features&mdash;including the full event feed, filters, saved watchlists, custom events, and personal notes&mdash;require a registered account.</li>
+            <li><strong>Account Security:</strong> You are responsible for keeping your login credentials secure and for all activity under your account.</li>
+            <li><strong>Acceptable Use:</strong> You agree not to scrape, copy, resell, or automate access to our event feed or misuse the Service.</li>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">3. Memberships, Fees &amp; Billing (Future Subscriptions)</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Free &amp; Paid Tiers:</strong> We may offer both free accounts and paid subscription memberships (&ldquo;Pro&rdquo;) that unlock additional features, regions, or tools.</li>
+            <li><strong>Payment Processing:</strong> All paid subscriptions are billed in advance on a recurring basis through <strong>Stripe</strong>. By subscribing, you authorize Stripe to charge your chosen payment method until you cancel.</li>
+            <li><strong>Cancellation &amp; Refunds:</strong> You may cancel your subscription at any time. Upon cancellation, your paid access will continue until the end of your current billing period, and you will not be charged again. Refund policies will be stated clearly at checkout.</li>
+            <li><strong>Price Changes:</strong> We will notify active subscribers in advance before changing subscription pricing.</li>
+          </ul>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">4. Third-Party Event Listings &amp; Links</h3>
+          <p>The Service aggregates information from public city calendars, libraries, parks, tourism boards, and social platforms (such as Facebook and Instagram). <strong>We do not host, organize, or verify these third-party events.</strong> Dates, times, prices, road conditions, and border wait times can change without notice&mdash;always confirm details directly on the official event page before traveling.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">5. User-Added Content</h3>
+          <p>You retain ownership of any personal notes or custom events you add to your account. You are responsible for ensuring any custom links or content you save do not violate applicable laws.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">6. Disclaimer of Warranties &amp; Limitation of Liability</h3>
+          <p>The Service is provided <strong>&ldquo;as is&rdquo;</strong> without warranties of any kind. PNW Events &amp; Activities is not liable for any inaccuracies in event listings, weather/tide estimates, border wait times, or any damages resulting from your use of the Service or attendance at any listed event.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">7. Termination</h3>
+          <p>We reserve the right to suspend or terminate accounts that violate these Terms or abuse the Service. You may stop using the Service and request account deletion at any time.</p>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-base font-extrabold text-slate-900">8. Contact Us</h3>
+          <p>If you have questions about these Terms or your account, contact us at:<br /><strong>[Your Name or Business Name]</strong><br /><strong>[your-email@example.com]</strong></p>
+        </section>
+      </article>
+    </div>
+  </div>
+
+  <!-- Submit Community Event Modal (Approval Flow) -->
+  <div id="submit-event-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-emerald-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Submit a Community Event</h3>
+          <p class="text-[11px] text-emerald-800">Reviewed before appearing in the public feed</p>
+        </div>
+        <button data-close-modal="submit-event-modal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="submit-event-form" class="p-5 space-y-3 overflow-y-auto">
+        <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 leading-relaxed">
+          Know about a local market, Facebook event, Instagram pop-up, or fundraiser? Send it in below. All submissions start as <strong>pending</strong> and are reviewed before going live.
+        </p>
+        <div>
+          <label for="sub-title" class="block text-xs font-semibold text-slate-700 mb-1">Event Title *</label>
+          <input id="sub-title" required placeholder="e.g. Lynden Downtown Craft Fair" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="sub-town" class="block text-xs font-semibold text-slate-700 mb-1">Town / City *</label>
+            <input id="sub-town" required placeholder="Lynden" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="sub-date" class="block text-xs font-semibold text-slate-700 mb-1">Event Date *</label>
+            <input id="sub-date" type="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="sub-time" class="block text-xs font-semibold text-slate-700 mb-1">Time</label>
+            <input id="sub-time" placeholder="e.g. 10:00 AM – 2:00 PM" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="sub-category" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="sub-category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option>Community</option>
+              <option>Family</option>
+              <option>Outdoors</option>
+              <option>Music &amp; Arts</option>
+              <option>Food &amp; Markets</option>
+              <option>Schools &amp; Colleges</option>
+              <option>Sports</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="sub-url" class="block text-xs font-semibold text-slate-700 mb-1">Event Link (Facebook, Instagram, or Website) *</label>
+          <input id="sub-url" type="url" required placeholder="https://www.facebook.com/events/..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="sub-desc" class="block text-xs font-semibold text-slate-700 mb-1">Short Description</label>
+          <textarea id="sub-desc" rows="3" placeholder="Tell locals what to expect in 1–2 sentences..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <button id="sub-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">Submit for Review</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg z-[60] opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://wmndmxrrbfcqtjclmlwv.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_mh6EaqjUov6fbrgepsWJLA_VSDyB-zx';
+    const supabaseClient = (window.supabase && SUPABASE_URL && SUPABASE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+    let currentUser = null;
+    let syncPrefsTimer = null;
+    let cloudEvents = [];
+
+    const STORAGE_KEY = 'pnw_events_v88_state';
+    const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports'];
+    const AUDIENCE_GROUPS = ['Kids', 'Teens', 'Young Adults', 'Couples', 'Family', 'Older Folks'];
+    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80';
+    // Optional: Paste your deployed Cloudflare Worker URL here (e.g. 'https://pnw-rss-proxy.yourname.workers.dev')
+    const CUSTOM_RSS_PROXY_URL = '';
+
+    // Security helper: prevent XSS & broken HTML attributes from dynamic/RSS content
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url, fallback = 'https://www.bellingham.org/events/') {
+      if (typeof url !== 'string') return fallback;
+      const trimmed = url.trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : fallback;
+    }
+
+    // Date helpers relative to today
+    function offsetDate(days) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.toISOString().slice(0, 10);
+    }
+
+    // Topic-matched image pools
+    const TOPIC_IMAGE_POOLS = {
+      story: [
+        'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80'
+      ],
+      books: [
+        'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80'
+      ],
+      arts: [
+        'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=900&q=80'
+      ],
+      games: [
+        'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80'
+      ],
+      music: [
+        'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80'
+      ],
+      movie: [
+        'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80'
+      ],
+      food: [
+        'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80'
+      ],
+      outdoors: [
+        'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80',
+        FALLBACK_IMG
+      ],
+      holiday: [
+        'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80'
+      ],
+      sports: [
+        'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80'
+      ],
+      community: [
+        'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80'
+      ]
+    };
+
+    function getMatchingImagePool(title, desc, group) {
+      const text = `${title || ''} ${desc || ''}`.toLowerCase();
+      if (/story|toddler|preschool|kids|read|youth|family/.test(text)) return TOPIC_IMAGE_POOLS.story;
+      if (/book club|novel|author|poetry|writer|library/.test(text)) return TOPIC_IMAGE_POOLS.books;
+      if (/craft|art|paint|knit|crochet|pottery|draw|gallery|ceramic|makers|artisan/.test(text)) return TOPIC_IMAGE_POOLS.arts;
+      if (/lego|game|gaming|trivia|board game|teen|chess|robot|tech|code/.test(text)) return TOPIC_IMAGE_POOLS.games;
+      if (/music|concert|band|choir|jazz|symphony|acoustic|live show/.test(text)) return TOPIC_IMAGE_POOLS.music;
+      if (/movie|film|cinema|screening|theatre|theater/.test(text)) return TOPIC_IMAGE_POOLS.movie;
+      if (/market|food|farm|brew|wine|coffee|cafe|café|bake|cocoa|cider|pop-up/.test(text)) return TOPIC_IMAGE_POOLS.food;
+      if (/holiday|christmas|winter|light|santa|festival|stroll/.test(text)) return TOPIC_IMAGE_POOLS.holiday;
+      if (/sport|run|5k|soccer|basketball|hockey|skate|tournament/.test(text)) return TOPIC_IMAGE_POOLS.sports;
+      if (/hike|park|trail|nature|bird|lake|garden|outdoor|walk|harbor|ferry|sunset/.test(text)) return TOPIC_IMAGE_POOLS.outdoors;
+      if (group === 'Libraries') return TOPIC_IMAGE_POOLS.books;
+      return TOPIC_IMAGE_POOLS.community;
+    }
+
+    function pickEventImage(ev, usedSet = null, fallbackIdx = 0) {
+      const pool = getMatchingImagePool(ev.title, `${ev.desc || ''} ${ev.category || ''}`, ev.sourceGroup);
+      if (ev.image && (!usedSet || !usedSet.has(ev.image))) return ev.image;
+      if (usedSet) {
+        const unused = pool.find(url => !usedSet.has(url));
+        if (unused) return unused;
+      }
+      return pool[fallbackIdx % pool.length];
+    }
+
+    function extractRssImageUrl(item) {
+      if (item.thumbnail && /^https?:\/\//i.test(item.thumbnail)) return item.thumbnail;
+      if (item.enclosure && item.enclosure.link && /^https?:\/\//i.test(item.enclosure.link) && /\.(jpe?g|png|webp|gif)/i.test(item.enclosure.link)) {
+        return item.enclosure.link;
+      }
+      const html = `${item.description || ''} ${item.content || ''}`;
+      const match = html.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+      return match ? match[1] : '';
+    }
+
+    // Towns & Areas
+    const AREA_GROUPS = [
+      {
+        id: 'whatcom',
+        label: 'Whatcom County (US)',
+        region: 'US',
+        towns: ['Lynden', 'Bellingham', 'Ferndale', 'Blaine', 'Everson', 'Nooksack', 'Sumas', 'Deming']
+      },
+      {
+        id: 'skagit',
+        label: 'Skagit County (US)',
+        region: 'US',
+        towns: ['Mount Vernon', 'Burlington', 'Anacortes', 'Sedro-Woolley', 'La Conner', 'Concrete', 'Hamilton', 'Lyman']
+      },
+      {
+        id: 'bc',
+        label: 'British Columbia (~90 min north)',
+        region: 'BC',
+        towns: ['Abbotsford', 'Aldergrove', 'Langley', 'Chilliwack', 'Mission', 'Surrey', 'White Rock', 'Delta', 'Richmond', 'New Westminster', 'Burnaby', 'Coquitlam', 'Port Coquitlam', 'Port Moody', 'Maple Ridge', 'Pitt Meadows', 'Vancouver', 'North Vancouver', 'West Vancouver']
+      }
+    ];
+
+    const DEFAULT_FEEDS = [
+      { id: 'bellingham', name: 'City of Bellingham Events', url: 'https://www.bellingham.org/events/feed/', group: 'Cities & Tourism', town: 'Bellingham', enabled: true },
+      { id: 'lynden', name: 'Lynden Chamber Events', url: 'https://www.lynden.org/events/feed/', group: 'Cities & Tourism', town: 'Lynden', enabled: true },
+      { id: 'ferndale', name: 'Ferndale Downtown Events', url: 'https://www.ferndaledowntown.com/events/feed/', group: 'Cities & Tourism', town: 'Ferndale', enabled: true },
+      { id: 'blaine', name: 'City of Blaine Calendar', url: 'https://www.cityofblaine.com/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Blaine', enabled: true },
+      { id: 'mtvernon', name: 'City of Mount Vernon Events', url: 'https://www.mountvernonwa.gov/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Mount Vernon', enabled: true },
+      { id: 'burlington', name: 'City of Burlington Events', url: 'https://www.burlingtonwa.gov/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Burlington', enabled: true },
+      { id: 'anacortes', name: 'City of Anacortes Events', url: 'https://www.anacorteswa.gov/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Anacortes', enabled: true },
+      { id: 'abbotsford', name: 'Tourism Abbotsford', url: 'https://tourismabbotsford.ca/feed/', group: 'Cities & Tourism', town: 'Abbotsford', enabled: true },
+      { id: 'langley', name: 'Tourism Langley', url: 'https://tourism-langley.ca/feed/', group: 'Cities & Tourism', town: 'Langley', enabled: true },
+      { id: 'chilliwack', name: 'Tourism Chilliwack', url: 'https://tourismchilliwack.com/feed/', group: 'Cities & Tourism', town: 'Chilliwack', enabled: true },
+      { id: 'wastateparks', name: 'WA State Parks', url: 'https://parks.wa.gov/rss.xml', group: 'Parks & Outdoors', town: 'Bellingham', enabled: true },
+      { id: 'whatcomparks', name: 'Whatcom County Parks', url: 'https://www.whatcomcounty.us/RSSFeed.aspx?ModID=58&CID=Parks-Recreation-18', group: 'Parks & Outdoors', town: 'Bellingham', enabled: true },
+      { id: 'wcls', name: 'Whatcom County Library System', url: 'https://www.wcls.org/feed/', group: 'Libraries', town: 'Lynden', enabled: true },
+      { id: 'bpl', name: 'Bellingham Public Library', url: 'https://www.bellinghampubliclibrary.org/feed/', group: 'Libraries', town: 'Bellingham', enabled: false },
+      { id: 'fvrl', name: 'Fraser Valley Regional Library', url: 'https://www.fvrl.bc.ca/rss.xml', group: 'Libraries', town: 'Abbotsford', enabled: false },
+      { id: 'lhs', name: 'Lynden High School', url: 'https://lhs.lynden.wednet.edu/feed/', group: 'High Schools', town: 'Lynden', enabled: false },
+      { id: 'lchs', name: 'Lynden Christian High School', url: 'https://www.lyncs.org/feed/', group: 'High Schools', town: 'Lynden', enabled: false },
+      { id: 'fhs', name: 'Ferndale High School', url: 'https://fhs.ferndalesd.org/feed/', group: 'High Schools', town: 'Ferndale', enabled: false },
+      { id: 'bhs', name: 'Bellingham High School', url: 'https://bellinghamhigh.bellinghamschools.org/feed/', group: 'High Schools', town: 'Bellingham', enabled: false },
+      { id: 'sqhs', name: 'Squalicum High School', url: 'https://squalicum.bellinghamschools.org/feed/', group: 'High Schools', town: 'Bellingham', enabled: false },
+      { id: 'sehome', name: 'Sehome High School', url: 'https://sehome.bellinghamschools.org/feed/', group: 'High Schools', town: 'Bellingham', enabled: false },
+      { id: 'nvhs', name: 'Nooksack Valley High School', url: 'https://nvhs.nv.k12.wa.us/feed/', group: 'High Schools', town: 'Nooksack', enabled: false },
+      { id: 'mhs', name: 'Meridian High School', url: 'https://mhs.meridian.wednet.edu/feed/', group: 'High Schools', town: 'Bellingham', enabled: false },
+      { id: 'blhs', name: 'Blaine High School', url: 'https://bhs.blainesd.org/feed/', group: 'High Schools', town: 'Blaine', enabled: false },
+      { id: 'wcc', name: 'Whatcom Community College', url: 'https://www.whatcom.edu/Home/Components/Rss/News/', group: 'Local Colleges', town: 'Bellingham', enabled: false },
+      { id: 'btc', name: 'Bellingham Technical College', url: 'https://www.btc.edu/feed/', group: 'Local Colleges', town: 'Bellingham', enabled: false },
+      { id: 'wwu', name: 'Western Washington University', url: 'https://news.wwu.edu/rss.xml', group: 'Local Colleges', town: 'Bellingham', enabled: false },
+      { id: 'ufv', name: 'University of the Fraser Valley', url: 'https://blogs.ufv.ca/feed/', group: 'Local Colleges', town: 'Abbotsford', enabled: false },
+      { id: 'whatcomtalk', name: 'WhatcomTalk Events', url: 'https://www.whatcomtalk.com/category/events/feed/', group: 'Cities & Tourism', town: 'Bellingham', enabled: true },
+      { id: 'whatcommuseum', name: 'Whatcom Museum', url: 'https://whatcommuseum.org/feed/', group: 'Cities & Tourism', town: 'Bellingham', enabled: true },
+      { id: 'cascadiadaily', name: 'Cascadia Daily News', url: 'https://www.cascadiadaily.com/feed/', group: 'Cities & Tourism', town: 'Bellingham', enabled: true },
+      { id: 'ferndalecity', name: 'City of Ferndale Calendar', url: 'https://www.cityofferndale.org/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Ferndale', enabled: true },
+      { id: 'lyndencity', name: 'City of Lynden Calendar', url: 'https://www.lyndenwa.org/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Lynden', enabled: true },
+      { id: 'laconner', name: 'Love La Conner', url: 'https://lovelaconner.com/feed/', group: 'Cities & Tourism', town: 'La Conner', enabled: true },
+      { id: 'skagitparks', name: 'Skagit County Parks & Rec', url: 'https://www.skagitcounty.net/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Parks & Outdoors', town: 'Mount Vernon', enabled: true },
+      { id: 'sedrowoolley', name: 'City of Sedro-Woolley', url: 'https://www.ci.sedro-woolley.wa.us/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'Sedro-Woolley', enabled: true },
+      { id: 'visitanacortes', name: 'Visit Anacortes', url: 'https://www.anacortes.org/events/feed/', group: 'Cities & Tourism', town: 'Anacortes', enabled: true },
+      { id: 'whiterock', name: 'City of White Rock', url: 'https://www.whiterockcity.ca/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'White Rock', enabled: true },
+      { id: 'mission', name: "What's On! Mission", url: 'https://whatsonmission.ca/feed/', group: 'Cities & Tourism', town: 'Mission', enabled: true },
+      { id: 'surrey', name: 'City of Surrey Events', url: 'https://www.surrey.ca/rss', group: 'Cities & Tourism', town: 'Surrey', enabled: true },
+      { id: 'granvilleisland', name: 'Granville Island (Vancouver)', url: 'https://granvilleisland.com/feed/', group: 'Cities & Tourism', town: 'Vancouver', enabled: true }
+    ];
+
+    const BUILT_IN_EVENTS = [
+      { id: 'evt-today-1', title: 'Good Neighbor Night with Growing Veterans', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '5:00 PM – 9:00 PM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 26, match: 95, source: 'Bellingham Events', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Gather at Stones Throw Brewery (1009 Larrabee Ave) for a free community evening supporting Growing Veterans. Open to everyone looking for a friendly Monday night out in Fairhaven.' },
+      { id: 'evt-today-2', title: 'Holiday Trees Celebration at Hotel Bellwether', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '8:00 AM – 8:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 27, match: 96, source: 'Hotel Bellwether', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelbellwether.com/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Stroll through decorated holiday trees overlooking Bellingham Bay at Hotel Bellwether. Runs daily through December 31 with free viewing for all ages.' },
+      { id: 'evt-today-3', title: 'Miracle on Cornwall Holiday Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '3:00 PM – 12:00 AM', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 26, match: 92, source: 'Hotel Leo', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelleo.com/', image: 'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy festive seasonal drinks and over-the-top holiday decor at Amendment 21 inside Hotel Leo (1224 Cornwall Ave). Daily pop-up running through January 3.' },
+      { id: 'evt-today-4', title: 'Taste of Fire & Story Cocktail Contest', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: 'All Day', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 90, source: 'Whatcom County', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Sample creative seasonal drinks at participating locations across Whatcom County. Runs daily through December 31.' },
+      { id: 'evt-today-5', title: 'TEEN Makerspace at Mount Vernon Library Commons', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(0), time: '3:00 PM – 5:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 91, source: 'Mount Vernon Library', sourceGroup: 'Libraries', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Free drop-in hands-on making, crafts, and creative tech projects for teens at the Mount Vernon Library Commons. No registration required.' },
+      { id: 'evt-today-6', title: 'City of Abbotsford Winter Break Camps', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(0), time: '9:00 AM – 4:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 24, match: 93, source: 'City of Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Active winter break day camps for kids at Abbotsford and Matsqui Recreation Centres. Runs December 28–30 across the Fraser Valley.' },
+      { id: 'evt-1', title: 'Lynden Lighted Downtown Stroll', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(1), time: '5:30 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 2, match: 96, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Walk along Front Street under twinkling winter lights with hot cocoa stands and local choir music. Free family fun right in the heart of historic downtown Lynden.' },
+      { id: 'evt-2', title: 'Ferndale Community Market & Music', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: offsetDate(2), time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 18, match: 91, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://www.ferndaledowntown.com/events', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse local bakers, fresh produce, and handmade crafts while acoustic bands play live. A great Saturday morning stop near Pioneer Park.' },
+      { id: 'evt-3', title: 'Bellingham Waterfront Winter Walk', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '3:00 PM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 25, match: 94, source: 'City Calendar', sourceGroup: 'Cities & News', url: 'https://www.bellingham.org/events/', image: FALLBACK_IMG, desc: 'Take in crisp bay views along the Waypoint Park boardwalk and grab a warm drink at the Portal container village. Stroller-friendly and open to everyone.' },
+      { id: 'evt-4', title: 'Mount Baker Theatre Live Concert', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(4), time: '7:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 32, driveMin: 26, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountbakertheatre.com/events/', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80', desc: 'An evening of live acoustic and folk music inside the historic Spanish-Moorish auditorium. Ideal for a memorable night out in downtown Bellingham.' },
+      { id: 'evt-5', title: 'Blaine Harbor Birding & Pier Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '9:30 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 28, match: 84, source: 'Public Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Spot eagles, loons, and harbor seals along Semiahmoo Spit and the public fishing pier. Bring binoculars and a windbreaker for best viewing.' },
+      { id: 'evt-6', title: 'Everson & Nooksack Valley Swap Meet', town: 'Everson', area: 'Whatcom County', region: 'US', date: offsetDate(5), time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 12, match: 82, source: 'Community Post', sourceGroup: 'Cities & News', url: 'https://www.ci.everson.wa.us/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors gather to trade tools, vintage finds, baked goods, and household treasures. Friendly small-town atmosphere just minutes from Lynden.' },
+      { id: 'evt-7', title: 'Abbotsford Downtown Artisan Fair', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(2), time: '11:00 AM', category: 'Food & Markets', who: 'Family', frequency: 'one-time', price: 0, driveMin: 25, match: 92, source: 'Tourism Abbotsford', sourceGroup: 'Cities & News', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Discover Fraser Valley pottery, small-batch coffee, and seasonal treats right across the Lynden/Aldergrove border. Check live border waits before heading north.' },
+      { id: 'evt-8', title: 'Fort Langley Village Heritage Walk', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(6), time: '1:00 PM', category: 'Community', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Tourism Langley', sourceGroup: 'Cities & News', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=900&q=80', desc: 'Stroll past boutique shops, historic wooden buildings, and cozy bakeries beside the Fraser River. One of the most charming day-trip stops in BC.' },
+      { id: 'evt-9', title: 'Mount Vernon Riverwalk Lights', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(3), time: '6:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 52, match: 86, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80', desc: 'Evening stroll along the Skagit Riverwalk featuring glowing displays and warm cider from local cafés. Plenty of free parking near downtown.' },
+      { id: 'evt-10', title: 'Anacortes Ferry Terminal Sunset Hike', town: 'Anacortes', area: 'Skagit County', region: 'US', date: offsetDate(7), time: '2:30 PM', category: 'Outdoors', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 68, match: 85, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Easy coastal trail around Washington Park offering panoramic views of the San Juan Islands. Bring a camera for golden hour over the Salish Sea.' },
+      { id: 'evt-11', title: 'Chilliwack Cultural Centre Showcase', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: offsetDate(8), time: '7:00 PM', category: 'Music & Arts', who: 'Adults', frequency: 'one-time', price: 24, driveMin: 55, match: 80, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80', desc: 'Local visual artists and musicians take the stage for a lively Fraser Valley evening showcase. Great pairing with dinner in District 1881.' },
+      { id: 'evt-12', title: 'La Conner Waterfront Gallery Night', town: 'La Conner', area: 'Skagit County', region: 'US', date: offsetDate(9), time: '4:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 60, match: 87, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://lovelaconner.com/events/', image: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', desc: 'First-weekend open studios along the Swinomish Channel with meet-the-artist talks and light refreshments. Free admission across participating galleries.' },
+      { id: 'evt-fb-1', title: 'Lynden Community Swap & Cocoa Meetup', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(2), time: '10:00 AM', category: 'Community', who: 'Family', frequency: 'one-time', price: 0, driveMin: 5, match: 93, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors meet near Bender Fields for a casual kid-clothing swap, homemade baked goods, and hot cocoa. Posted on the local Lynden community Facebook page.' },
+      { id: 'evt-ig-1', title: 'Fairhaven Sunset Makers Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '4:30 PM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 27, match: 92, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/bellinghamwa/', image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80', desc: 'Local ceramicists, florists, and pastry makers host a cozy evening pop-up in historic Fairhaven. Check the Instagram post for vendor previews and exact booth hours.' },
+      { id: 'evt-fb-2', title: 'Abbotsford Family Trivia & Board Game Night', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(5), time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 24, match: 89, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring the family for friendly trivia rounds and classic tabletop games in downtown Abbotsford. RSVP details are shared directly on the Facebook event page.' },
+      { id: 'evt-ig-2', title: 'Fort Langley Cozy Coffee & Acoustic Session', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(6), time: '1:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/fortlangley/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic sets and seasonal lattes in the heart of Fort Langley village. Follow the featured Instagram post for this week’s performer lineup.' },
+      { id: 'evt-13', title: 'Lynden Pioneer Museum Heritage Open House', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(10), time: '1:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 4, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lyndenpioneermuseum.org/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Explore historic storefronts, antique buggies, and hands-on exhibits right in downtown Lynden. Great afternoon outing for kids and grandparents.' },
+      { id: 'evt-14', title: 'Ferndale Pioneer Village Lantern Walk', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: offsetDate(11), time: '5:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 5, driveMin: 18, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.ferndaledowntown.com/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Guided evening stroll past historic log cabins illuminated by lanterns with warm cider afterwards. Dress warmly for outdoor walking.' },
+      { id: 'evt-15', title: 'Bellingham Farmers Market Winter Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(12), time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 26, match: 93, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.bellinghamfarmers.org/', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80', desc: 'Shop local root vegetables, artisan cheeses, fresh sourdough, and handmade soaps at Depot Market Square. Live local buskers perform throughout the morning.' },
+      { id: 'evt-16', title: 'Whatcom Museum Family Art Studio', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(13), time: '11:00 AM', category: 'Music & Arts', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 87, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.whatcommuseum.org/', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Drop-in hands-on painting and collage workshop designed for young creators and parents. All art supplies are provided free with admission.' },
+      { id: 'evt-17', title: 'Sumas Community Craft & Bake Sale', town: 'Sumas', area: 'Whatcom County', region: 'US', date: offsetDate(14), time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 16, match: 83, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.cityofsumas.com/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Support local bakers, quilters, and woodworkers at the Sumas Community Center. Coffee and cinnamon rolls available while supplies last.' },
+      { id: 'evt-18', title: 'Semiahmoo Bay Guided Low-Tide Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: offsetDate(15), time: '1:30 PM', category: 'Outdoors', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 30, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Join a local naturalist along Semiahmoo Spit to spot sea stars, shorebirds, and winter waterfowl. Waterproof boots are recommended.' },
+      { id: 'evt-19', title: 'Mount Vernon Lincoln Theatre Classic Film', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(16), time: '7:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 12, driveMin: 52, match: 88, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://lincolntheatre.org/', image: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80', desc: 'Catch a restored classic screening accompanied by the historic Wurlitzer theatre organ. Popcorn and local beverages served in the lobby.' },
+      { id: 'evt-20', title: 'Burlington Maiben Park Community Run (5K)', town: 'Burlington', area: 'Skagit County', region: 'US', date: offsetDate(17), time: '8:30 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 48, match: 81, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.burlingtonwa.gov/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual free community 5K run and walk along flat paved trails. All paces, strollers, and leashed dogs are welcome.' },
+      { id: 'evt-21', title: 'Sedro-Woolley Woodfest Workshop Demo', town: 'Sedro-Woolley', area: 'Skagit County', region: 'US', date: offsetDate(18), time: '10:00 AM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 50, match: 79, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.sedro-woolley.com/', image: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80', desc: 'Watch local woodcarvers and chainsaw artists demonstrate traditional Pacific Northwest craft techniques. Free to watch with pieces available for purchase.' },
+      { id: 'evt-22', title: 'Anacortes Seafarers Memorial Jazz Night', town: 'Anacortes', area: 'Skagit County', region: 'US', date: offsetDate(19), time: '6:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 15, driveMin: 68, match: 85, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy smooth live jazz overlooking Fidalgo Bay with small plates and mocktails. Cozy indoor seating with waterfront views.' },
+      { id: 'evt-23', title: 'Abbotsford Mill Lake Guided Birding Stroll', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(20), time: '9:00 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 24, match: 86, source: 'Tourism Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Easy 2.3 km paved loop around Mill Lake spotting bald eagles, herons, and winter ducks. Free parking at the Ware Street entrance.' },
+      { id: 'evt-24', title: 'Langley Community Concert Band Matinee', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(21), time: '2:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'one-time', price: 10, driveMin: 38, match: 84, source: 'Tourism Langley', sourceGroup: 'Cities & Tourism', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80', desc: 'A joyful afternoon of symphonic wind music and film scores performed by local Fraser Valley musicians. Family-friendly matinee timing.' },
+      { id: 'evt-25', title: 'Chilliwack District 1881 Makers Market', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: offsetDate(22), time: '11:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 55, match: 90, source: 'Tourism Chilliwack', sourceGroup: 'Cities & Tourism', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse 40+ local Fraser Valley artisans, bakers, and coffee roasters in Chilliwack’s revitalized brick alleyways. Free admission all day.' },
+      { id: 'evt-26', title: 'White Rock Pier Sunset Photography Walk', town: 'White Rock', area: 'BC (~90 min)', region: 'BC', date: offsetDate(23), time: '3:45 PM', category: 'Outdoors', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 38, match: 87, source: 'Tourism BC', sourceGroup: 'Cities & Tourism', url: 'https://www.explorewhiterock.com/events/', image: FALLBACK_IMG, desc: 'Meet fellow photo enthusiasts at the white rock landmark for golden hour along Canada’s longest pier. Bring a phone or DSLR.' },
+      { id: 'evt-27', title: 'Surrey Civic Plaza Winter Ice Skating', town: 'Surrey', area: 'BC (~90 min)', region: 'BC', date: offsetDate(24), time: '4:00 PM', category: 'Sports', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 89, source: 'City Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.surrey.ca/news-events/events', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy open-air skating under twinkling plaza lights with music and hot chocolate stands nearby. Bring your own skates or rent on-site.' },
+      { id: 'evt-28', title: 'Bellingham Library Teen Gaming & Pizza', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(25), time: '4:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 82, source: 'Library Calendar', sourceGroup: 'Libraries', url: 'https://www.bellinghampubliclibrary.org/', image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80', desc: 'Free tabletop board games, Nintendo Switch tournaments, and snacks for local teens after school. Hosted in the central library skillshare room.' },
+      { id: 'evt-29', title: 'Lynden Poetry & Author Reading Evening', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(27), time: '6:30 PM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 85, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80', desc: 'Hear readings from Whatcom County poets and local nonfiction authors followed by an open Q&A and book signing. Light refreshments provided.' },
+      { id: 'evt-30', title: 'Vancouver Granville Island Artisan Demo', town: 'Vancouver', area: 'BC (~90 min)', region: 'BC', date: offsetDate(29), time: '12:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 82, match: 88, source: 'Tourism Vancouver', sourceGroup: 'Cities & Tourism', url: 'https://granvilleisland.com/events', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Watch glassblowers, potters, and printmakers at work inside Granville Island’s public studios. Easy day trip north from Lynden.' },
+      { id: 'evt-lyn-1', title: 'Lynden Library Family Storytime & Craft', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '10:30 AM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 3, match: 94, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Interactive stories, songs, and a simple take-home craft for toddlers and preschoolers at the Lynden Library. Free drop-in program every week.' },
+      { id: 'evt-lyn-2', title: 'Jansen Art Center Open Pottery Studio', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(6), time: '5:30 PM', category: 'Music & Arts', who: 'Adults', frequency: 'weekly', price: 15, driveMin: 4, match: 91, source: 'Jansen Art Center', sourceGroup: 'Cities & Tourism', url: 'https://www.jansenartcenter.org/', image: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=900&q=80', desc: 'Spend an evening working with clay and glazes in the downtown Lynden studio. Great for beginners and experienced potters alike.' },
+      { id: 'evt-lyn-3', title: 'Front Street Acoustic Night at the Café', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(8), time: '6:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 3, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic guitar, coffee, and pastries along historic Front Street. No cover charge and family-friendly early evening hours.' },
+      { id: 'evt-lyn-4', title: 'Bender Fields Weekend Pickup Soccer', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(12), time: '9:00 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 6, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.lyndenwa.org/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual community pickup game open to teens and adults of all skill levels. Bring cleats, water, and a dark and light shirt.' },
+      { id: 'evt-lyn-5', title: 'Lynden Community Center Board Game Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(16), time: '6:00 PM', category: 'Community', who: 'Family', frequency: 'weekly', price: 0, driveMin: 4, match: 89, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring a favorite tabletop game or join a table of locals for classics and strategy games. Free snacks and warm drinks provided.' },
+      { id: 'evt-lyn-6', title: 'Lynden Skateway Family Skate Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(20), time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 10, driveMin: 5, match: 92, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Classic roller skating with upbeat music, games, and snack bar favorites for kids and parents. Skate rentals available at the front desk.' }
+    ];
+
+    function getDefaultState() {
+      const catSliders = {};
+      CATEGORIES.forEach(c => { catSliders[c] = 100; });
+      const enabledTowns = {};
+      AREA_GROUPS.forEach(g => g.towns.forEach(t => { enabledTowns[t] = true; }));
+      return {
+        filters: { when: 'all', who: 'all', freq: 'all', group: 'none', sort: 'match', search: '', schoolBreak: false },
+        minMatch: 0,
+        maxEvents: 500,
+        categorySliders: catSliders,
+        enabledTowns,
+        preferredAudiences: [],
+        feeds: DEFAULT_FEEDS.map(f => ({ ...f })),
+        watchlist: [],
+        customEvents: [],
+        scannedEvents: [],
+        notes: ''
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          filters: { ...def.filters, ...(parsed.filters || {}) },
+          categorySliders: { ...def.categorySliders, ...(parsed.categorySliders || {}) },
+          enabledTowns: { ...def.enabledTowns, ...(parsed.enabledTowns || {}) },
+          preferredAudiences: Array.isArray(parsed.preferredAudiences) ? parsed.preferredAudiences : [],
+          feeds: Array.isArray(parsed.feeds) && parsed.feeds.length ? parsed.feeds : def.feeds,
+          watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [],
+          customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
+          scannedEvents: Array.isArray(parsed.scannedEvents) ? parsed.scannedEvents : []
+        };
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch { /* ignore quota errors */ }
+      if (currentUser && supabaseClient) {
+        clearTimeout(syncPrefsTimer);
+        syncPrefsTimer = setTimeout(() => { pushPreferencesToSupabase(); }, 600);
+      }
+    }
+
+    function updateAuthUI() {
+      const label = document.getElementById('auth-btn-label');
+      const icon = document.getElementById('auth-btn-icon');
+      const outView = document.getElementById('auth-signed-out-view');
+      const inView = document.getElementById('auth-signed-in-view');
+      const emailEl = document.getElementById('auth-user-email');
+      const titleEl = document.getElementById('auth-modal-title');
+
+      if (currentUser) {
+        label.textContent = 'Account';
+        icon.innerHTML = '&#9989;';
+        outView.classList.add('hidden');
+        inView.classList.remove('hidden');
+        emailEl.textContent = currentUser.email || 'Signed in';
+        titleEl.textContent = 'Your Account';
+      } else {
+        label.textContent = 'Sign In';
+        icon.innerHTML = '&#128100;';
+        outView.classList.remove('hidden');
+        inView.classList.add('hidden');
+        titleEl.textContent = 'Sign in to PNW Events';
+      }
+
+      const previewBanner = document.getElementById('preview-banner');
+      const filterLock = document.getElementById('filter-lock-overlay');
+      if (previewBanner) previewBanner.classList.toggle('hidden', !!currentUser);
+      if (filterLock) filterLock.classList.toggle('hidden', !!currentUser);
+      if (typeof renderEvents === 'function') renderEvents();
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('auth-error-msg');
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+    }
+
+    async function loadCloudEventsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('events')
+          .select('*')
+          .gte('event_date', todayISO())
+          .order('event_date', { ascending: true })
+          .limit(200);
+        if (error || !Array.isArray(data) || !data.length) return;
+        cloudEvents = data.map((row, idx) => {
+          const ev = {
+            id: `cloud-${row.id}`,
+            title: row.title || 'Local Event',
+            town: row.town || 'Bellingham',
+            area: row.area || 'Whatcom County',
+            region: row.region || 'US',
+            date: row.event_date || offsetDate(0),
+            time: row.time || 'Check link',
+            category: row.category || 'Community',
+            who: row.who || 'All Ages',
+            frequency: row.frequency || 'one-time',
+            price: Number(row.price) || 0,
+            driveMin: Number(row.drive_min) || 20,
+            match: Number(row.match_score) || 88,
+            source: row.source || 'Curated Feed',
+            sourceGroup: row.source_group || 'Cities & Tourism',
+            socialPlatform: row.social_platform || '',
+            url: safeUrl(row.url),
+            image: row.image_url || '',
+            desc: row.description || ''
+          };
+          ev.image = pickEventImage(ev, null, idx);
+          return ev;
+        });
+        renderEvents();
+      } catch { /* table optional until created in Supabase */ }
+    }
+
+    async function pushPreferencesToSupabase() {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        await supabaseClient.from('user_preferences').upsert({
+          user_id: currentUser.id,
+          min_match: state.minMatch,
+          max_events: state.maxEvents,
+          enabled_towns: state.enabledTowns,
+          category_sliders: state.categorySliders,
+          enabled_feeds: state.feeds,
+          notes: state.notes || '',
+          updated_at: new Date().toISOString()
+        });
+      } catch { /* silent fail offline */ }
+    }
+
+    async function syncWatchlistItem(eventId, add) {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        if (add) {
+          await supabaseClient.from('watchlist').upsert(
+            { user_id: currentUser.id, event_id: eventId },
+            { onConflict: 'user_id,event_id' }
+          );
+        } else {
+          await supabaseClient.from('watchlist')
+            .delete()
+            .eq('user_id', currentUser.id)
+            .eq('event_id', eventId);
+        }
+      } catch { /* ignore */ }
+    }
+
+    async function syncCustomEventToSupabase(ev) {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        await supabaseClient.from('custom_events').upsert({
+          id: ev.id,
+          user_id: currentUser.id,
+          title: ev.title,
+          town: ev.town,
+          event_date: ev.date,
+          category: ev.category,
+          price: ev.price || 0,
+          url: ev.url || '',
+          description: ev.desc || ''
+        });
+      } catch { /* ignore */ }
+    }
+
+    async function submitCommunityEventToSupabase(payload) {
+      if (!currentUser || !supabaseClient) {
+        return { ok: false, error: 'Please sign in first to submit an event.' };
+      }
+      try {
+        const { error } = await supabaseClient.from('event_submissions').insert({
+          submitted_by: currentUser.id,
+          submitter_email: currentUser.email || '',
+          title: payload.title,
+          town: payload.town,
+          event_date: payload.date,
+          time: payload.time || 'Check link',
+          category: payload.category,
+          url: payload.url,
+          description: payload.desc || '',
+          status: 'pending'
+        });
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: 'Could not reach Supabase right now.' };
+      }
+    }
+
+    async function loadUserDataFromSupabase() {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        const [profRes, prefRes, watchRes, custRes] = await Promise.all([
+          supabaseClient.from('profiles').select('membership_tier').eq('id', currentUser.id).maybeSingle(),
+          supabaseClient.from('user_preferences').select('*').eq('user_id', currentUser.id).maybeSingle(),
+          supabaseClient.from('watchlist').select('event_id').eq('user_id', currentUser.id),
+          supabaseClient.from('custom_events').select('*').eq('user_id', currentUser.id)
+        ]);
+
+        if (profRes.data && profRes.data.membership_tier) {
+          const tier = profRes.data.membership_tier === 'pro' ? 'Pro Member' : 'Free Member';
+          document.getElementById('auth-tier-badge').textContent = tier;
+        }
+
+        if (prefRes.data) {
+          const p = prefRes.data;
+          if (typeof p.min_match === 'number') state.minMatch = p.min_match;
+          if (typeof p.max_events === 'number') state.maxEvents = p.max_events;
+          if (p.enabled_towns && typeof p.enabled_towns === 'object' && Object.keys(p.enabled_towns).length) {
+            state.enabledTowns = { ...state.enabledTowns, ...p.enabled_towns };
+          }
+          if (p.category_sliders && typeof p.category_sliders === 'object' && Object.keys(p.category_sliders).length) {
+            state.categorySliders = { ...state.categorySliders, ...p.category_sliders };
+          }
+          if (Array.isArray(p.enabled_feeds) && p.enabled_feeds.length) {
+            state.feeds = p.enabled_feeds;
+          }
+          if (typeof p.notes === 'string') state.notes = p.notes;
+        }
+
+        if (Array.isArray(watchRes.data)) {
+          state.watchlist = watchRes.data.map(r => r.event_id);
+        }
+
+        if (Array.isArray(custRes.data)) {
+          state.customEvents = custRes.data.map(row => {
+            const ev = {
+              id: row.id,
+              title: row.title,
+              town: row.town,
+              area: 'Custom',
+              date: row.event_date,
+              time: 'TBD',
+              category: row.category,
+              who: 'All Ages',
+              frequency: 'one-time',
+              price: Number(row.price) || 0,
+              driveMin: 15,
+              match: 95,
+              source: 'Added by You',
+              url: safeUrl(row.url),
+              image: '',
+              desc: row.description || ''
+            };
+            ev.image = pickEventImage(ev);
+            return ev;
+          });
+        }
+
+        document.getElementById('min-match-slider').value = state.minMatch;
+        document.getElementById('min-match-value').textContent = `${state.minMatch}%`;
+        document.getElementById('max-events-slider').value = state.maxEvents;
+        document.getElementById('max-events-value').textContent = state.maxEvents >= 500 ? 'All' : state.maxEvents;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        // Legal subpage links & Back buttons
+      document.addEventListener('click', e => {
+        const openLink = e.target.closest('[data-legal-open]');
+        if (openLink) {
+          e.preventDefault();
+          const page = openLink.getAttribute('data-legal-open');
+          window.location.hash = '#' + page;
+          openLegalPage(page);
+          return;
+        }
+        if (e.target.closest('[data-legal-close]')) {
+          if (window.location.hash === '#privacy' || window.location.hash === '#terms') {
+            history.pushState('', document.title, window.location.pathname + window.location.search);
+          }
+          openLegalPage(null);
+        }
+      });
+      window.addEventListener('hashchange', syncLegalFromHash);
+      syncLegalFromHash();
+
+      renderCategorySliders();
+        renderEvents();
+        showToast('Synced with your account!');
+      } catch {
+        showToast('Could not sync cloud data right now.');
+      }
+    }
+
+    function requireAuth(message) {
+      if (currentUser) return true;
+      showAuthError(message || 'Sign in or create a free account to unlock this feature.');
+      updateAuthUI();
+      openModal('auth-modal');
+      return false;
+    }
+
+    // Legal Subpages (#privacy and #terms)
+    function openLegalPage(page) {
+      closeModal('auth-modal');
+      const privacyEl = document.getElementById('privacy-page');
+      const termsEl = document.getElementById('terms-page');
+      if (!privacyEl || !termsEl) return;
+      privacyEl.classList.toggle('hidden', page !== 'privacy');
+      termsEl.classList.toggle('hidden', page !== 'terms');
+      if (page === 'privacy') privacyEl.scrollTop = 0;
+      if (page === 'terms') termsEl.scrollTop = 0;
+      if (page) document.body.style.overflow = 'hidden';
+      else document.body.style.overflow = '';
+    }
+
+    function syncLegalFromHash() {
+      const hash = window.location.hash;
+      if (hash === '#privacy') openLegalPage('privacy');
+      else if (hash === '#terms') openLegalPage('terms');
+      else openLegalPage(null);
+    }
+
+    // Toast notification
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 3200);
+    }
+
+    // Copy helper (Clipboard API with legacy fallback)
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied to clipboard!');
+          return;
+        } catch { /* fall through */ }
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!');
+      } catch {
+        showToast('Unable to copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Modal & Drawer helpers
+    function closeAllOverlays() {
+      document.getElementById('menu-drawer').classList.add('translate-x-full');
+      document.getElementById('watchlist-drawer').classList.add('translate-x-full');
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.querySelectorAll('[data-modal-open="true"]').forEach(m => {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        m.removeAttribute('data-modal-open');
+      });
+    }
+
+    function openMenu() {
+      closeAllOverlays();
+      document.getElementById('menu-drawer').classList.remove('translate-x-full');
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+    }
+
+    function closeMenu() {
+      document.getElementById('menu-drawer').classList.add('translate-x-full');
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+    }
+
+    function openWatchlist() {
+      closeAllOverlays();
+      renderWatchlist();
+      document.getElementById('watchlist-drawer').classList.remove('translate-x-full');
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      el.setAttribute('data-modal-open', 'true');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+      el.removeAttribute('data-modal-open');
+    }
+
+    // Watchlist Renderer
+    function renderWatchlist() {
+      const container = document.getElementById('watchlist-items');
+      const all = getAllEvents();
+      const saved = state.watchlist
+        .map(id => all.find(ev => ev.id === id))
+        .filter(Boolean);
+
+      if (!saved.length) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 space-y-2">
+            <p class="text-2xl">&#9734;</p>
+            <p class="text-xs font-bold text-slate-700">No saved events yet</p>
+            <p class="text-[11px] text-slate-400">Tap the star icon on any event card to keep it handy here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = saved.map(ev => {
+        const targetUrl = safeUrl(ev.url);
+        const isSocial = ev.socialPlatform === 'facebook' || ev.socialPlatform === 'instagram';
+        const socialAttr = isSocial ? `data-social-id="${escapeHtml(ev.id)}"` : '';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="text-xs font-extrabold text-slate-900 hover:text-blue-700 leading-snug cursor-pointer">
+                ${escapeHtml(ev.title)}
+              </a>
+              <button type="button" data-remove-watch="${escapeHtml(ev.id)}" title="Remove from Saved" class="text-slate-400 hover:text-red-500 text-sm leading-none cursor-pointer shrink-0">&times;</button>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              ${escapeHtml(ev.town)} &bull; ${escapeHtml(ev.date || 'Upcoming')}${ev.time ? ' &bull; ' + escapeHtml(ev.time) : ''}
+            </p>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
+              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="text-[10px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">Details &rarr;</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Social Login Modal helper
+    function openSocialLoginModal(ev) {
+      const platform = ev.socialPlatform === 'instagram' ? 'instagram' : 'facebook';
+      const isIg = platform === 'instagram';
+      const header = document.getElementById('social-modal-header');
+      const loginLink = document.getElementById('social-login-link');
+
+      header.className = isIg
+        ? 'px-5 py-4 text-white flex items-center justify-between bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F77737]'
+        : 'px-5 py-4 text-white flex items-center justify-between bg-gradient-to-r from-[#1877F2] to-[#0c56b8]';
+
+      loginLink.className = isIg
+        ? 'w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F77737] hover:opacity-95'
+        : 'w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer bg-[#1877F2] hover:bg-[#1465ce]';
+
+      document.getElementById('social-modal-icon').innerHTML = isIg ? '&#128248;' : '&#128101;';
+      document.getElementById('social-modal-subtitle').textContent = isIg ? 'Instagram Event Post' : 'Facebook Event Page';
+      document.getElementById('social-platform-name').textContent = isIg ? 'Instagram' : 'Facebook';
+      document.getElementById('social-login-btn-text').textContent = isIg ? 'Log in to Instagram' : 'Log in to Facebook';
+      loginLink.href = isIg ? 'https://www.instagram.com/accounts/login/' : 'https://www.facebook.com/login/';
+
+      const evLink = document.getElementById('social-event-link');
+      evLink.href = safeUrl(ev.url, isIg ? 'https://www.instagram.com/' : 'https://www.facebook.com/events/');
+
+      document.getElementById('social-event-name').textContent = ev.title || '';
+      document.getElementById('social-event-meta').textContent = `${ev.town || ''} • ${ev.date || 'Upcoming'}${ev.time ? ' • ' + ev.time : ''}`;
+
+      openModal('social-login-modal');
+    }
+
+    // Description formatter (clean 2 sentences)
+    function formatTwoSentenceDescription(ev) {
+      const raw = (ev.desc || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      if (!raw) return 'Local Pacific Northwest event happening soon. Tap the image to view full details and times.';
+      const sentences = raw.match(/[^.!?]+[.!?]+/g);
+      if (sentences && sentences.length >= 2) return `${sentences[0].trim()} ${sentences[1].trim()}`;
+      return raw.length > 180 ? `${raw.slice(0, 177).trim()}...` : raw;
+    }
+
+    // Event filtering & sorting
+    function getAllEvents() {
+      return [...cloudEvents, ...BUILT_IN_EVENTS, ...state.customEvents, ...state.scannedEvents];
+    }
+
+    function getEventAudiences(ev) {
+      const set = new Set();
+      if (ev.who) set.add(ev.who);
+      const text = `${ev.title || ''} ${ev.desc || ''} ${ev.category || ''} ${ev.sourceGroup || ''}`.toLowerCase();
+      if (ev.who === 'All Ages') {
+        ['Kids', 'Teens', 'Young Adults', 'Couples', 'Family', 'Older Folks'].forEach(g => set.add(g));
+      }
+      if (/kid|toddler|preschool|storytime|youth|family|playground|skate|craft|lego|museum|holiday tree|lighted/.test(text) || ev.category === 'Family') {
+        set.add('Kids');
+        set.add('Family');
+      }
+      if (/teen|high school|gaming|board game|trivia|makerspace|skate|pickup soccer|robot|movie/.test(text) || ev.sourceGroup === 'High Schools') {
+        set.add('Teens');
+      }
+      if (/college|university|brewery|cocktail|live music|concert|jazz|pop-up|makers|run|5k|trivia|open studio|acoustic/.test(text) || ev.sourceGroup === 'Local Colleges') {
+        set.add('Young Adults');
+      }
+      if (/couple|date|sunset|gallery|wine|coffee|acoustic|theatre|theater|film|jazz|heritage|stroll|cocktail/.test(text)) {
+        set.add('Couples');
+      }
+      if (/senior|older|birding|museum|heritage|gallery|author|poetry|reading|matinee|concert band|easy|paved|stroll|walk|open house|tea|knit|quilt/.test(text)) {
+        set.add('Older Folks');
+      }
+      if (ev.who === 'Adults') {
+        set.add('Young Adults');
+        set.add('Couples');
+        set.add('Older Folks');
+      }
+      return set;
+    }
+
+    function getFilteredEvents() {
+      const today = todayISO();
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const q = (state.filters.search || '').trim().toLowerCase();
+
+      const list = getAllEvents().filter(ev => {
+        if (ev.date && ev.date < today) return false;
+        if (ev.town && state.enabledTowns[ev.town] === false) return false;
+        if ((ev.match || 0) < state.minMatch) return false;
+        const catVal = state.categorySliders[ev.category];
+        if (typeof catVal === 'number' && catVal <= 0) return false;
+
+        const evAud = getEventAudiences(ev);
+        if (state.filters.who !== 'all') {
+          if (!evAud.has(state.filters.who)) return false;
+        } else if (Array.isArray(state.preferredAudiences) && state.preferredAudiences.length > 0) {
+          const matchesAny = state.preferredAudiences.some(g => evAud.has(g));
+          if (!matchesAny) return false;
+        }
+        if (state.filters.freq !== 'all' && ev.frequency !== state.filters.freq) return false;
+        if (state.filters.schoolBreak && ev.category !== 'Family' && ev.category !== 'Outdoors' && ev.category !== 'Community') return false;
+
+        if (state.filters.when !== 'all' && ev.date) {
+          const evDate = new Date(`${ev.date}T12:00:00`);
+          const diffDays = Math.round((evDate - now) / 86400000);
+          if (state.filters.when === 'today' && diffDays !== 0) return false;
+          if (state.filters.when === 'week' && (diffDays < 0 || diffDays > 7)) return false;
+          if (state.filters.when === 'month' && (diffDays < 0 || diffDays > 30)) return false;
+          if (state.filters.when === 'weekend') {
+            const dow = evDate.getDay();
+            if (diffDays < 0 || diffDays > 7 || (dow !== 0 && dow !== 5 && dow !== 6)) return false;
+          }
+        }
+
+        if (q) {
+          const hay = `${ev.title} ${ev.town} ${ev.area} ${ev.category} ${ev.desc}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sort = state.filters.sort;
+      list.sort((a, b) => {
+        if (sort === 'date') return (a.date || '').localeCompare(b.date || '');
+        if (sort === 'drive') return (a.driveMin || 99) - (b.driveMin || 99);
+        if (sort === 'price') return (a.price || 0) - (b.price || 0);
+        if (sort === 'schools') {
+          const aSch = a.sourceGroup === 'Schools & Colleges' || a.category === 'Schools & Colleges' ? 1 : 0;
+          const bSch = b.sourceGroup === 'Schools & Colleges' || b.category === 'Schools & Colleges' ? 1 : 0;
+          if (aSch !== bSch) return bSch - aSch;
+        }
+        return (b.match || 0) - (a.match || 0);
+      });
+
+      const cap = state.maxEvents || 500;
+      return cap >= 500 ? list : list.slice(0, cap);
+    }
+
+    // Render Card HTML (all dynamic fields escaped)
+    function buildCardHtml(ev) {
+      const saved = state.watchlist.includes(ev.id);
+      const priceLabel = ev.price > 0 ? `$${ev.price}` : 'Free';
+      const targetUrl = safeUrl(ev.url);
+      const desc = escapeHtml(formatTwoSentenceDescription(ev));
+      const title = escapeHtml(ev.title);
+      const id = escapeHtml(ev.id);
+      const isSocial = ev.socialPlatform === 'facebook' || ev.socialPlatform === 'instagram';
+      const socialAttr = isSocial ? `data-social-id="${id}"` : '';
+      const badgeLabel = ev.socialPlatform === 'instagram' ? 'Instagram &#8599;'
+        : ev.socialPlatform === 'facebook' ? 'Facebook &#8599;'
+        : 'View Event &#8599;';
+
+      return `
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+          <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="relative block h-40 sm:h-44 overflow-hidden group bg-slate-200 cursor-pointer">
+            <img src="${escapeHtml(safeUrl(ev.image, FALLBACK_IMG))}" alt="${title}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold shadow-sm">${escapeHtml(ev.category)}</span>
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold shadow-sm">${Number(ev.match) || 85}% Match</span>
+            <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold backdrop-blur-sm">${badgeLabel}</span>
+            <span class="absolute bottom-2.5 left-2.5 text-white text-[11px] font-bold drop-shadow">${escapeHtml(ev.town)} &bull; ${escapeHtml(priceLabel)}</span>
+          </a>
+          <div class="p-4 flex-1 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${title}</h3>
+              <button type="button" data-star-id="${id}" title="${saved ? 'Remove from Saved' : 'Save Event'}" class="shrink-0 text-lg leading-none cursor-pointer ${saved ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(ev.date || 'Upcoming')} ${ev.time ? '&bull; ' + escapeHtml(ev.time) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
+            <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+              <span>${escapeHtml(ev.source || 'Local Feed')}</span>
+              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="font-bold text-blue-600 hover:text-blue-800 cursor-pointer">Details &rarr;</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderEvents() {
+      const container = document.getElementById('events-container');
+      const items = getFilteredEvents();
+      document.getElementById('results-count').textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
+      document.getElementById('watchlist-count').textContent = state.watchlist.length;
+
+      const usedImages = new Set();
+      let poolIdx = 0;
+      const uniqueItems = items.map(ev => {
+        const img = pickEventImage(ev, usedImages, poolIdx++);
+        usedImages.add(img);
+        return { ...ev, image: img };
+      });
+
+      if (!uniqueItems.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <p class="text-2xl">&#127794;</p>
+            <p class="text-sm font-bold text-slate-800">No events match your current filters</p>
+            <p class="text-xs text-slate-500">Try lowering your Min. Match Score, enabling more towns in Preferences, or clicking Run Free Scan.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!currentUser) {
+        const teaser = uniqueItems.slice(0, 3);
+        const locked = uniqueItems.slice(3, 6);
+        const remaining = Math.max(0, uniqueItems.length - 3);
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${teaser.map(buildCardHtml).join('')}
+          </div>
+          ${locked.length ? `
+          <div class="relative mt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 blur-[6px] opacity-60 pointer-events-none select-none" aria-hidden="true">
+              ${locked.map(buildCardHtml).join('')}
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center p-4">
+              <div class="bg-white/95 backdrop-blur-sm border border-slate-200 shadow-xl rounded-2xl p-6 max-w-md w-full text-center space-y-3">
+                <p class="text-2xl leading-none">&#128274;</p>
+                <h3 class="text-base font-extrabold text-slate-900">Unlock ${remaining}+ more local events</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">Sign in or create a free account to browse the full Whatcom, Skagit &amp; BC calendar, use smart filters, and save your weekend plans.</p>
+                <button type="button" data-open-auth="true" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">Sign In / Create Free Account</button>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+        `;
+        return;
+      }
+
+      const groupBy = state.filters.group;
+      if (groupBy === 'none') {
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${uniqueItems.map(buildCardHtml).join('')}</div>`;
+      } else {
+        const groups = {};
+        uniqueItems.forEach(ev => {
+          const key = groupBy === 'category' ? ev.category
+            : groupBy === 'area' ? (ev.area || 'Local')
+            : (ev.sourceGroup === 'Schools & Colleges' || ev.category === 'Schools & Colleges' ? 'Schools & Colleges' : 'Community & City Events');
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(ev);
+        });
+        container.innerHTML = Object.entries(groups).map(([title, list]) => `
+          <div class="space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+              <span>${escapeHtml(title)}</span>
+              <span class="text-[11px] font-semibold text-slate-400">(${list.length})</span>
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(buildCardHtml).join('')}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Category Sliders in Menu
+    function renderCategorySliders() {
+      const container = document.getElementById('category-sliders-container');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const val = typeof state.categorySliders[cat] === 'number' ? state.categorySliders[cat] : 100;
+        const safeCat = escapeHtml(cat);
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-700">${safeCat}</span>
+              <span data-cat-val="${safeCat}" class="font-bold text-blue-700">${val === 0 ? 'Hidden' : val + '%'}</span>
+            </div>
+            <input type="range" min="0" max="100" step="10" value="${val}" data-cat-slider="${safeCat}" class="w-full accent-blue-600 cursor-pointer" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Who's Going / Age Range Toggles in Preferences
+    function renderAudienceToggles() {
+      const container = document.getElementById('audience-toggles-container');
+      if (!container) return;
+      const selected = Array.isArray(state.preferredAudiences) ? state.preferredAudiences : [];
+      container.innerHTML = AUDIENCE_GROUPS.map(grp => {
+        const on = selected.includes(grp);
+        return `<button type="button" data-aud-toggle="${escapeHtml(grp)}" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${on ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">${on ? '&#10003; ' : ''}${escapeHtml(grp)}</button>`;
+      }).join('') + (selected.length ? `<button type="button" data-aud-clear="true" class="px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer">Clear all</button>` : '');
+    }
+
+    // Towns & Areas Toggles
+    function renderAreaToggles() {
+      const container = document.getElementById('area-toggles-container');
+      container.innerHTML = AREA_GROUPS.map(grp => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">${escapeHtml(grp.label)}</span>
+            <div class="flex gap-2">
+              <button type="button" data-area-all="${escapeHtml(grp.id)}" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">All On</button>
+              <button type="button" data-area-none="${escapeHtml(grp.id)}" class="text-[10px] font-bold text-slate-500 hover:underline cursor-pointer">All Off</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${grp.towns.map(town => {
+              const on = state.enabledTowns[town] !== false;
+              return `
+                <button type="button" data-town-toggle="${escapeHtml(town)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}">${escapeHtml(town)}</button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Local Event Sources (RSS)
+    function renderFeedsModal() {
+      const container = document.getElementById('feeds-list-container');
+      const groups = {};
+      state.feeds.forEach(f => {
+        const g = f.group || 'Custom Sources';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(f);
+      });
+
+      container.innerHTML = Object.entries(groups).map(([gName, list]) => `
+        <div class="space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(gName)}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${list.map(f => `
+              <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</p>
+                  <p class="text-[10px] text-slate-400 truncate">${escapeHtml(f.town || 'Regional')}</p>
+                </div>
+                <input type="checkbox" data-feed-toggle="${escapeHtml(f.id)}" ${f.enabled !== false ? 'checked' : ''} class="accent-blue-600 w-4 h-4 shrink-0 cursor-pointer" />
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Live Conditions (Lynden Temp + Cherry Point Tide)
+    async function refreshConditions() {
+      const tideEl = document.getElementById('cond-tide');
+      try {
+        const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=48.9465&longitude=-122.4521&current_weather=true&temperature_unit=fahrenheit');
+        if (r.ok) {
+          const data = await r.json();
+          if (data.current_weather) {
+            document.getElementById('cond-temp').textContent = `${Math.round(data.current_weather.temperature)}°F`;
+          }
+        }
+      } catch { /* fallback stays */ }
+
+      let tideLoaded = false;
+      try {
+        const r = await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=9449211&product=water_level&datum=MLLW&units=english&time_zone=lst_ldt&format=json');
+        if (r.ok) {
+          const data = await r.json();
+          if (data.data && data.data[0] && data.data[0].v) {
+            tideEl.textContent = `${parseFloat(data.data[0].v).toFixed(1)} ft`;
+            tideLoaded = true;
+          }
+        }
+      } catch { /* try predictions fallback */ }
+
+      if (!tideLoaded) {
+        try {
+          const r = await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=today&station=9449211&product=predictions&datum=MLLW&units=english&time_zone=lst_ldt&interval=h&format=json');
+          if (r.ok) {
+            const data = await r.json();
+            if (Array.isArray(data.predictions) && data.predictions.length) {
+              const hr = new Date().getHours();
+              const entry = data.predictions[Math.min(hr, data.predictions.length - 1)];
+              tideEl.textContent = `${parseFloat(entry.v).toFixed(1)} ft (pred)`;
+              tideLoaded = true;
+            }
+          }
+        } catch { /* try local estimate below */ }
+      }
+
+      if (!tideLoaded) {
+        const now = new Date();
+        const hours = now.getHours() + now.getMinutes() / 60;
+        const lunarPeriod = 12.4206;
+        const height = 4.6 + 3.4 * Math.sin((2 * Math.PI * (hours - 2.1)) / lunarPeriod);
+        const trend = Math.cos((2 * Math.PI * (hours - 2.1)) / lunarPeriod) >= 0 ? '↑ Rising' : '↓ Falling';
+        tideEl.textContent = `${Math.max(0.2, height).toFixed(1)} ft ${trend} (est.)`;
+      }
+    }
+
+    // Free Parallel RSS Scan
+    const NEWS_BLOCKLIST = /\b(police|arrest|crash|fatal|construction|detour|obituary|budget|council|ordinance|zoning|press release|closure|advisory|shot|shooting|crime|news|article|update|announcement|report|survey|opinion|editorial|interview|spotlight|profile|roundup|guide|itinerary|things to do|top \d+|best \d+|ways to|where to|how to|why you should|what to know|everything you need|recap|look back|year in review|opening soon|now open|ribbon cutting|grant|awarded|hires|appoints|election|vote|ballot|tax|levy|hearing|meeting minutes|agenda)\b/i;
+    const EVENT_ALLOWLIST = /\b(event|concert|music|live|band|choir|jazz|symphony|show|theatre|theater|film|movie|screening|market|fair|festival|fest|workshop|class|lesson|camp|art|gallery|exhibit|craft|paint|pottery|ceramics|pop-up|tour|walk|hike|birding|ride|race|run|5k|game|trivia|tournament|meetup|swap|storytime|club|reading|author|open house|performance|dance|comedy|night out|gala|fundraiser|benefit|volunteer|school|assembly|concert|recital|graduation|athletics|play)\b/i;
+
+    function isLikelyRealEvent(title, desc) {
+      const text = `${title || ''} ${desc || ''}`;
+      if (!title || NEWS_BLOCKLIST.test(text)) return false;
+      if (/^\d+\s+(best|top|fun|great|ways|things|places|reasons)\b/i.test(title.trim())) return false;
+      if (/\?$/.test(title.trim()) && !/\b(trivia|quiz)\b/i.test(text)) return false;
+      return EVENT_ALLOWLIST.test(text);
+    }
+
+    async function runFreeRssScan(isManual = false) {
+      const btn = document.getElementById('menu-scan-btn');
+      if (isManual) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>&#9203;</span><span>Loading fresh events...</span>';
+      }
+
+      try {
+        const staticRes = await fetch(`./events.json?t=${Date.now()}`);
+        if (staticRes.ok) {
+          const payload = await staticRes.json();
+          if (payload && Array.isArray(payload.events) && payload.events.length) {
+            state.scannedEvents = payload.events;
+            saveState();
+            renderEvents();
+            if (isManual) {
+              showToast(`Loaded ${payload.events.length} fresh events from scheduled feed.`);
+              btn.disabled = false;
+              btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+            }
+            return;
+          }
+        }
+      } catch { /* No static events.json yet; fall back to live scan below */ }
+
+      const activeFeeds = state.feeds.filter(f => f.enabled !== false);
+      if (!activeFeeds.length) {
+        showToast('No sources enabled. Turn some on in Preferences.');
+        if (isManual) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+        }
+        return;
+      }
+
+      const tasks = activeFeeds.map(async (feed, fIdx) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          if (CUSTOM_RSS_PROXY_URL) {
+            const proxyUrl = `${CUSTOM_RSS_PROXY_URL.replace(/\/$/, '')}/?url=${encodeURIComponent(feed.url)}`;
+            const res = await fetch(proxyUrl, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (!res.ok) return [];
+            const xmlText = await res.text();
+            const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+            const nodes = Array.from(doc.querySelectorAll('item, entry')).slice(0, 15);
+            return nodes.map((node, i) => {
+              const title = (node.querySelector('title')?.textContent || '').trim();
+              const link = (node.querySelector('link')?.getAttribute('href') || node.querySelector('link')?.textContent || '').trim();
+              const description = (node.querySelector('description, summary, content')?.textContent || '').trim();
+              const mediaEl = node.querySelector('enclosure[url], content[url], thumbnail[url]');
+              const thumbnail = mediaEl ? mediaEl.getAttribute('url') : '';
+              return { item: { title, link, description, thumbnail }, feed, idx: fIdx * 20 + i };
+            });
+          }
+
+          const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+          const res = await fetch(api, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) return [];
+          const data = await res.json();
+          if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
+          return data.items.slice(0, 15).map((item, i) => ({ item, feed, idx: fIdx * 20 + i }));
+        } catch {
+          clearTimeout(timer);
+          return [];
+        }
+      });
+
+      const results = await Promise.allSettled(tasks);
+      const fresh = [];
+      let imgIdx = 0;
+
+      results.forEach(r => {
+        if (r.status !== 'fulfilled') return;
+        r.value.forEach(({ item, feed, idx }) => {
+          const title = (item.title || '').trim();
+          const desc = (item.description || '').replace(/<[^>]*>/g, '').trim();
+          if (!isLikelyRealEvent(title, desc)) return;
+
+          const isSchool = feed.group === 'High Schools' || feed.group === 'Local Colleges';
+          const cat = isSchool ? 'Schools & Colleges'
+            : feed.group === 'Parks & Outdoors' ? 'Outdoors'
+            : feed.group === 'Libraries' ? 'Family'
+            : 'Community';
+
+          const ev = {
+            id: `rss-${feed.id}-${idx}`,
+            title,
+            town: feed.town || 'Bellingham',
+            area: feed.town && ['Abbotsford', 'Langley', 'Chilliwack', 'Surrey', 'Vancouver'].includes(feed.town) ? 'BC (~90 min)' : 'Whatcom County',
+            date: (() => { if (item.pubDate) { const d = new Date(item.pubDate); if (!isNaN(d.getTime())) { const iso = d.toISOString().slice(0, 10); if (iso >= todayISO()) return iso; } } return offsetDate(imgIdx % 14); })(),
+            time: 'Check link',
+            category: cat,
+            who: 'All Ages',
+            frequency: 'one-time',
+            price: 0,
+            driveMin: feed.town === 'Lynden' ? 5 : 25,
+            match: 72 + Math.floor(Math.random() * 25),
+            source: feed.name,
+            sourceGroup: isSchool ? 'Schools & Colleges' : feed.group,
+            url: safeUrl(item.link, feed.url),
+            image: extractRssImageUrl(item),
+            desc
+          };
+          ev.image = pickEventImage(ev, null, imgIdx++);
+          fresh.push(ev);
+        });
+      });
+
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+      }
+
+      if (fresh.length) {
+        state.scannedEvents = fresh;
+        saveState();
+        renderEvents();
+        if (isManual) showToast(`Scan complete! Loaded ${fresh.length} fresh local events.`);
+      } else if (isManual) {
+        showToast('No new event posts found right now. Try enabling more sources.');
+      }
+
+      if (isManual) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+      }
+    }
+
+    // Bind UI Listeners (using event delegation for dynamic lists)
+    function init() {
+      document.getElementById('filter-when').value = state.filters.when;
+      document.getElementById('filter-who').value = state.filters.who;
+      document.getElementById('filter-freq').value = state.filters.freq;
+      document.getElementById('filter-group').value = state.filters.group;
+      document.getElementById('filter-sort').value = state.filters.sort;
+      document.getElementById('search-input').value = state.filters.search;
+      document.getElementById('school-break-toggle').checked = !!state.filters.schoolBreak;
+      document.getElementById('min-match-slider').value = state.minMatch;
+      document.getElementById('min-match-value').textContent = `${state.minMatch}%`;
+      document.getElementById('max-events-slider').value = state.maxEvents;
+      document.getElementById('max-events-value').textContent = state.maxEvents >= 500 ? 'All' : state.maxEvents;
+
+      // Delegated events grid clicks (auth gate, star & social modal)
+      document.getElementById('events-container').addEventListener('click', e => {
+        if (e.target.closest('[data-open-auth]')) {
+          requireAuth('');
+          return;
+        }
+        const starBtn = e.target.closest('[data-star-id]');
+        if (starBtn && !requireAuth('Sign in free to save events to your watchlist.')) return;
+        const cardLink = e.target.closest('a[href]');
+        if (cardLink && !currentUser) {
+          e.preventDefault();
+          requireAuth('Sign in free to view full event details and links.');
+          return;
+        }
+        if (starBtn) {
+          const id = starBtn.getAttribute('data-star-id');
+          if (state.watchlist.includes(id)) {
+            state.watchlist = state.watchlist.filter(x => x !== id);
+            syncWatchlistItem(id, false);
+            showToast('Removed from Saved.');
+          } else {
+            state.watchlist.push(id);
+            syncWatchlistItem(id, true);
+            showToast('Saved to Watchlist!');
+          }
+          saveState();
+          renderEvents();
+          return;
+        }
+        const socialLink = e.target.closest('[data-social-id]');
+        if (socialLink) {
+          e.preventDefault();
+          const id = socialLink.getAttribute('data-social-id');
+          const ev = getAllEvents().find(x => x.id === id);
+          if (ev) openSocialLoginModal(ev);
+        }
+      });
+
+      // Delegated watchlist clicks
+      document.getElementById('watchlist-items').addEventListener('click', e => {
+        const removeBtn = e.target.closest('[data-remove-watch]');
+        if (removeBtn) {
+          const id = removeBtn.getAttribute('data-remove-watch');
+          state.watchlist = state.watchlist.filter(x => x !== id);
+          syncWatchlistItem(id, false);
+          saveState();
+          renderWatchlist();
+          renderEvents();
+          showToast('Removed from Saved.');
+          return;
+        }
+        const socialLink = e.target.closest('[data-social-id]');
+        if (socialLink) {
+          e.preventDefault();
+          const id = socialLink.getAttribute('data-social-id');
+          const ev = getAllEvents().find(x => x.id === id);
+          if (ev) openSocialLoginModal(ev);
+        }
+      });
+
+      // Delegated category sliders
+      document.getElementById('category-sliders-container').addEventListener('input', e => {
+        const input = e.target.closest('[data-cat-slider]');
+        if (!input) return;
+        const cat = input.getAttribute('data-cat-slider');
+        const v = Number(input.value);
+        state.categorySliders[cat] = v;
+        const label = document.querySelector(`[data-cat-val="${CSS.escape(cat)}"]`);
+        if (label) label.textContent = v === 0 ? 'Hidden' : `${v}%`;
+        saveState();
+        renderEvents();
+      });
+
+      // Delegated audience preference toggles
+      document.getElementById('audience-toggles-container').addEventListener('click', e => {
+        if (e.target.closest('[data-aud-clear]')) {
+          state.preferredAudiences = [];
+          saveState();
+          renderAudienceToggles();
+          renderEvents();
+          return;
+        }
+        const btn = e.target.closest('[data-aud-toggle]');
+        if (!btn) return;
+        const grp = btn.getAttribute('data-aud-toggle');
+        if (!Array.isArray(state.preferredAudiences)) state.preferredAudiences = [];
+        if (state.preferredAudiences.includes(grp)) {
+          state.preferredAudiences = state.preferredAudiences.filter(x => x !== grp);
+        } else {
+          state.preferredAudiences.push(grp);
+        }
+        saveState();
+        renderAudienceToggles();
+        renderEvents();
+      });
+
+      // Delegated area toggles
+      document.getElementById('area-toggles-container').addEventListener('click', e => {
+        const townBtn = e.target.closest('[data-town-toggle]');
+        if (townBtn) {
+          const town = townBtn.getAttribute('data-town-toggle');
+          state.enabledTowns[town] = state.enabledTowns[town] === false;
+          saveState();
+          renderAreaToggles();
+          renderEvents();
+          return;
+        }
+        const allBtn = e.target.closest('[data-area-all]');
+        if (allBtn) {
+          const grp = AREA_GROUPS.find(g => g.id === allBtn.getAttribute('data-area-all'));
+          if (grp) grp.towns.forEach(t => { state.enabledTowns[t] = true; });
+          saveState();
+          renderAreaToggles();
+          renderEvents();
+          return;
+        }
+        const noneBtn = e.target.closest('[data-area-none]');
+        if (noneBtn) {
+          const grp = AREA_GROUPS.find(g => g.id === noneBtn.getAttribute('data-area-none'));
+          if (grp) grp.towns.forEach(t => { state.enabledTowns[t] = false; });
+          saveState();
+          renderAreaToggles();
+          renderEvents();
+        }
+      });
+
+      // Delegated feed toggles
+      document.getElementById('feeds-list-container').addEventListener('change', e => {
+        const chk = e.target.closest('[data-feed-toggle]');
+        if (!chk) return;
+        const feed = state.feeds.find(x => x.id === chk.getAttribute('data-feed-toggle'));
+        if (feed) {
+          feed.enabled = chk.checked;
+          saveState();
+        }
+      });
+
+      // Filter changes
+      ['when', 'who', 'freq', 'group', 'sort'].forEach(key => {
+        document.getElementById(`filter-${key}`).addEventListener('change', e => {
+          state.filters[key] = e.target.value;
+          saveState();
+          renderEvents();
+        });
+      });
+      document.getElementById('search-input').addEventListener('input', e => {
+        state.filters.search = e.target.value;
+        saveState();
+        renderEvents();
+      });
+      document.getElementById('school-break-toggle').addEventListener('change', e => {
+        state.filters.schoolBreak = e.target.checked;
+        saveState();
+        renderEvents();
+      });
+
+      // Drawers & Modals
+      document.getElementById('menu-toggle-btn').addEventListener('click', () => { if (requireAuth('Sign in free to access settings and tools.')) openMenu(); });
+      document.getElementById('close-menu-btn').addEventListener('click', closeMenu);
+      document.getElementById('watchlist-toggle-btn').addEventListener('click', () => { if (requireAuth('Sign in free to view your saved watchlist.')) openWatchlist(); });
+      document.getElementById('close-watchlist-btn').addEventListener('click', closeAllOverlays);
+      document.getElementById('drawer-backdrop').addEventListener('click', closeAllOverlays);
+      document.getElementById('quick-choose-btn').addEventListener('click', () => { if (!requireAuth('Sign in free to customize your towns and sources.')) return; renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); openModal('feeds-modal'); });
+      document.getElementById('menu-feeds-btn').addEventListener('click', () => { closeMenu(); renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); openModal('feeds-modal'); });
+      document.getElementById('menu-add-btn').addEventListener('click', () => { closeMenu(); openModal('add-modal'); });
+      document.getElementById('menu-notes-btn').addEventListener('click', () => {
+        closeMenu();
+        document.getElementById('personal-notes-input').value = state.notes || '';
+        openModal('notes-modal');
+      });
+      document.getElementById('menu-scan-btn').addEventListener('click', () => runFreeRssScan(true));
+      document.getElementById('refresh-conditions-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('refresh-conditions-btn');
+        const icon = document.getElementById('refresh-conditions-icon');
+        btn.disabled = true;
+        if (icon) icon.classList.add('animate-spin');
+        try {
+          await Promise.all([refreshConditions(), runFreeRssScan(true)]);
+        } finally {
+          btn.disabled = false;
+          if (icon) icon.classList.remove('animate-spin');
+        }
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      });
+
+      // Sliders
+      document.getElementById('min-match-slider').addEventListener('input', e => {
+        state.minMatch = Number(e.target.value);
+        document.getElementById('min-match-value').textContent = `${state.minMatch}%`;
+        saveState();
+        renderEvents();
+      });
+      document.getElementById('max-events-slider').addEventListener('input', e => {
+        state.maxEvents = Number(e.target.value);
+        document.getElementById('max-events-value').textContent = state.maxEvents >= 500 ? 'All' : state.maxEvents;
+        saveState();
+        renderEvents();
+      });
+      document.getElementById('reset-match-btn').addEventListener('click', () => {
+        state.minMatch = 0;
+        state.maxEvents = 500;
+        CATEGORIES.forEach(c => { state.categorySliders[c] = 100; });
+        document.getElementById('min-match-slider').value = 0;
+        document.getElementById('min-match-value').textContent = '0%';
+        document.getElementById('max-events-slider').value = 500;
+        document.getElementById('max-events-value').textContent = 'All';
+        renderCategorySliders();
+        saveState();
+        renderEvents();
+        showToast('Match settings reset.');
+      });
+
+      // Add Custom Source
+      document.getElementById('add-feed-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-feed-name').value.trim();
+        const url = safeUrl(document.getElementById('new-feed-url').value.trim(), '');
+        if (!name || !url) {
+          showToast('Please enter a valid http:// or https:// feed URL.');
+          return;
+        }
+        state.feeds.push({ id: `custom-${Date.now()}`, name, url, group: 'Custom Sources', town: 'Regional', enabled: true });
+        saveState();
+        renderFeedsModal();
+        e.target.reset();
+        showToast(`Added source: ${name}`);
+      });
+
+      // Add Custom Event
+      document.getElementById('add-event-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('add-title').value.trim();
+        const town = document.getElementById('add-town').value.trim();
+        const date = document.getElementById('add-date').value;
+        const category = document.getElementById('add-category').value;
+        const price = Number(document.getElementById('add-price').value) || 0;
+        const url = safeUrl(document.getElementById('add-url').value.trim());
+        const desc = document.getElementById('add-desc').value.trim();
+        const ev = {
+          id: `custom-ev-${Date.now()}`, title, town, area: 'Custom', date, time: 'TBD',
+          category, who: 'All Ages', frequency: 'one-time', price, driveMin: 15, match: 95,
+          source: 'Added by You', url, image: '', desc
+        };
+        ev.image = pickEventImage(ev);
+        state.customEvents.push(ev);
+        syncCustomEventToSupabase(ev);
+        saveState();
+        closeModal('add-modal');
+        e.target.reset();
+        renderEvents();
+        showToast('Custom event added!');
+      });
+
+      // Submit Community Event (Approval Flow)
+      document.getElementById('menu-submit-btn').addEventListener('click', () => {
+        closeMenu();
+        if (requireAuth('Sign in free to submit a community event for review.')) openModal('submit-event-modal');
+      });
+      document.getElementById('quick-submit-btn').addEventListener('click', () => {
+        if (requireAuth('Sign in free to submit a community event for review.')) openModal('submit-event-modal');
+      });
+      document.getElementById('submit-event-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!requireAuth('Sign in free to submit a community event for review.')) return;
+        const btn = document.getElementById('sub-submit-btn');
+        const url = safeUrl(document.getElementById('sub-url').value.trim(), '');
+        if (!url) {
+          showToast('Please enter a valid http:// or https:// event link.');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        const res = await submitCommunityEventToSupabase({
+          title: document.getElementById('sub-title').value.trim(),
+          town: document.getElementById('sub-town').value.trim(),
+          date: document.getElementById('sub-date').value,
+          time: document.getElementById('sub-time').value.trim(),
+          category: document.getElementById('sub-category').value,
+          url,
+          desc: document.getElementById('sub-desc').value.trim()
+        });
+        btn.disabled = false;
+        btn.textContent = 'Submit for Review';
+        if (res.ok) {
+          e.target.reset();
+          closeModal('submit-event-modal');
+          showToast('Submitted! Your event is pending review.');
+        } else {
+          showToast(res.error || 'Submission failed. Make sure the event_submissions table exists.');
+        }
+      });
+
+      // Save Notes
+      document.getElementById('save-notes-btn').addEventListener('click', () => {
+        state.notes = document.getElementById('personal-notes-input').value;
+        saveState();
+        closeModal('notes-modal');
+        showToast('Notes saved.');
+      });
+
+      // Share / Copy Plans
+      document.getElementById('menu-share-btn').addEventListener('click', () => {
+        const all = getAllEvents();
+        const saved = state.watchlist.map(id => all.find(e => e.id === id)).filter(Boolean);
+        const text = saved.length
+          ? `PNW Event Plans:\n` + saved.map(e => `- ${e.title} (${e.town}, ${e.date}) ${e.url || ''}`).join('\n')
+          : 'No saved events yet to copy.';
+        copyTextToClipboard(text);
+      });
+
+      // Purge any previously cached RSS articles that don't pass the strict event filter
+      if (Array.isArray(state.scannedEvents)) {
+        state.scannedEvents = state.scannedEvents.filter(ev => isLikelyRealEvent(ev.title, ev.desc));
+      }
+
+      // Preview banner & filter lock click-to-auth
+      document.getElementById('preview-signin-btn').addEventListener('click', () => requireAuth(''));
+      document.getElementById('filter-lock-overlay').addEventListener('click', () => requireAuth('Sign in free to unlock filters, search & School Break Mode.'));
+
+        // Auth modal & Supabase session listeners
+      document.getElementById('auth-toggle-btn').addEventListener('click', () => {
+        showAuthError('');
+        updateAuthUI();
+        openModal('auth-modal');
+      });
+
+      document.getElementById('auth-google-btn').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
+        if (error) showAuthError(error.message);
+      });
+
+      document.getElementById('auth-facebook-btn').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'facebook' });
+        if (error) showAuthError(error.message);
+      });
+
+      document.getElementById('auth-email-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        showAuthError('');
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthError(error.message);
+          return;
+        }
+        currentUser = data.user;
+        updateAuthUI();
+        closeModal('auth-modal');
+        await loadUserDataFromSupabase();
+      });
+
+      document.getElementById('auth-signup-btn').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        showAuthError('');
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        if (!email || password.length < 6) {
+          showAuthError('Enter a valid email and a password of at least 6 characters.');
+          return;
+        }
+        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) {
+          showAuthError(error.message);
+          return;
+        }
+        if (data.session && data.user) {
+          currentUser = data.user;
+          updateAuthUI();
+          closeModal('auth-modal');
+          await pushPreferencesToSupabase();
+          showToast('Account created & signed in!');
+        } else {
+          showToast('Account created! Check your email to confirm, then sign in.');
+        }
+      });
+
+      document.getElementById('auth-sync-now-btn').addEventListener('click', async () => {
+        await pushPreferencesToSupabase();
+        await loadUserDataFromSupabase();
+      });
+
+      document.getElementById('auth-signout-btn').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        await supabaseClient.auth.signOut();
+        currentUser = null;
+        updateAuthUI();
+        closeModal('auth-modal');
+        showToast('Signed out.');
+      });
+
+      if (supabaseClient) {
+        supabaseClient.auth.getSession().then(({ data }) => {
+          currentUser = data && data.session ? data.session.user : null;
+          updateAuthUI();
+          if (currentUser) loadUserDataFromSupabase();
+        });
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          currentUser = session ? session.user : null;
+          updateAuthUI();
+        });
+      }
+
+      renderCategorySliders();
+      renderEvents();
+      refreshConditions();
+      loadCloudEventsFromSupabase();
+      runFreeRssScan(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
