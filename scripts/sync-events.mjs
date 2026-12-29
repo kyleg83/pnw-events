@@ -8,13 +8,36 @@ if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
 }
 
 const RSS_FEEDS = [
+  // Whatcom County (US)
   { id: 'bellingham', name: 'City of Bellingham Events', url: 'https://www.bellingham.org/events/feed/', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
   { id: 'lynden', name: 'Lynden Chamber Events', url: 'https://www.lynden.org/events/feed/', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
-  { id: 'ferndale', name: 'Ferndale Downtown Events', url: 'https://www.ferndaledowntown.com/events/feed/', town: 'Ferndale', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'lyndencity', name: 'City of Lynden Calendar', url: 'https://www.lyndenwa.org/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'ferndalecity', name: 'City of Ferndale Calendar', url: 'https://www.cityofferndale.org/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Ferndale', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'blaine', name: 'City of Blaine Calendar', url: 'https://www.cityofblaine.com/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Blaine', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'whatcomtalk', name: 'WhatcomTalk Events', url: 'https://www.whatcomtalk.com/category/events/feed/', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'whatcommuseum', name: 'Whatcom Museum', url: 'https://whatcommuseum.org/feed/', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'cascadiadaily', name: 'Cascadia Daily News', url: 'https://www.cascadiadaily.com/feed/', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'whatcomparks', name: 'Whatcom County Parks', url: 'https://www.whatcomcounty.us/RSSFeed.aspx?ModID=58&CID=Parks-Recreation-18', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Parks & Outdoors' },
+  { id: 'wastateparks', name: 'WA State Parks', url: 'https://parks.wa.gov/rss.xml', town: 'Bellingham', area: 'Whatcom County', region: 'US', group: 'Parks & Outdoors' },
+  { id: 'wcls', name: 'Whatcom County Library System', url: 'https://www.wcls.org/feed/', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Libraries' },
+
+  // Skagit County (US)
+  { id: 'mtvernon', name: 'City of Mount Vernon Events', url: 'https://www.mountvernonwa.gov/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Mount Vernon', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'burlington', name: 'City of Burlington Events', url: 'https://www.burlingtonwa.gov/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Burlington', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'anacortes', name: 'City of Anacortes Events', url: 'https://www.anacorteswa.gov/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Anacortes', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'visitanacortes', name: 'Visit Anacortes', url: 'https://www.anacortes.org/events/feed/', town: 'Anacortes', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'sedrowoolley', name: 'City of Sedro-Woolley', url: 'https://www.ci.sedro-woolley.wa.us/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Sedro-Woolley', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'laconner', name: 'Love La Conner', url: 'https://lovelaconner.com/feed/', town: 'La Conner', area: 'Skagit County', region: 'US', group: 'Cities & Tourism' },
+  { id: 'skagitparks', name: 'Skagit County Parks & Rec', url: 'https://www.skagitcounty.net/RSSFeed.aspx?ModID=58&CID=All-0', town: 'Mount Vernon', area: 'Skagit County', region: 'US', group: 'Parks & Outdoors' },
+
+  // British Columbia (~90 min north)
   { id: 'abbotsford', name: 'Tourism Abbotsford', url: 'https://tourismabbotsford.ca/feed/', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
   { id: 'langley', name: 'Tourism Langley', url: 'https://tourism-langley.ca/feed/', town: 'Langley', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
   { id: 'chilliwack', name: 'Tourism Chilliwack', url: 'https://tourismchilliwack.com/feed/', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
-  { id: 'wcls', name: 'Whatcom County Library System', url: 'https://www.wcls.org/feed/', town: 'Lynden', area: 'Whatcom County', region: 'US', group: 'Libraries' }
+  { id: 'whiterock', name: 'City of White Rock', url: 'https://www.whiterockcity.ca/RSSFeed.aspx?ModID=58&CID=All-0', town: 'White Rock', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'mission', name: "What's On! Mission", url: 'https://whatsonmission.ca/feed/', town: 'Mission', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'surrey', name: 'City of Surrey Events', url: 'https://www.surrey.ca/rss', town: 'Surrey', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' },
+  { id: 'granvilleisland', name: 'Granville Island (Vancouver)', url: 'https://granvilleisland.com/feed/', town: 'Vancouver', area: 'BC (~90 min)', region: 'BC', group: 'Cities & Tourism' }
 ];
 
 const NEWS_BLOCKLIST = /\b(police|arrest|crash|fatal|construction|detour|obituary|budget|council|ordinance|zoning|press release|closure|advisory|crime|news|opinion|editorial|election|vote|ballot|tax|levy|hearing|meeting minutes|agenda)\b/i;
@@ -47,7 +70,6 @@ async function fetchTicketmasterEvents() {
     return [];
   }
   const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  // Search around Lynden / Bellingham / Abbotsford (60 mile radius covers Whatcom, Skagit & Fraser Valley)
   const url = `https://app.ticketmaster.com/discovery/v2/events.json?apikey=${encodeURIComponent(TICKETMASTER_API_KEY)}&latlong=48.9465,-122.4521&radius=60&unit=miles&size=50&sort=date,asc&startDateTime=${encodeURIComponent(nowIso)}`;
   try {
     const res = await fetch(url);
@@ -104,9 +126,13 @@ async function fetchRssEvents() {
   for (const feed of RSS_FEEDS) {
     try {
       const res = await fetch(feed.url, { headers: { 'User-Agent': 'PNWEventsBot/1.0' } });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        console.log(`RSS skipped (${feed.id}): HTTP ${res.status}`);
+        continue;
+      }
       const xml = await res.text();
       const items = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+      let count = 0;
       for (const block of items.slice(0, 12)) {
         const title = extractTag(block, 'title');
         const desc = extractTag(block, 'description');
@@ -132,7 +158,7 @@ async function fetchRssEvents() {
           region: feed.region,
           event_date: eventDate,
           time: 'Check link',
-          category: feed.group === 'Libraries' ? 'Family' : 'Community',
+          category: feed.group === 'Libraries' ? 'Family' : (feed.group === 'Parks & Outdoors' ? 'Outdoors' : 'Community'),
           who: 'All Ages',
           frequency: 'one-time',
           price: 0,
@@ -145,9 +171,11 @@ async function fetchRssEvents() {
           image_url: '',
           description: desc.slice(0, 220)
         });
+        count++;
       }
+      console.log(`RSS ok (${feed.id}): ${count} items`);
     } catch (err) {
-      console.error(`RSS failed (${feed.id}):`, err.message);
+      console.log(`RSS failed (${feed.id}): ${err.message}`);
     }
   }
   return out;
@@ -158,7 +186,6 @@ async function upsertToSupabase(rows) {
     console.log('No rows to upsert.');
     return;
   }
-  // Deduplicate by external_id inside this batch
   const deduped = Array.from(new Map(rows.map(r => [r.external_id, r])).values());
   const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/events?on_conflict=external_id`;
   const res = await fetch(endpoint, {
