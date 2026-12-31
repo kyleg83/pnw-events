@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v8.9</title>
+  <title>PNW Events &amp; Activities v9.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v8.9</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.0</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +216,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v8.9 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v9.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -343,11 +343,14 @@
           <div id="area-toggles-container" class="space-y-3"></div>
         </div>
         <div class="pt-4 border-t border-slate-200 space-y-4">
-          <div>
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Local Event Sources</h4>
-            <p class="text-[11px] text-slate-400 mt-0.5">Cities &amp; parks are ON by default. Libraries, schools &amp; colleges are OFF by default.</p>
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Local Event Sources</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Cities &amp; parks are ON by default. Libraries, high schools &amp; colleges are OFF by default. Click a group to expand it.</p>
+            </div>
+            <input id="feeds-search-input" type="search" placeholder="Search schools, libraries, cities..." class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          <div id="feeds-list-container" class="space-y-5"></div>
+          <div id="feeds-list-container" class="space-y-2.5"></div>
         </div>
       </div>
       <form id="add-feed-form" class="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-2">
@@ -892,7 +895,7 @@
       { id: 'chilliwack', name: 'Tourism Chilliwack', url: 'https://tourismchilliwack.com/feed/', group: 'Cities & Tourism', town: 'Chilliwack', enabled: true },
       { id: 'wastateparks', name: 'WA State Parks', url: 'https://parks.wa.gov/rss.xml', group: 'Parks & Outdoors', town: 'Bellingham', enabled: true },
       { id: 'whatcomparks', name: 'Whatcom County Parks', url: 'https://www.whatcomcounty.us/RSSFeed.aspx?ModID=58&CID=Parks-Recreation-18', group: 'Parks & Outdoors', town: 'Bellingham', enabled: true },
-      { id: 'wcls', name: 'Whatcom County Library System', url: 'https://www.wcls.org/feed/', group: 'Libraries', town: 'Lynden', enabled: true },
+      { id: 'wcls', name: 'Whatcom County Library System (RSS)', url: 'https://www.wcls.org/feed/', group: 'Libraries', town: 'Lynden', enabled: false },
       { id: 'bpl', name: 'Bellingham Public Library', url: 'https://www.bellinghampubliclibrary.org/feed/', group: 'Libraries', town: 'Bellingham', enabled: false },
       { id: 'fvrl', name: 'Fraser Valley Regional Library', url: 'https://www.fvrl.bc.ca/rss.xml', group: 'Libraries', town: 'Abbotsford', enabled: false },
       { id: 'lhs', name: 'Lynden High School', url: 'https://lhs.lynden.wednet.edu/feed/', group: 'High Schools', town: 'Lynden', enabled: false },
@@ -920,7 +923,102 @@
       { id: 'whiterock', name: 'City of White Rock', url: 'https://www.whiterockcity.ca/RSSFeed.aspx?ModID=58&CID=All-0', group: 'Cities & Tourism', town: 'White Rock', enabled: true },
       { id: 'mission', name: "What's On! Mission", url: 'https://whatsonmission.ca/feed/', group: 'Cities & Tourism', town: 'Mission', enabled: true },
       { id: 'surrey', name: 'City of Surrey Events', url: 'https://www.surrey.ca/rss', group: 'Cities & Tourism', town: 'Surrey', enabled: true },
-      { id: 'granvilleisland', name: 'Granville Island (Vancouver)', url: 'https://granvilleisland.com/feed/', group: 'Cities & Tourism', town: 'Vancouver', enabled: true }
+      { id: 'granvilleisland', name: 'Granville Island (Vancouver)', url: 'https://granvilleisland.com/feed/', group: 'Cities & Tourism', town: 'Vancouver', enabled: true },
+      { id: 'ical-lynden-christian-school-school-events', name: "Lynden Christian School (School events)", url: "https://www.lyncs.org/events_school.ics", group: "High Schools", town: "Lynden", enabled: false },
+      { id: 'ical-lynden-christian-school-sports', name: "Lynden Christian School (Sports)", url: "https://www.lyncs.org/events_sports.ics", group: "High Schools", town: "Lynden", enabled: false },
+      { id: 'ical-whatcom-county-library-system', name: "Whatcom County Library System", url: "https://wcls.libcal.com/ical_subscribe.php?src=p&cid=5625", group: "Libraries", town: "Lynden", enabled: false },
+      { id: 'ical-northwest-indian-college', name: "Northwest Indian College", url: "https://www.nwic.edu/?post_type=tribe_events&ical=1&eventDisplay=list", group: "Local Colleges", town: "Bellingham", enabled: false },
+      { id: 'ical-port-of-bellingham-community-events', name: "Port of Bellingham (Community Events)", url: "https://portofbellingham.com/common/modules/iCalendar/iCalendar.aspx?catID=27&feed=calendar", group: "Cities & Tourism", town: "Bellingham", enabled: true },
+      { id: 'ical-port-of-bellingham-main-port-calendar', name: "Port of Bellingham (Main Port Calendar)", url: "https://portofbellingham.com/common/modules/iCalendar/iCalendar.aspx?catID=14&feed=calendar", group: "Cities & Tourism", town: "Bellingham", enabled: true },
+      { id: 'ical-meridian-high-school', name: "Meridian High School", url: "https://www.meridian.wednet.edu/?post_type=tribe_events&ical=1&eventDisplay=list", group: "High Schools", town: "Bellingham", enabled: false },
+      { id: 'ical-bellingham-public-library', name: "Bellingham Public Library", url: "https://bellinghampubliclibrary.libcal.com/ical_subscribe.php?src=p&cid=20512", group: "Libraries", town: "Bellingham", enabled: false },
+      { id: 'ical-city-of-ferndale-main-calendar', name: "City of Ferndale (Main Calendar)", url: "https://www.cityofferndale.org/common/modules/iCalendar/iCalendar.aspx?catID=14&feed=calendar", group: "Cities & Tourism", town: "Ferndale", enabled: true },
+      { id: 'ical-city-of-ferndale-meetings', name: "City of Ferndale (Meetings)", url: "https://www.cityofferndale.org/common/modules/iCalendar/iCalendar.aspx?catID=44&feed=calendar", group: "Cities & Tourism", town: "Ferndale", enabled: true },
+      { id: 'ical-city-of-sumas', name: "City of Sumas", url: "https://www.cityofsumas.com/?post_type=tribe_events&ical=1&eventDisplay=list", group: "Cities & Tourism", town: "Sumas", enabled: true },
+      { id: 'ical-city-of-mount-vernon', name: "City of Mount Vernon", url: "https://www.mountvernonwa.gov/common/modules/iCalendar/iCalendar.aspx?catID=14&feed=calendar", group: "Cities & Tourism", town: "Mount Vernon", enabled: true },
+      { id: 'ical-aspire-academy', name: "Aspire Academy", url: "https://calendar.google.com/calendar/ical/c_l00koi775gd9p4s9vf28n5c1is%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Mount Vernon", enabled: false },
+      { id: 'ical-mount-vernon-high-school', name: "Mount Vernon High School", url: "https://calendar.google.com/calendar/ical/mvsd320.org_6c81010373929a598dfd45c8c56bdeca%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Mount Vernon", enabled: false },
+      { id: 'ical-skagit-academy', name: "Skagit Academy", url: "https://calendar.google.com/calendar/ical/mvsd320.org_j6h6mnnkt2grovo3gfd0culr68%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Mount Vernon", enabled: false },
+      { id: 'ical-anacortes-public-library', name: "Anacortes Public Library", url: "https://www.anacorteswa.gov/common/modules/iCalendar/iCalendar.aspx?catID=32&feed=calendar", group: "Libraries", town: "Anacortes", enabled: false },
+      { id: 'ical-abbotsford-senior-secondary', name: "Abbotsford Senior Secondary", url: "https://abbysenior.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-bakerview-centre-for-learning', name: "Bakerview Centre for Learning", url: "https://bakerview.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-rick-hansen-secondary', name: "Rick Hansen Secondary", url: "https://rickhansen.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-robert-bateman-secondary', name: "Robert Bateman Secondary", url: "https://robertbateman.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-w-j-mouat-secondary', name: "W.J. Mouat Secondary", url: "https://wjmouat.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-yale-secondary', name: "Yale Secondary", url: "https://yale.abbyschools.ca/events/calendar/ical", group: "High Schools", town: "Abbotsford", enabled: false },
+      { id: 'ical-fraser-valley-adventist-academy', name: "Fraser Valley Adventist Academy", url: "https://calendar.google.com/calendar/ical/royalsfvaa%40gmail.com/public/basic.ics", group: "High Schools", town: "Aldergrove", enabled: false },
+      { id: 'ical-unity-christian-school', name: "Unity Christian School", url: "https://calendar.google.com/calendar/ical/unitychristian.ca_869h9eufe78tbeomfpfscfkaao%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Chilliwack", enabled: false },
+      { id: 'ical-chilliwack-secondary', name: "Chilliwack Secondary", url: "https://calendar.google.com/calendar/ical/css%40sd33.org/public/basic.ics", group: "High Schools", town: "Chilliwack", enabled: false },
+      { id: 'ical-chilliwack-secondary-alt', name: "Chilliwack Secondary (Alt)", url: "https://calendar.google.com/calendar/ical/sd33.org_k9a8nvrb5vr5aarnls11bg19m8%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Chilliwack", enabled: false },
+      { id: 'ical-valley-christian-school', name: "Valley Christian School", url: "https://calendar.google.com/calendar/ical/dp1p4idf71o8llrio3nm1fjrsg%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Mission", enabled: false },
+      { id: 'ical-holy-cross-regional-high-school', name: "Holy Cross Regional High School", url: "https://calendar.google.com/calendar/ical/calendars%40holycross.bc.ca/public/basic.ics", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-clayton-heights-secondary', name: "Clayton Heights Secondary", url: "https://www.surreyschools.ca/clyhts/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-earl-marriott-secondary', name: "Earl Marriott Secondary", url: "https://www.surreyschools.ca/earlmarriott/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-enver-creek-secondary', name: "Enver Creek Secondary", url: "https://www.surreyschools.ca/envercreek/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-fleetwood-park-secondary', name: "Fleetwood Park Secondary", url: "https://www.surreyschools.ca/fltsec/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-fraser-heights-secondary', name: "Fraser Heights Secondary", url: "https://www.surreyschools.ca/fraserheights/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-grandview-heights-secondary', name: "Grandview Heights Secondary", url: "https://www.surreyschools.ca/grandviewheights/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-guildford-park-secondary', name: "Guildford Park Secondary", url: "https://www.surreyschools.ca/guildfordpark/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-johnston-heights-secondary', name: "Johnston Heights Secondary", url: "https://www.surreyschools.ca/johnht/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-kwantlen-park-secondary', name: "Kwantlen Park Secondary", url: "https://www.surreyschools.ca/kwantlenpark/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-l-a-matheson-secondary', name: "L.A. Matheson Secondary", url: "https://www.surreyschools.ca/lamath/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-lord-tweedsmuir-secondary', name: "Lord Tweedsmuir Secondary", url: "https://www.surreyschools.ca/tweeds/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-north-surrey-secondary', name: "North Surrey Secondary", url: "https://www.surreyschools.ca/northsurreysecondary/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-panorama-ridge-secondary', name: "Panorama Ridge Secondary", url: "https://www.surreyschools.ca/panoramaridge/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-princess-margaret-secondary', name: "Princess Margaret Secondary", url: "https://www.surreyschools.ca/pmarga/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-salish-secondary', name: "Salish Secondary", url: "https://www.surreyschools.ca/salish/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-semiahmoo-secondary', name: "Semiahmoo Secondary", url: "https://www.surreyschools.ca/semiahmoo/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-sullivan-heights-secondary', name: "Sullivan Heights Secondary", url: "https://www.surreyschools.ca/sullivanheights/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-tamanawis-secondary', name: "Tamanawis Secondary", url: "https://www.surreyschools.ca/tamanawis/_ci/calendar/subscription/JEOlaWXEbjNOKsbEwzj2D4ptUJEClCYYb76fCKWxa0J0IaPMKMN3AMf8wdjuCmYw5rQTOp0gtTfc0HGSbpihImAQ3c2IHvIk5DJAhtb8HNZxQeOJO674v3sfJML", group: "High Schools", town: "Surrey", enabled: false },
+      { id: 'ical-city-of-white-rock-events-calendar', name: "City of White Rock (Events Calendar)", url: "https://www.whiterockcity.ca/common/modules/iCalendar/iCalendar.aspx?catID=23&feed=calendar", group: "Cities & Tourism", town: "White Rock", enabled: true },
+      { id: 'ical-city-of-white-rock-main-calendar', name: "City of White Rock (Main Calendar)", url: "https://www.whiterockcity.ca/common/modules/iCalendar/iCalendar.aspx?catID=14&feed=calendar", group: "Cities & Tourism", town: "White Rock", enabled: true },
+      { id: 'ical-hugh-boyd-secondary', name: "Hugh Boyd Secondary", url: "https://boyd.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-hugh-mcroberts-secondary', name: "Hugh McRoberts Secondary", url: "https://mcroberts.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-matthew-mcnair-secondary', name: "Matthew McNair Secondary", url: "https://mcnair.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-r-a-mcmath-secondary', name: "R.A. McMath Secondary", url: "https://mcmath.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-richmond-secondary', name: "Richmond Secondary", url: "https://rhs.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-robert-cecil-palmer-secondary', name: "Robert Cecil Palmer Secondary", url: "https://palmer.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-steveston-london-secondary', name: "Steveston-London Secondary", url: "https://slss.sd38.bc.ca/calendar-feed.ics", group: "High Schools", town: "Richmond", enabled: false },
+      { id: 'ical-british-columbia-institute-of-technology', name: "British Columbia Institute of Technology", url: "https://www.bcit.ca/?post_type=tribe_events&ical=1&eventDisplay=list", group: "Local Colleges", town: "Burnaby", enabled: false },
+      { id: 'ical-st-thomas-more-collegiate', name: "St Thomas More Collegiate", url: "https://stthomasmorecollegiate.ca/?post_type=tribe_events&ical=1&eventDisplay=list", group: "High Schools", town: "Burnaby", enabled: false },
+      { id: 'ical-alpha-secondary', name: "Alpha Secondary", url: "https://calendar.google.com/calendar/ical/alphasecondarycalendar%40gmail.com/public/basic.ics", group: "High Schools", town: "Burnaby", enabled: false },
+      { id: 'ical-burnaby-north-secondary', name: "Burnaby North Secondary", url: "https://calendar.google.com/calendar/ical/bnscalendar%40gmail.com/public/basic.ics", group: "High Schools", town: "Burnaby", enabled: false },
+      { id: 'ical-centennial-secondary', name: "Centennial Secondary", url: "https://www.sd43.bc.ca/centennial/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Coquitlam", enabled: false },
+      { id: 'ical-dr-charles-best-secondary', name: "Dr. Charles Best Secondary", url: "https://www.sd43.bc.ca/charlesbest/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Coquitlam", enabled: false },
+      { id: 'ical-gleneagle-secondary', name: "Gleneagle Secondary", url: "https://www.sd43.bc.ca/gleneagle/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Coquitlam", enabled: false },
+      { id: 'ical-inquiry-hub-secondary', name: "Inquiry Hub Secondary", url: "https://www.sd43.bc.ca/inquiryhub/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Coquitlam", enabled: false },
+      { id: 'ical-pinetree-secondary', name: "Pinetree Secondary", url: "https://www.sd43.bc.ca/pinetree/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Coquitlam", enabled: false },
+      { id: 'ical-riverside-secondary', name: "Riverside Secondary", url: "https://www.sd43.bc.ca/riverside/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Port Coquitlam", enabled: false },
+      { id: 'ical-terry-fox-secondary', name: "Terry Fox Secondary", url: "https://www.sd43.bc.ca/terryfox/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Port Coquitlam", enabled: false },
+      { id: 'ical-heritage-woods-secondary', name: "Heritage Woods Secondary", url: "https://www.sd43.bc.ca/heritagewoods/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Port Moody", enabled: false },
+      { id: 'ical-port-moody-secondary', name: "Port Moody Secondary", url: "https://www.sd43.bc.ca/portmoody/_ci/calendar/subscription/AEGs7t1yTHHW7pw49VL57MFSi3hKsXWMGPqVtmoOT2cnukxT", group: "High Schools", town: "Port Moody", enabled: false },
+      { id: 'ical-ubc-library', name: "UBC Library", url: "https://libcal.library.ubc.ca/ical_subscribe.php?src=p&cid=7544", group: "Libraries", town: "Vancouver", enabled: false },
+      { id: 'ical-city-of-vancouver', name: "City of Vancouver", url: "https://www.trumba.com/calendars/city-of-vancouver-events.ics", group: "Cities & Tourism", town: "Vancouver", enabled: true },
+      { id: 'ical-little-flower-academy', name: "Little Flower Academy", url: "https://lfabc.myschoolapp.com/podium/feed/iCal.aspx?z=WOPwnSqtFooDcYvb02GuOZEOd00aXFkR%2fQNXTGL%2fezgjumebBhmzi9VO9TeXd%2fZBVJZhryOfNFqtCeG8PN1Y14pzM%2bg5X%2fQFqyjP2gjkl3H1vp1y8TPXXgJCOY5CsGP3", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-st-george-s-school', name: "St. George's School", url: "https://stgeorges-bc.myschoolapp.com/podium/feed/iCal.aspx?z=6OYuu4i0wZK8TJ8RtnitxnjZ74VbVTVXMvrph9fgtHne9%2fvc8BbFlFWGNxkNLmk4Hw4YIFK8tA9Gqmm1lFLvGQ%3d%3d", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-stratford-hall', name: "Stratford Hall", url: "https://www.stratfordhall.ca/media/calendar/ical/Calendar?showhistory=true", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-vancouver-christian-school', name: "Vancouver Christian School", url: "https://calendar.google.com/calendar/ical/vancouverchristian.org_4oe9r2eq2ku4pduse3b2rm67mg%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-west-point-grey-academy', name: "West Point Grey Academy", url: "https://wpga.myschoolapp.com/podium/feed/iCal.aspx?z=7G7GZZpVusiBkbmPyj3tVHlSbq1Qmg0Gguy%2bH93SPh%2bKPMgisB%2fBkBNjQqMzVR7RsKb1XOfJAlKkeg7wghk6iSk1JeqnEZm%2fhBBj6bHq0ZCTk1%2fORlKEc4xCI%2fG8%2fjLp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-britannia-secondary', name: "Britannia Secondary", url: "https://www.vsb.bc.ca/britannia-secondary/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-david-thompson-secondary', name: "David Thompson Secondary", url: "https://www.vsb.bc.ca/david-thompson/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-eric-hamber-secondary', name: "Eric Hamber Secondary", url: "https://www.vsb.bc.ca/eric-hamber/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-gladstone-secondary', name: "Gladstone Secondary", url: "https://www.vsb.bc.ca/gladstone/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-john-oliver-secondary', name: "John Oliver Secondary", url: "https://www.vsb.bc.ca/john-oliver/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-killarney-secondary', name: "Killarney Secondary", url: "https://www.vsb.bc.ca/killarney/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-king-george-secondary', name: "King George Secondary", url: "https://www.vsb.bc.ca/king-george/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-kitsilano-secondary', name: "Kitsilano Secondary", url: "https://www.vsb.bc.ca/kitsilano/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-lord-byng-secondary', name: "Lord Byng Secondary", url: "https://www.vsb.bc.ca/lord-byng/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-magee-secondary', name: "Magee Secondary", url: "https://www.vsb.bc.ca/magee/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-point-grey-secondary', name: "Point Grey Secondary", url: "https://www.vsb.bc.ca/point-grey/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-prince-of-wales-secondary', name: "Prince of Wales Secondary", url: "https://www.vsb.bc.ca/prince-wales/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-sir-charles-tupper-secondary', name: "Sir Charles Tupper Secondary", url: "https://www.vsb.bc.ca/sir-charles-tupper/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-sir-winston-churchill-secondary', name: "Sir Winston Churchill Secondary", url: "https://www.vsb.bc.ca/sir-winston-churchill/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-templeton-secondary', name: "Templeton Secondary", url: "https://www.vsb.bc.ca/templeton/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-university-hill-secondary', name: "University Hill Secondary", url: "https://www.vsb.bc.ca/university-hill/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-vancouver-technical-secondary', name: "Vancouver Technical Secondary", url: "https://www.vsb.bc.ca/vancouver-technical/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-windermere-secondary', name: "Windermere Secondary", url: "https://www.vsb.bc.ca/windermere/_ci/calendar/subscription/863R7Z0Y3xzbdq6GO2GNKL1q0yLp1imLMe01pDGGsXLgk5EcDp", group: "High Schools", town: "Vancouver", enabled: false },
+      { id: 'ical-city-of-north-vancouver', name: "City of North Vancouver", url: "https://www.trumba.com/calendars/city-of-north-vancouver.ics", group: "Cities & Tourism", town: "North Vancouver", enabled: true },
+      { id: 'ical-lions-gate-christian-academy', name: "Lions Gate Christian Academy", url: "https://calendar.google.com/calendar/ical/c_chlrp5chk0nu51rr3pmiohspq4%40group.calendar.google.com/public/basic.ics", group: "High Schools", town: "North Vancouver", enabled: false }
     ];
 
     const BUILT_IN_EVENTS = [
@@ -1005,7 +1103,13 @@
           categorySliders: { ...def.categorySliders, ...(parsed.categorySliders || {}) },
           enabledTowns: { ...def.enabledTowns, ...(parsed.enabledTowns || {}) },
           preferredAudiences: Array.isArray(parsed.preferredAudiences) ? parsed.preferredAudiences : [],
-          feeds: Array.isArray(parsed.feeds) && parsed.feeds.length ? parsed.feeds : def.feeds,
+          feeds: (() => {
+            if (!Array.isArray(parsed.feeds) || !parsed.feeds.length) return def.feeds;
+            const existingIds = new Set(parsed.feeds.map(f => f.id));
+            const merged = [...parsed.feeds];
+            def.feeds.forEach(df => { if (!existingIds.has(df.id)) merged.push(df); });
+            return merged;
+          })(),
           watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [],
           customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
           scannedEvents: Array.isArray(parsed.scannedEvents) ? parsed.scannedEvents : []
@@ -1076,7 +1180,7 @@
           .select('*')
           .gte('event_date', todayISO())
           .order('event_date', { ascending: true })
-          .limit(200);
+          .limit(1000);
         if (error || !Array.isArray(data) || !data.length) return;
         cloudEvents = data.map((row, idx) => {
           const ev = {
@@ -1518,10 +1622,14 @@
         const catVal = state.categorySliders[ev.category];
         if (typeof catVal === 'number' && catVal <= 0) return false;
 
-        // Hide synced cloud events if the user disabled that source group in Preferences
-        if (ev.sourceGroup === 'Libraries' && state.feeds.filter(f => f.group === 'Libraries').every(f => f.enabled === false)) return false;
-        if ((ev.sourceGroup === 'High Schools' || ev.sourceGroup === 'Schools & Colleges') && state.feeds.filter(f => f.group === 'High Schools').every(f => f.enabled === false)) return false;
-        if (ev.sourceGroup === 'Local Colleges' && state.feeds.filter(f => f.group === 'Local Colleges').every(f => f.enabled === false)) return false;
+        // Hide synced cloud/RSS events if the user disabled that specific source or its whole group in Preferences
+        const matchedFeed = ev.source ? state.feeds.find(f => f.name === ev.source) : null;
+        if (matchedFeed && matchedFeed.enabled === false) return false;
+        if (!matchedFeed) {
+          if (ev.sourceGroup === 'Libraries' && state.feeds.filter(f => f.group === 'Libraries').every(f => f.enabled === false)) return false;
+          if ((ev.sourceGroup === 'High Schools' || ev.sourceGroup === 'Schools & Colleges') && state.feeds.filter(f => f.group === 'High Schools').every(f => f.enabled === false)) return false;
+          if (ev.sourceGroup === 'Local Colleges' && state.feeds.filter(f => f.group === 'Local Colleges').every(f => f.enabled === false)) return false;
+        }
 
         const evAud = getEventAudiences(ev);
         if (state.filters.who !== 'all') {
@@ -1738,9 +1846,11 @@
       `).join('');
     }
 
-    // Local Event Sources (RSS)
-    function renderFeedsModal() {
+    // Local Event Sources (Collapsible Accordions + All On/Off + Search)
+    function renderFeedsModal(searchQuery = '') {
       const container = document.getElementById('feeds-list-container');
+      const q = (searchQuery || (document.getElementById('feeds-search-input')?.value || '')).trim().toLowerCase();
+      const groupOrder = ['Cities & Tourism', 'Parks & Outdoors', 'Libraries', 'High Schools', 'Local Colleges', 'Custom Sources'];
       const groups = {};
       state.feeds.forEach(f => {
         const g = f.group || 'Custom Sources';
@@ -1748,22 +1858,46 @@
         groups[g].push(f);
       });
 
-      container.innerHTML = Object.entries(groups).map(([gName, list]) => `
-        <div class="space-y-2">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(gName)}</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${list.map(f => `
-              <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</p>
-                  <p class="text-[10px] text-slate-400 truncate">${escapeHtml(f.town || 'Regional')}</p>
-                </div>
-                <input type="checkbox" data-feed-toggle="${escapeHtml(f.id)}" ${f.enabled !== false ? 'checked' : ''} class="accent-blue-600 w-4 h-4 shrink-0 cursor-pointer" />
-              </label>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
+      const sortedEntries = Object.entries(groups).sort((a, b) => {
+        const ia = groupOrder.indexOf(a[0]);
+        const ib = groupOrder.indexOf(b[0]);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      container.innerHTML = sortedEntries.map(([gName, list]) => {
+        const filtered = q
+          ? list.filter(f => `${f.name} ${f.town || ''}`.toLowerCase().includes(q))
+          : list;
+        if (q && !filtered.length) return '';
+        const onCount = list.filter(f => f.enabled !== false).length;
+        const isOpen = !!q || gName === 'Cities & Tourism';
+        return `
+          <details class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden" ${isOpen ? 'open' : ''}>
+            <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none hover:bg-slate-100 transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(gName)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${onCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}">${onCount}/${list.length} ON</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+                <button type="button" data-feed-group-all="${escapeHtml(gName)}" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">All On</button>
+                <span class="text-slate-300">|</span>
+                <button type="button" data-feed-group-none="${escapeHtml(gName)}" class="text-[10px] font-bold text-slate-500 hover:underline cursor-pointer">All Off</button>
+              </div>
+            </summary>
+            <div class="p-2.5 bg-white border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
+              ${filtered.map(f => `
+                <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</p>
+                    <p class="text-[10px] text-slate-400 truncate">${escapeHtml(f.town || 'Regional')}</p>
+                  </div>
+                  <input type="checkbox" data-feed-toggle="${escapeHtml(f.id)}" ${f.enabled !== false ? 'checked' : ''} class="accent-blue-600 w-4 h-4 shrink-0 cursor-pointer" />
+                </label>
+              `).join('')}
+            </div>
+          </details>
+        `;
+      }).join('');
     }
 
     // Live Conditions (Lynden Temp + Cherry Point Tide)
@@ -2099,7 +2233,7 @@
         }
       });
 
-      // Delegated feed toggles
+      // Delegated feed toggles & group All On / All Off
       document.getElementById('feeds-list-container').addEventListener('change', e => {
         const chk = e.target.closest('[data-feed-toggle]');
         if (!chk) return;
@@ -2107,8 +2241,33 @@
         if (feed) {
           feed.enabled = chk.checked;
           saveState();
+          renderEvents();
+          renderFeedsModal();
         }
       });
+      document.getElementById('feeds-list-container').addEventListener('click', e => {
+        const allBtn = e.target.closest('[data-feed-group-all]');
+        const noneBtn = e.target.closest('[data-feed-group-none]');
+        if (allBtn) {
+          e.preventDefault();
+          const grp = allBtn.getAttribute('data-feed-group-all');
+          state.feeds.forEach(f => { if ((f.group || 'Custom Sources') === grp) f.enabled = true; });
+          saveState();
+          renderFeedsModal();
+          renderEvents();
+        } else if (noneBtn) {
+          e.preventDefault();
+          const grp = noneBtn.getAttribute('data-feed-group-none');
+          state.feeds.forEach(f => { if ((f.group || 'Custom Sources') === grp) f.enabled = false; });
+          saveState();
+          renderFeedsModal();
+          renderEvents();
+        }
+      });
+      const feedsSearchEl = document.getElementById('feeds-search-input');
+      if (feedsSearchEl) {
+        feedsSearchEl.addEventListener('input', e => renderFeedsModal(e.target.value));
+      }
 
       // Filter changes
       ['when', 'who', 'freq', 'group', 'sort'].forEach(key => {
@@ -2150,7 +2309,7 @@
         btn.disabled = true;
         if (icon) icon.classList.add('animate-spin');
         try {
-          await Promise.all([refreshConditions(), runFreeRssScan(true)]);
+          await Promise.all([refreshConditions(), loadCloudEventsFromSupabase(), runFreeRssScan(true)]);
         } finally {
           btn.disabled = false;
           if (icon) icon.classList.remove('animate-spin');
