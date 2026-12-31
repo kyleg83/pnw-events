@@ -320,7 +320,7 @@ function sourceRow(source, event) {
     region:source.country==='CA'?'BC':'US',event_date:event.date,time:event.time||'Check link',
     category,who:/teen/i.test(event.title)?'Teens':/kid|storytime|lego|youth/i.test(event.title)?'Family':'All Ages',
     frequency:'one-time',price:0,drive_min:town==='Lynden'?5:25,match_score:90,source:source.name,source_group:group,
-    social_platform:'',url:event.url||source.website,image_url:'',description:cleanText([event.location,event.description].filter(Boolean).join('. ')).slice(0,220),
+    social_platform:'',url:event.url||source.website,image_url:/^https?:\/\//i.test(event.image||'')?event.image:'',description:cleanText([event.location,event.description].filter(Boolean).join('. ')).slice(0,220),
     _venue:event.location||''};
 }
 function googleTemplateDate(s,region='US') {
@@ -335,7 +335,7 @@ function parseRegionalSource(source,payload) {
     for(const x of payload.upcoming) {
       if(typeof x.startDate!=='number'||!x.id||!x.title)continue;
       const loc=x.location||{};
-      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate,false,source.country),idDate:localDateTime(x.startDate).date,idTime:localDateTime(x.startDate).time,location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,description:x.excerpt||''}));
+      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate,false,source.country),idDate:localDateTime(x.startDate).date,idTime:localDateTime(x.startDate).time,location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,image:typeof x.assetUrl==='string'?x.assetUrl:typeof x.image?.assetUrl==='string'?x.image.assetUrl:'',description:x.excerpt||''}));
     }
   } else if(source.type==='google_calendar_template_html') {
     for(const m of payload.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
@@ -475,7 +475,7 @@ function recurringFallbackEvents(actual, today=todayISO()) {
       const venueWords=venue.split(' ').filter(w=>w.length>4);
       const address=normalizeIdentity(f.address).split(' ').slice(0,3).join(' ');
       const matching=actual.some(r=>{
-        if (r.event_date!==date||normalizeIdentity(r.town)!==normalizeIdentity(f.city)||!(/trivia/i.test(r.title)))return false;
+        if (r.event_date!==date||normalizeIdentity(r.town)!==normalizeIdentity(f.city)||!(/trivia/i.test([r.title,r.description].join(' '))))return false;
         const t=knownTime(r.time);if(t&&t!==f.startTime)return false;
         const hay=normalizeIdentity([r.title,r._venue,r.description,r.source,r.url].join(' '));
         return hay.includes(venue)||hay.includes(address)||venueWords.every(w=>hay.includes(w));
