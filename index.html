@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v9.3.2</title>
+  <title>PNW Events &amp; Activities v9.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.3.2</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.4</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +216,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v9.3.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v9.4 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -728,7 +728,6 @@
     const STORAGE_KEY = 'pnw_events_v88_state';
     const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports'];
     const AUDIENCE_GROUPS = ['Kids', 'Teens', 'Young Adults', 'Couples', 'Family', 'Older Folks'];
-    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80';
     // Optional: Paste your deployed Cloudflare Worker URL here (e.g. 'https://pnw-rss-proxy.yourname.workers.dev')
     const CUSTOM_RSS_PROXY_URL = '';
 
@@ -765,98 +764,90 @@
       return d.toISOString().slice(0,10);
     }
     function todayISO(region='US') { return formatLocalISO(new Date(),region); }
+    function eventDateLabel(date) {
+      const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m?Number(m[2])+'/'+Number(m[3])+'/'+m[1]:(date||'Upcoming');
+    }
+    function formatClock(value) {
+      return String(value||'').replace(/\b([01]?\d|2[0-3])(?::([0-5]\d)(?::[0-5]\d)?)?\s*(a\.?m\.?|p\.?m\.?)\b\.?|\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/gi,
+        (_all,h,m,mer,h24,m24)=>{
+          const hour=Number(mer?h:h24), mins=mer?(m||'00'):m24;
+          const suffix=mer?mer.toLowerCase()[0]:'ap'[hour>=12?1:0];
+          return (hour%12||12)+(mins==='00'?'':':'+mins)+' '+suffix+'.m.';
+        });
+    }
     function eventTimeLabel(ev) {
       if(!ev.time) return '';
       if (/^(all day|check link|tbd)$/i.test(ev.time.trim())) return ev.time;
-      return ev.time + (eventRegion(ev)==='BC' ? ' (BC local)' : ' (WA local)');
+      return formatClock(ev.time) + (eventRegion(ev)==='BC' ? ' (BC local)' : ' (WA local)');
     }
-
-    // Topic-matched image pools
-    const TOPIC_IMAGE_POOLS = {
-      story: [
-        'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80'
-      ],
-      books: [
-        'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80'
-      ],
-      arts: [
-        'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=900&q=80'
-      ],
-      games: [
-        'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80'
-      ],
-      music: [
-        'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80'
-      ],
-      movie: [
-        'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80'
-      ],
-      food: [
-        'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80'
-      ],
-      outdoors: [
-        'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80',
-        FALLBACK_IMG
-      ],
-      holiday: [
-        'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80'
-      ],
-      sports: [
-        'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80'
-      ],
-      community: [
-        'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80'
-      ]
-    };
-
-    function getMatchingImagePool(title, desc, group) {
-      const text = `${title || ''} ${desc || ''}`.toLowerCase();
-      if (/story|toddler|preschool|kids|read|youth|family/.test(text)) return TOPIC_IMAGE_POOLS.story;
-      if (/book club|novel|author|poetry|writer|library/.test(text)) return TOPIC_IMAGE_POOLS.books;
-      if (/craft|art|paint|knit|crochet|pottery|draw|gallery|ceramic|makers|artisan/.test(text)) return TOPIC_IMAGE_POOLS.arts;
-      if (/lego|game|gaming|trivia|board game|teen|chess|robot|tech|code/.test(text)) return TOPIC_IMAGE_POOLS.games;
-      if (/music|concert|band|choir|jazz|symphony|acoustic|live show/.test(text)) return TOPIC_IMAGE_POOLS.music;
-      if (/movie|film|cinema|screening|theatre|theater/.test(text)) return TOPIC_IMAGE_POOLS.movie;
-      if (/market|food|farm|brew|wine|coffee|cafe|café|bake|cocoa|cider|pop-up/.test(text)) return TOPIC_IMAGE_POOLS.food;
-      if (/holiday|christmas|winter|light|santa|festival|stroll/.test(text)) return TOPIC_IMAGE_POOLS.holiday;
-      if (/sport|run|5k|soccer|basketball|hockey|skate|tournament/.test(text)) return TOPIC_IMAGE_POOLS.sports;
-      if (/hike|park|trail|nature|bird|lake|garden|outdoor|walk|harbor|ferry|sunset/.test(text)) return TOPIC_IMAGE_POOLS.outdoors;
-      if (group === 'Libraries') return TOPIC_IMAGE_POOLS.books;
-      return TOPIC_IMAGE_POOLS.community;
-    }
-
-    function pickEventImage(ev, usedSet = null, fallbackIdx = 0) {
-      const pool = getMatchingImagePool(ev.title, `${ev.desc || ''} ${ev.category || ''}`, ev.sourceGroup);
-      if (ev.image && (!usedSet || !usedSet.has(ev.image))) return ev.image;
-      if (usedSet) {
-        const unused = pool.find(url => !usedSet.has(url));
-        if (unused) return unused;
+    function eventPlaceLabel(ev) {
+      // WCLS is county-wide; distinguish each named branch without altering saved town filters.
+      if(/whatcom county library system/i.test(ev.source||'')){
+        const prefix=String(ev.desc||'').split('. ')[0].split(',').map(x=>x.trim()).filter(Boolean);
+        const branch=prefix[prefix.length-1];
+        if(branch&&/^(Blaine|Everson|Ferndale|Island|Lynden|North Fork|South Whatcom|Point Roberts|Deming|Sumas|Birch Bay)( Library)?$/i.test(branch))return branch.replace(/ Library$/i,'')+' Library';
       }
-      return pool[fallbackIdx % pool.length];
+      return ev.town||'Regional';
+    }
+
+    // Source-provided image first. Never reuse stock pools or shared error placeholders.
+    // If a source image is unavailable, generate a distinct, event-specific illustrated header.
+    const HEADER_TOPICS = [
+      ['trivia', /\b(trivia|quiz|music bingo|bingo|game night)\b/i,'🎲','Trivia & games',252],
+      ['celebrate', /\b(new year|new years|new year.s|countdown|gala|party|celebration|festival|fireworks|holiday)\b/i,'🎉','Celebration',330],
+      ['meditate', /\b(meditat\w*|mindfulness|yoga|wellness|breathwork|tai chi)\b/i,'🪷','Mindfulness',169],
+      ['knit', /\b(knit\w*|crochet\w*|needlework|quilting|sewing|yarn)\b/i,'🧶','Fiber arts',22],
+      ['tech', /\b(tech help|technology|digital help|computer|coding|robotics|device|software)\b/i,'💻','Technology',211],
+      ['music', /\b(music|concert|band|choir|jazz|symphony|acoustic|live show|karaoke|open mic|guitar)\b/i,'🎵','Live music',280],
+      ['movie', /\b(movie|film|cinema|screening|theatre|theater|performance|musical)\b/i,'🎬','Film & performance',334],
+      ['sport', /\b(sport|basketball|hockey|soccer|volleyball|wrestling|tournament|skating|skate|5k|swim|run)\b/i,'🏅','Sports',196],
+      ['outdoor', /\b(hike|park|trail|nature|birding|outdoor|garden|walk|harbor|ferry|sunset|camping)\b/i,'🌲','Outdoors',148],
+      ['read', /\b(storytime|story time|book club|reading|novel|author|poetry|literacy)\b/i,'📖','Reading',43],
+      ['art', /\b(art|craft|paint|pottery|draw|gallery|ceramic|makers|artisan|exhibit)\b/i,'🎨','Arts & crafts',14],
+      ['food', /\b(market|food|farm|brewery|brewing|wine|coffee|cafe|café|bake|cocoa|cider|restaurant)\b/i,'🍴','Food & drink',32],
+      ['school', /\b(school|secondary|college|university|graduation|student)\b/i,'🎓','Education',215],
+      ['games', /\b(lego|game|gaming|chess|puzzle|board game)\b/i,'🎮','Games',279],
+      ['family', /\b(toddler|preschool|kids|youth|family|children)\b/i,'⭐','Family',38]
+    ];
+    function eventHeaderTopic(ev) {
+      // The title is the strongest signal; publisher boilerplate never outranks it.
+      const title=String(ev.title||''), desc=String(ev.desc||'');
+      const match=HEADER_TOPICS.find(x=>x[1].test(title))||HEADER_TOPICS.find(x=>x[1].test(desc))||HEADER_TOPICS.find(x=>x[1].test(ev.category||''));
+      return match||['community',null,'📍','Community',210];
+    }
+    function headerHash(text) {
+      let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;
+    }
+    function sourceImageKey(value) {
+      try {
+        const u=new URL(value);
+        if(!/^https?:$/.test(u.protocol)||/images\.unsplash\.com|source\.unsplash\.com/i.test(u.hostname)||
+          /(?:placeholder|default[-_]?image|logo|favicon|site[-_]?banner|spacer)/i.test(u.pathname))return '';
+        u.hash='';for(const k of [...u.searchParams.keys()])if(/^(?:w|h|width|height|size|fit|crop|q|quality|format|auto|fm|dpr|utm_.*)$/i.test(k))u.searchParams.delete(k);
+        u.searchParams.sort();return u.href;
+      }catch{return '';}
+    }
+    function assignEventHeaders(items) {
+      const claimed=new Set();
+      return items.map(ev=>{
+        const candidate=ev.image||'',key=sourceImageKey(candidate);
+        const image=key&&!claimed.has(key)?candidate:'';
+        if(image)claimed.add(key);
+        return {...ev,headerImage:image};
+      });
+    }
+    function renderEventHeader(ev) {
+      const topic=eventHeaderTopic(ev), key=String(ev.id)+'|'+ev.title+'|'+ev.date+'|'+eventPlaceLabel(ev);
+      const hash=headerHash(key), hue=(topic[4]+(hash%37)-18+360)%360, accent=(hue+36+((hash>>>9)%65))%360;
+      const pattern=(hash>>>4)%4, angle=110+(hash%62), spot=27+((hash>>>12)%49);
+      const motif=pattern===0?'radial-gradient(circle at 80% 15%, rgba(255,255,255,.17) 0 13%, transparent 13.5%)':pattern===1?'repeating-linear-gradient(130deg,transparent 0 24px,rgba(255,255,255,.055) 25px 27px)':pattern===2?'radial-gradient(circle at 82% 75%,rgba(255,255,255,.17),transparent 35%)':'repeating-radial-gradient(circle at 85% 22%,transparent 0 16px,rgba(255,255,255,.07) 17px 18px)';
+      const bg=motif+',radial-gradient(circle at '+spot+'% 30%,hsl('+accent+' 63% 42%),transparent 68%),linear-gradient('+angle+'deg,hsl('+hue+' 61% 17%),hsl('+hue+' 54% 34%))';
+      const graphic=`<div class="absolute inset-0 overflow-hidden" data-header-art="${escapeHtml(key)}" style="background:${bg}">
+        <div class="absolute right-4 top-9 text-[60px] leading-none opacity-90 drop-shadow-lg select-none" aria-hidden="true" style="transform:rotate(${(hash%23)-11}deg)">${topic[2]}</div>
+        <div class="absolute left-4 right-20 top-[42px] text-white"><p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">${escapeHtml(topic[3])}</p><p class="text-[15px] sm:text-base font-extrabold leading-snug line-clamp-2 mt-1">${escapeHtml(ev.title)}</p><p class="text-[10px] font-medium text-white/80 mt-1">${escapeHtml(eventPlaceLabel(ev))} · ${escapeHtml(eventDateLabel(ev.date))}</p></div>
+      </div>`;
+      return graphic+(ev.headerImage?`<img src="${escapeHtml(ev.headerImage)}" alt="${escapeHtml(ev.title)}" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />`:'');
     }
 
     function extractRssImageUrl(item) {
@@ -1138,7 +1129,7 @@
             image: row.image_url || '',
             desc: row.description || ''
           };
-          ev.image = pickEventImage(ev, null, idx);
+
           return ev;
         });
         renderEvents();
@@ -1274,7 +1265,7 @@
               image: '',
               desc: row.description || ''
             };
-            ev.image = pickEventImage(ev);
+
             return ev;
           });
         }
@@ -1457,7 +1448,7 @@
               <button type="button" data-remove-watch="${escapeHtml(ev.id)}" title="Remove from Saved" class="text-slate-400 hover:text-red-500 text-sm leading-none cursor-pointer shrink-0">&times;</button>
             </div>
             <p class="text-[11px] text-slate-500">
-              ${escapeHtml(ev.town)} &bull; ${escapeHtml(ev.date || 'Upcoming')}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
+              ${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(eventDateLabel(ev.date))}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
             </p>
             <div class="flex items-center justify-between pt-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
@@ -1493,7 +1484,7 @@
       evLink.href = safeUrl(ev.url, isIg ? 'https://www.instagram.com/' : 'https://www.facebook.com/events/');
 
       document.getElementById('social-event-name').textContent = ev.title || '';
-      document.getElementById('social-event-meta').textContent = `${ev.town || ''} • ${ev.date || 'Upcoming'}${ev.time ? ' • ' + eventTimeLabel(ev) : ''}`;
+      document.getElementById('social-event-meta').textContent = `${eventPlaceLabel(ev)} • ${eventDateLabel(ev.date)}${ev.time ? ' • ' + eventTimeLabel(ev) : ''}`;
 
       openModal('social-login-modal');
     }
@@ -1550,15 +1541,29 @@
         if(m)return String(Number(m[1])%12+(m[3].toLowerCase()==='pm'?12:0)).padStart(2,'0')+':'+(m[2]||'00');
         return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(s)?s.padStart(5,'0'):/^all day$/i.test(s)?'all-day':'';};
       const specific=v=>{try{const u=new URL(v);if(/\.ics$|ical|\/feed\/?$|\/calendar\/?$|\/events\/?$/i.test(u.pathname)||u.searchParams.has('ical')||u.searchParams.has('feed')||u.hostname==='www.google.com'||u.pathname==='/')return '';u.hash='';[...u.searchParams.keys()].forEach(k=>{if(/^utm_|^fbclid$|^gclid$/i.test(k))u.searchParams.delete(k)});u.searchParams.sort();return u.href;}catch{return ''}};
-      const buckets=new Map(),out=[];
+      const buckets=new Map(),out=[],seenIds=new Set();
+      const official=list.filter(ev=>!/weekly event, published through/i.test(ev.desc||''));
+      const isCoveredFallback=ev=>{
+        if(!/weekly event, published through/i.test(ev.desc||'')||!/trivia/i.test(ev.title))return false;
+        return official.some(other=>other.date===ev.date&&norm(other.town)===norm(ev.town)&&clock(other.time)&&clock(other.time)===clock(ev.time)&&
+          /trivia/i.test(other.title+' '+other.desc)&&norm(other.source)===norm(ev.source));
+      };
       for(const ev of list){
+        if(seenIds.has(ev.id)||isCoveredFallback(ev))continue;
+        seenIds.add(ev.id);
         if(ev.id.startsWith('custom-')){out.push(ev);continue;}
         const key=[norm(ev.title),norm(ev.town),ev.date].join('|'), candidates=buckets.get(key)||[];
         const idx=candidates.findIndex(other=>{
           const a=clock(ev.time),b=clock(other.time);
           if(a&&b&&a!==b)return false;
           if(specific(ev.url)&&specific(ev.url)===specific(other.url))return true;
-          return !!a&&a===b&&norm(ev.source)===norm(other.source)&&String(ev.url||'')===String(other.url||'')&&norm(ev.desc)===norm(other.desc);
+          if(!!a&&a===b&&norm(ev.source)===norm(other.source)){
+            if(String(ev.url||'')===String(other.url||'')&&norm(ev.desc)===norm(other.desc))return true;
+            const venue=x=>norm(String(x.desc||'').split('. ')[0]);
+            const av=venue(ev),bv=venue(other);
+            if(av.length>12&&av===bv)return true;
+          }
+          return false;
         });
         if(idx<0){candidates.push(ev);buckets.set(key,candidates);out.push(ev);}
         else if(state.watchlist.includes(ev.id)&&!state.watchlist.includes(candidates[idx].id)){
@@ -1651,19 +1656,19 @@
       return `
         <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
           <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="relative block h-40 sm:h-44 overflow-hidden group bg-slate-200 cursor-pointer">
-            <img src="${escapeHtml(safeUrl(ev.image, FALLBACK_IMG))}" alt="${title}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${renderEventHeader(ev)}
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
             <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold shadow-sm">${escapeHtml(ev.category)}</span>
             <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold shadow-sm">${Number(ev.match) || 85}% Match</span>
             <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold backdrop-blur-sm">${badgeLabel}</span>
-            <span class="absolute bottom-2.5 left-2.5 text-white text-[11px] font-bold drop-shadow">${escapeHtml(ev.town)} &bull; ${escapeHtml(priceLabel)}</span>
+            <span class="absolute bottom-2.5 left-2.5 text-white text-[11px] font-bold drop-shadow">${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(priceLabel)}</span>
           </a>
           <div class="p-4 flex-1 flex flex-col gap-2">
             <div class="flex items-start justify-between gap-2">
               <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${title}</h3>
               <button type="button" data-star-id="${id}" title="${saved ? 'Remove from Saved' : 'Save Event'}" class="shrink-0 text-lg leading-none cursor-pointer ${saved ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
             </div>
-            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(ev.date || 'Upcoming')} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
+            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(eventDateLabel(ev.date))} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <span>${escapeHtml(ev.source || 'Local Feed')}</span>
@@ -1680,13 +1685,7 @@
       document.getElementById('results-count').textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
       document.getElementById('watchlist-count').textContent = state.watchlist.length;
 
-      const usedImages = new Set();
-      let poolIdx = 0;
-      const uniqueItems = items.map(ev => {
-        const img = pickEventImage(ev, usedImages, poolIdx++);
-        usedImages.add(img);
-        return { ...ev, image: img };
-      });
+      const uniqueItems = assignEventHeaders(items);
 
       if (!uniqueItems.length) {
         container.innerHTML = `
@@ -2034,7 +2033,7 @@
             image: extractRssImageUrl(item),
             desc
           };
-          ev.image = pickEventImage(ev, null, imgIdx++);
+
           fresh.push(ev);
         });
       });
@@ -2364,7 +2363,7 @@
           category, who: 'All Ages', frequency: 'one-time', price, driveMin: 15, match: 95,
           source: 'Added by You', url, image: '', desc
         };
-        ev.image = pickEventImage(ev);
+
         state.customEvents.push(ev);
         syncCustomEventToSupabase(ev);
         saveState();
@@ -2426,7 +2425,7 @@
         const all = getAllEvents();
         const saved = state.watchlist.map(id => all.find(e => e.id === id)).filter(Boolean);
         const text = saved.length
-          ? `PNW Event Plans:\n` + saved.map(e => `- ${e.title} (${e.town}, ${e.date}) ${e.url || ''}`).join('\n')
+          ? `PNW Event Plans:\n` + saved.map(e => `- ${e.title} (${eventPlaceLabel(e)}, ${eventDateLabel(e.date)}) ${e.url || ''}`).join('\n')
           : 'No saved events yet to copy.';
         copyTextToClipboard(text);
       });
