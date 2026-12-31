@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v9.0</title>
+  <title>PNW Events &amp; Activities v9.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.0</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.1</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +216,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v9.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v9.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -748,18 +748,23 @@
       return /^https?:\/\//i.test(trimmed) ? trimmed : fallback;
     }
 
-    // Date helpers relative to today
+    // Local-timezone date helpers (prevents UTC rollover after 4 PM PST)
+    function formatLocalISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
     function offsetDate(days) {
       const d = new Date();
       d.setHours(12, 0, 0, 0);
       d.setDate(d.getDate() + days);
-      return d.toISOString().slice(0, 10);
+      return formatLocalISO(d);
     }
 
     function todayISO() {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      return d.toISOString().slice(0, 10);
+      return formatLocalISO(new Date());
     }
 
     // Topic-matched image pools
@@ -1846,6 +1851,9 @@
       `).join('');
     }
 
+    // Track which Preferences accordions are currently open so clicking a checkbox doesn't collapse them
+    let openFeedGroups = new Set(['Cities & Tourism']);
+
     // Local Event Sources (Collapsible Accordions + All On/Off + Search)
     function renderFeedsModal(searchQuery = '') {
       const container = document.getElementById('feeds-list-container');
@@ -1870,13 +1878,13 @@
           : list;
         if (q && !filtered.length) return '';
         const onCount = list.filter(f => f.enabled !== false).length;
-        const isOpen = !!q || gName === 'Cities & Tourism';
+        const isOpen = !!q || openFeedGroups.has(gName);
         return `
-          <details class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden" ${isOpen ? 'open' : ''}>
+          <details data-feed-group-name="${escapeHtml(gName)}" class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden" ${isOpen ? 'open' : ''}>
             <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none hover:bg-slate-100 transition">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(gName)}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${onCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}">${onCount}/${list.length} ON</span>
+                <span data-group-badge="true" class="text-[10px] font-bold px-2 py-0.5 rounded-full ${onCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}">${onCount}/${list.length} ON</span>
               </div>
               <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
                 <button type="button" data-feed-group-all="${escapeHtml(gName)}" class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">All On</button>
@@ -2233,8 +2241,17 @@
         }
       });
 
-      // Delegated feed toggles & group All On / All Off
-      document.getElementById('feeds-list-container').addEventListener('change', e => {
+      // Delegated feed toggles & group All On / All Off (preserve open accordions!)
+      const feedsContainerEl = document.getElementById('feeds-list-container');
+      feedsContainerEl.addEventListener('toggle', e => {
+        const det = e.target;
+        if (det && det.tagName === 'DETAILS' && det.hasAttribute('data-feed-group-name')) {
+          const gName = det.getAttribute('data-feed-group-name');
+          if (det.open) openFeedGroups.add(gName);
+          else openFeedGroups.delete(gName);
+        }
+      }, true);
+      feedsContainerEl.addEventListener('change', e => {
         const chk = e.target.closest('[data-feed-toggle]');
         if (!chk) return;
         const feed = state.feeds.find(x => x.id === chk.getAttribute('data-feed-toggle'));
@@ -2242,7 +2259,18 @@
           feed.enabled = chk.checked;
           saveState();
           renderEvents();
-          renderFeedsModal();
+          // Update just the X/Y ON badge without destroying scroll position or closing accordions
+          const det = chk.closest('details[data-feed-group-name]');
+          if (det) {
+            const gName = det.getAttribute('data-feed-group-name');
+            const list = state.feeds.filter(f => (f.group || 'Custom Sources') === gName);
+            const onCount = list.filter(f => f.enabled !== false).length;
+            const badge = det.querySelector('[data-group-badge]');
+            if (badge) {
+              badge.textContent = `${onCount}/${list.length} ON`;
+              badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${onCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}`;
+            }
+          }
         }
       });
       document.getElementById('feeds-list-container').addEventListener('click', e => {
