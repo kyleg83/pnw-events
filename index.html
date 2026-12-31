@@ -1,29 +1,9 @@
-    function relevantCatalogPhoto(topic,p){
-      const title=String(p.title||'');
-      // Generic archaeological objects, graphics and screenshots are not event photographs.
-      if (/\b(shard|excavation|archaeolog\w*|artifact|artefact|specimen|stamp|logo|diagram|poster|screenshot|map|flag|icon|illustration)\b/i.test(title))return false;
-      if (/^Representative /i.test(title))return true;
-      const rule=HEADER_TOPICS.find(x=>x[0]===topic)?.[1];
-      return !rule||rule.test(title)||({
-        celebrate:/\b(confetti|balloon|firework|sparklers?|lights?|festiv\w*)\b/i,
-        trivia:/\b(quiz|trivia|board game|dice|player)\b/i,
-        tech:/\b(laptop|desktop|computer|typing)\b/i,
-        read:/\b(book\w*|librar\w*|reading)\b/i,
-        art:/\b(studio|artist|brush\w*|paint\w*|craft\w*|potter\w*|gallery|exhibit\w*)\b/i,
-        family:/\b(child\w*|camp|family|play)\b/i,
-        music:/\b(musician|stage|perform\w*|concert|instrument)\b/i
-      }[topic]?.test(title)??false);
-    }
-      if (/\b(festival of lights|light display|holiday lights|fireworks)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='celebrate');
-      if (/\b(trivia|quiz|music bingo)\b/i.test(title)) return HEADER_TOPICS[0];
-      if (/\b(libraries? clos(?:e[sd]?|ing)|libraries close[sd]?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='read');
-      if (/\b(winter break|day camps?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='family');
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v10.1</title>
+  <title>PNW Events &amp; Activities v10.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -85,7 +65,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.1</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.2</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -256,7 +236,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v10.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -561,7 +541,7 @@
         <section class="space-y-2">
           <h3 class="text-base font-extrabold text-slate-900">1. Information We Collect</h3>
           <ul class="list-disc pl-5 space-y-1">
-            <li><strong>Location preferences:</strong> Your selected starting city and preferred map service are saved with your account. An optional street address is stored only in this browser and passed to the chosen Maps provider when you request directions. In-app travel estimates use approximate city distances, not live traffic.</li>
+            <li><strong>Location preferences:</strong> Your selected starting city and preferred map service are saved with your account. An optional street address is stored only in this browser. If you request a road time, your origin and event destination are sent through Supabase to Geoapify for geocoding and routing. Only the estimated duration and route precision are cached in your browser. If you request directions, your origin is passed to the chosen Maps provider. Road estimates exclude live traffic and ferry/border queues.</li>
             <li><strong>Account Information:</strong> When you create an account using Email, Google, or Facebook, we collect your email address, name (if provided by your login provider), and an authentication identifier.</li>
             <li><strong>Saved Preferences &amp; Content:</strong> We store the data you choose to save in our database (hosted by Supabase), including your selected towns/areas, event category sliders, custom RSS/event feeds, starred watchlist events, custom events you add, and personal notes.</li>
             <li><strong>Payment Information (Future Paid Memberships):</strong> When you subscribe to a paid membership, payments are processed securely by <strong>Stripe</strong>. We do not store your full credit card number, CVV, or banking details on our servers. We only store your subscription status (<code>free</code> or <code>pro</code>) and a Stripe customer identifier to manage your access.</li>
@@ -583,6 +563,7 @@
             <li><strong>Supabase:</strong> Provides user authentication and database storage for your profile, preferences, watchlist, custom events, and notes.</li>
             <li><strong>Stripe:</strong> Handles subscription billing and payment processing for paid memberships.</li>
             <li><strong>Google / Facebook (Optional OAuth):</strong> If you choose to sign in with Google or Facebook, those providers verify your identity and share your basic profile/email with us per your privacy settings.</li>
+            <li><strong>Geoapify and OpenStreetMap:</strong> Optional road-time estimates use Geoapify and OpenStreetMap data. See <a class="text-blue-700 underline" href="https://www.geoapify.com/privacy-policy/" target="_blank" rel="noopener noreferrer">Geoapify privacy policy</a>. No address is automatically submitted.</li>
             <li><strong>External Event &amp; Condition Feeds:</strong> Event links, weather (Open-Meteo), and tide data (NOAA) come from third-party sources. Clicking an external event link (including Facebook or Instagram event pages) takes you off our Service, where that site&rsquo;s own privacy policy applies.</li>
           </ul>
         </section>
@@ -736,8 +717,8 @@
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-auto shadow-xl"><div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center"><div><h2 id="profile-title" class="text-lg font-extrabold">Your profile</h2><p id="profile-email" class="text-xs text-slate-500 break-all"></p></div><button id="profile-close" type="button" aria-label="Close profile" class="text-2xl text-slate-500">&times;</button></div>
       <form id="profile-form" class="p-5 space-y-4">
         <div><label for="profile-name" class="profile-label">Name (optional)</label><input id="profile-name" class="profile-input" autocomplete="name" maxlength="90" placeholder="Your name"></div>
-        <div><label for="profile-city" class="profile-label">Starting city</label><select id="profile-city" class="profile-input"></select><p class="text-xs text-slate-500 mt-1">Used for approximate city-to-city drive estimates. Traffic, ferries and border wait times are not included.</p></div>
-        <div><label for="profile-street" class="profile-label">Street address (optional)</label><input id="profile-street" class="profile-input" autocomplete="street-address" maxlength="200" placeholder="Street address or leave blank"><p class="text-xs text-slate-500 mt-1">Stored only on this device. Shared with your selected map app when you tap Directions.</p></div>
+        <div><label for="profile-city" class="profile-label">Starting city</label><select id="profile-city" class="profile-input"></select><p class="text-xs text-slate-500 mt-1">Used for city estimates or road routing. Traffic and ferry/border queues are not included.</p></div>
+        <div><label for="profile-street" class="profile-label">Street address (optional)</label><input id="profile-street" class="profile-input" autocomplete="street-address" maxlength="200" placeholder="Street address or leave blank"><p class="text-xs text-slate-500 mt-1">Saved only on this device. Sent to Geoapify only when you request a road time, or your selected map app when you tap Directions.</p></div>
         <div><label for="profile-map" class="profile-label">Preferred maps app</label><select id="profile-map" class="profile-input"><option value="auto">Automatic (Apple devices / Google elsewhere)</option><option value="google">Google Maps</option><option value="apple">Apple Maps</option></select><p class="text-xs text-slate-500 mt-1">Maps opens the actual route, travel time and navigation.</p></div>
         <button id="profile-submit" type="submit" class="w-full rounded-xl bg-blue-600 text-white py-3 font-bold text-sm">Save profile</button><button id="profile-skip" type="button" class="hidden w-full text-sm text-slate-500 font-semibold py-2">Skip for now</button>
       </form>
@@ -843,6 +824,10 @@
     function eventHeaderTopic(ev) {
       // The title is the strongest signal; publisher boilerplate never outranks it.
       const title=String(ev.title||''), desc=String(ev.desc||'');
+      if (/\b(festival of lights|light display|holiday lights|fireworks)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='celebrate');
+      if (/\b(trivia|quiz|music bingo)\b/i.test(title)) return HEADER_TOPICS[0];
+      if (/\b(libraries? clos(?:e[sd]?|ing)|libraries close[sd]?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='read');
+      if (/\b(winter break|day camps?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='family');
       const match=HEADER_TOPICS.find(x=>x[1].test(title))||HEADER_TOPICS.find(x=>x[1].test(desc))||HEADER_TOPICS.find(x=>x[1].test(ev.category||''));
       return match||['community',null,'📍','Community',210];
     }
@@ -902,6 +887,22 @@
     function seedPhotos(topic){return (STOCK_SEED[topic]||[]).map(x=>({url:'https://images.unsplash.com/photo-'+x+'?auto=format&fit=crop&w=720&q=80',page:'',title:'Representative '+topic+' photograph',stock:true,artist:'Unsplash photographer',license:'Unsplash'}))}
     function photoKey(s){try{const u=new URL(s);if(!/^https?:$/.test(u.protocol))return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^(?:w|h|width|height|size|fit|crop|q|quality|format|auto|fm|dpr|utm_.*)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href;}catch{return '';}}
     function catalogFingerprint(p){return p&&/^[a-f0-9]{16}$/.test(p.hash||'')&&/^[a-f0-9]{384}$/.test(p.rgb||'')?{hi:parseInt(p.hash.slice(0,8),16),lo:parseInt(p.hash.slice(8),16),rgbKey:p.rgb,rgb:Uint8Array.from(p.rgb.match(/../g),x=>parseInt(x,16))}:null}
+    function relevantCatalogPhoto(topic,p){
+      const title=String(p.title||'');
+      // Generic archaeological objects, graphics and screenshots are not event photographs.
+      if (/\b(shard|excavation|archaeolog\w*|artifact|artefact|specimen|stamp|logo|diagram|poster|screenshot|map|flag|icon|illustration)\b/i.test(title))return false;
+      if (/^Representative /i.test(title))return true;
+      const rule=HEADER_TOPICS.find(x=>x[0]===topic)?.[1];
+      return !rule||rule.test(title)||({
+        celebrate:/\b(confetti|balloon|firework|sparklers?|lights?|festiv\w*)\b/i,
+        trivia:/\b(quiz|trivia|board game|dice|player)\b/i,
+        tech:/\b(laptop|desktop|computer|typing)\b/i,
+        read:/\b(book\w*|librar\w*|reading)\b/i,
+        art:/\b(studio|artist|brush\w*|paint\w*|craft\w*|potter\w*|gallery|exhibit\w*)\b/i,
+        family:/\b(child\w*|camp|family|play)\b/i,
+        music:/\b(musician|stage|perform\w*|concert|instrument)\b/i
+      }[topic]?.test(title)??false);
+    }
     async function loadPhotoCatalog(){
       if(!supabaseClient)return;
       try{const {data,error}=await supabaseClient.from('app_photo_catalog').select('topic,photos');if(error||!Array.isArray(data))return;
@@ -1090,6 +1091,37 @@
     }
     function directionsButton(ev){const d=directionsDestination(ev);return '<button type="button" data-directions-id="'+escapeHtml(ev.id)+'" class="directions-btn" title="'+(d.precise?'Open driving directions to venue':'Open driving directions to town; confirm event venue')+'" aria-label="Driving directions">'+PIN_ICON+'<span>Directions</span></button>';}
     function driveLabel(ev){const m=driveEstimate(ev);return m===null?(currentUser?'Set starting city for drive estimate':''):'~'+m+' min (city estimate)'+(CITY_COORDS[profileSettings.city]?.[2]!==CITY_COORDS[branchTown(ev)]?.[2]?' · border wait extra':'');}
+    // Cached, on-demand road estimates. Never send a street address automatically.
+    const ROAD_TTL=7*24*60*60*1000, ROAD_LIMIT=80;
+    const roadPending=new Set();
+    function roadOrigin(){const c=CITY_COORDS[profileSettings.city];return c?{query:[localStreet(),profileCityLabel(profileSettings.city)].filter(Boolean).join(', '),street:localStreet(),city:profileSettings.city,region:c[2],lat:c[0],lon:c[1]}:null;}
+    function roadDestination(ev){const d=directionsDestination(ev),town=branchTown(ev)||ev.town,c=CITY_COORDS[town];return {query:d.query,precise:d.precise,city:town,region:eventRegion(ev)==='BC'?'BC':'WA',lat:c?.[0],lon:c?.[1]};}
+    function roadCacheKey(){return currentUser?'pnw_road_v1_'+currentUser.id:'';}
+    function readRoadCache(){try{const key=roadCacheKey();return key?JSON.parse(localStorage.getItem(key)||'{}'):{};}catch{return {};}}
+    function roadRouteKey(ev){const a=roadOrigin(),b=roadDestination(ev);if(!a)return '';const k=JSON.stringify([a.query,b.query]);return headerHash(k).toString(16)+'-'+headerHash([...k].reverse().join('')).toString(16)+'-'+k.length;}
+    function cachedRoad(ev){const key=roadRouteKey(ev);if(!key)return null;const r=readRoadCache()[key];return r&&Number.isFinite(r.minutes)&&Date.now()-r.at<ROAD_TTL?r:null;}
+    function saveRoad(ev,r){try{const key=roadCacheKey(),route=roadRouteKey(ev);if(!key||!route)return;const c=readRoadCache();c[route]={...r,at:Date.now()};const entries=Object.entries(c).filter(([,x])=>Date.now()-x.at<ROAD_TTL).sort((a,b)=>b[1].at-a[1].at).slice(0,ROAD_LIMIT);localStorage.setItem(key,JSON.stringify(Object.fromEntries(entries)));}catch{}}
+    function roadText(r,ev){return '~'+r.minutes+' min by road'+(r.originExact?'':' (from city)')+(r.destinationExact?'':' (to town)')+(CITY_COORDS[profileSettings.city]?.[2]!==CITY_COORDS[branchTown(ev)]?.[2]?' · border wait extra':'');}
+    function driveHtml(ev){if(!currentUser)return '';const r=cachedRoad(ev),origin=roadOrigin();const label=r?roadText(r,ev):driveLabel(ev);return '<div class="flex items-center flex-wrap gap-x-2 gap-y-1 text-[11px] font-medium text-slate-500" data-drive-row="'+escapeHtml(ev.id)+'"><span data-drive-label>'+escapeHtml(label)+'</span>'+(origin&&!r?'<button type="button" class="text-blue-700 font-semibold hover:underline py-1" data-road-id="'+escapeHtml(ev.id)+'">Check road time</button>':'')+(r?'<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-slate-400 hover:underline">Geoapify</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="text-[9px] text-slate-400 hover:underline">© OpenStreetMap</a>':'')+'</div>';}
+    function updateRoadRows(ev){document.querySelectorAll('[data-drive-row]').forEach(el=>{if(el.dataset.driveRow===String(ev.id)){const tmp=document.createElement('div');tmp.innerHTML=driveHtml(ev);const next=tmp.firstElementChild;if(next)el.replaceWith(next);}});}
+    async function checkRoadTime(ev,button){
+      if(!requireAuth('Sign in to calculate driving times.'))return;
+      const origin=roadOrigin(),destination=roadDestination(ev),key=roadRouteKey(ev),user=currentUser.id;
+      if(!origin){openProfile(false);return}
+      if(cachedRoad(ev)){updateRoadRows(ev);return}
+      if(!supabaseClient||roadPending.has(key))return;
+      // Consent is per device/account. Declining does not affect maps or city estimates.
+      const consentKey='pnw_road_consent_'+user;
+      let consent=false;try{consent=localStorage.getItem(consentKey)==='yes'}catch{}
+      if(!consent){if(!window.confirm('Calculate driving time using Geoapify and OpenStreetMap? Your selected starting city or optional street address and the event destination will be sent to the mapping service through Supabase for this request. Road estimates exclude live traffic and border/ferry queues. Continue?'))return;try{localStorage.setItem(consentKey,'yes')}catch{}}
+      roadPending.add(key);button.disabled=true;button.textContent='Calculating…';
+      try{
+        const {data,error}=await supabaseClient.functions.invoke('drive-time',{body:{origin,destination}});
+        if(error||!data?.ok||!Number.isFinite(data.minutes)||data.minutes<1||data.minutes>1440)throw new Error('No route');
+        if(currentUser?.id===user&&roadRouteKey(ev)===key){saveRoad(ev,{minutes:data.minutes,originExact:data.originExact===true,destinationExact:data.destinationExact===true});updateRoadRows(ev);}
+      }catch{if(currentUser?.id===user){showToast('Road time unavailable. City estimate retained; Directions still works.');}}
+      finally{roadPending.delete(key);if(button.isConnected){button.disabled=false;button.textContent='Check road time';}}
+    }
     function updateProfileMenu(){const name=document.getElementById('menu-profile-name'),location=document.getElementById('menu-profile-city');if(name)name.textContent=profileSettings.name||currentUser?.user_metadata?.full_name||currentUser?.email||'Your profile';if(location)location.textContent=profileSettings.city?profileCityLabel(profileSettings.city):'Set your starting location';}
     function openProfile(setup=false){
       if(!requireAuth('Sign in to personalize directions.'))return;
@@ -1121,7 +1153,7 @@
     const TOUR_STEPS=[
       {title:'Discover local experiences',desc:'Browse events from Whatcom, Skagit and British Columbia. Tap the photo or View Details to open the official event page.',kind:'card'},
       {title:'Save what interests you',desc:'Tap the star on any card. Your saved events stay in your account, and the Saved button opens your plans.',kind:'saved'},
-      {title:'Get directions',desc:'Set your starting city or optional street address in Profile. Tap Directions to open Google Maps or Apple Maps for the actual route and current travel time.',kind:'route'},
+      {title:'Get directions',desc:'Set your starting city or optional street address in Profile. Tap Check road time for a cached road estimate, or Directions to open Google Maps or Apple Maps for current travel time.',kind:'route'},
       {title:'Make the feed yours',desc:'Choose towns, audiences and event sources in Preferences. Search across schools, colleges, libraries and community calendars, and adjust your filters.',kind:'prefs'},
       {title:'Find everything in the menu',desc:'Open the menu for Profile, Preferences, saved events, notes, manual refresh and the app tour.',kind:'menu'},
       {title:'Check regional conditions',desc:'The top bar shows border waits, weather, mountain passes and tides. Check official advisories before traveling; conditions can change.',kind:'conditions'}
@@ -1163,6 +1195,8 @@
       document.querySelectorAll('[data-pref-tab]').forEach(b=>b.addEventListener('click',()=>showPrefsTab(b.dataset.prefTab)));
       document.querySelectorAll('[data-pref-open]').forEach(b=>b.addEventListener('click',()=>{closeMenu();renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab(b.dataset.prefOpen);openModal('feeds-modal')}));
       document.addEventListener('click', e=>{
+        const road=e.target.closest('[data-road-id]');
+        if(road){e.preventDefault();e.stopPropagation();const ev=getAllEvents().find(v=>String(v.id)===road.dataset.roadId);if(ev)checkRoadTime(ev,road);return;}
         const d=e.target.closest('[data-directions-id]');
         if(d){e.preventDefault();e.stopPropagation();if(!requireAuth('Sign in to access directions.'))return;const ev=getAllEvents().find(v=>String(v.id)===d.dataset.directionsId);if(ev)window.open(directionsUrl(ev),'_blank','noopener,noreferrer');return;}
         const page=e.target.closest('[data-event-page]');if(page){eventPage=Number(page.dataset.eventPage)||0;renderEvents();document.getElementById('filter-section').scrollIntoView({block:'start',behavior:'smooth'});}
@@ -1702,6 +1736,7 @@
             <p class="text-[11px] text-slate-500">
               ${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(eventDateLabel(ev.date))}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
             </p>
+            ${driveHtml(ev)}
             <div class="flex items-center justify-between pt-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
               ${directionsButton(ev)}
@@ -1919,7 +1954,7 @@
               <button type="button" data-star-id="${id}" title="${saved ? 'Remove from Saved' : 'Save Event'}" class="shrink-0 text-lg leading-none cursor-pointer ${saved ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
             </div>
             <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(eventDateLabel(ev.date))} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}</p>
-              <p class="text-[11px] font-medium text-slate-500">${escapeHtml(driveLabel(ev))}</p>
+              ${driveHtml(ev)}
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
