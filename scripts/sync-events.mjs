@@ -143,7 +143,7 @@ async function fetchGoogleEventsViaSerpApi() {
     console.log('No SERPAPI_KEY set; skipping Google Events.');
     return [];
   }
-  const url = `https://serpapi.com/search.json?engine=google_events&q=events+near+Bellingham+and+Lynden+WA&hl=en&gl=us&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
+  const url = `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent('events in Bellingham WA')}&hl=en&gl=us&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
   try {
     const res = await fetch(url);
     if (!res.ok) {
@@ -151,7 +151,12 @@ async function fetchGoogleEventsViaSerpApi() {
       return [];
     }
     const json = await res.json();
+    if (json.error) {
+      console.log(`SerpApi error: ${json.error}`);
+      return [];
+    }
     const items = json.events_results || [];
+    console.log(`SerpApi ok: ${items.length} Google Events found`);
     return items.map((ev, i) => {
       const addr = (ev.address || []).join(', ');
       const town = inferTownFromLocation(addr, 'Bellingham');
@@ -173,7 +178,7 @@ async function fetchGoogleEventsViaSerpApi() {
         source: 'Google Events',
         source_group: 'Cities & Tourism',
         social_platform: '',
-        url: ev.link || 'https://www.google.com/search?q=events+near+lynden+wa',
+        url: ev.link || 'https://www.google.com/search?q=events+in+bellingham+wa',
         image_url: ev.thumbnail || '',
         description: (ev.description || addr || '').slice(0, 220)
       };
