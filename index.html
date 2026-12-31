@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v10.2</title>
+  <title>PNW Events &amp; Activities v10.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -49,7 +49,7 @@
     .tour-highlight{background:#dbeafe!important;color:#1d4ed8!important;border:2px solid #3b82f6!important;border-radius:7px;padding:5px;font-weight:750}
     .tour-tags,.tour-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.tour-tabs span,.tour-tags span{padding:6px 8px;border-radius:8px;background:#f1f5f9;font-size:11px;font-weight:600}
     .tour-menu-row{display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding:12px 4px}.tour-toggle{width:28px;height:15px;border-radius:99px;background:#2563eb;position:relative}.tour-toggle:after{content:'';width:11px;height:11px;background:white;border-radius:100%;position:absolute;right:2px;top:2px}
-    @media(max-width:480px){.pref-tab{font-size:11px}.pnw-pager{gap:6px}.directions-btn{padding:8px}.tour-card img{height:105px}}
+    @media(max-width:480px){#auth-email-form input,#profile-form input,#profile-form select{font-size:16px}.pref-tab{font-size:11px}.pnw-pager{gap:6px}.directions-btn{padding:8px}.tour-card img{height:105px}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -65,7 +65,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.2</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.3</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -236,7 +236,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v10.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.3 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -454,8 +454,8 @@
   </div>
 
   <!-- Account / Auth Modal (Supabase) -->
-  <div id="auth-modal" class="fixed inset-0 bg-slate-900/55 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+  <div id="auth-modal" class="fixed inset-0 bg-slate-900/55 z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto border border-slate-200">
       <div class="px-5 py-4 bg-gradient-to-r from-[#0b2239] to-[#1d4ed8] text-white flex items-center justify-between">
         <div>
           <h3 id="auth-modal-title" class="text-sm font-extrabold leading-tight">Sign in to PNW Events</h3>
@@ -467,8 +467,8 @@
       <!-- Signed-out view -->
       <div id="auth-signed-out-view" class="p-5 space-y-4">
         <div class="grid grid-cols-2 gap-2">
-          <button id="auth-google-btn" type="button" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 transition cursor-pointer">
-            <span>G</span><span>Google</span>
+          <button id="auth-google-btn" type="button" disabled class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed" title="Google sign-in is being configured">
+            <span>G</span><span>Google (coming soon)</span>
           </button>
           <button id="auth-facebook-btn" type="button" class="py-2.5 px-3 rounded-xl bg-[#1877F2] hover:bg-[#1465ce] text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
             <span>f</span><span>Facebook</span>
@@ -485,11 +485,11 @@
           <div><label for="auth-name" class="block text-xs font-semibold text-slate-700 mb-1">Name (optional for new accounts)</label><input id="auth-name" autocomplete="name" maxlength="90" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" placeholder="Your name"></div>
           <div>
             <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-            <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="auth-email" type="email" autocomplete="email" autocapitalize="none" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
             <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-            <input id="auth-password" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <p id="auth-error-msg" class="text-[11px] font-semibold text-red-600 hidden"></p>
           <div class="flex gap-2">
@@ -737,7 +737,12 @@
     let syncPrefsTimer = null;
     let cloudEvents = [];
 
-    const STORAGE_KEY = 'pnw_events_v88_state';
+    // Do not reuse the legacy unowned browser cache: it may mix several accounts.
+    // Keep the old key intact as a backup; cloud data and per-user route settings are unchanged.
+    const ACCOUNT_STORAGE_PREFIX = 'pnw_events_v103_account_';
+    const GOOGLE_SIGN_IN_READY = false; // Enable only after OAuth has been configured and verified.
+    let stateOwner='', accountEpoch=0, accountReady=false, accountLoad=null, authEventCount=0;
+    function stateKey(owner){return ACCOUNT_STORAGE_PREFIX+encodeURIComponent(owner||'guest');}
     const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports'];
     const AUDIENCE_GROUPS = ['Kids', 'Teens', 'Young Adults', 'Couples', 'Family', 'Older Folks'];
     // Optional: Paste your deployed Cloudflare Worker URL here (e.g. 'https://pnw-rss-proxy.yourname.workers.dev')
@@ -1184,7 +1189,7 @@
       el('menu-profile-btn').addEventListener('click',()=>openProfile(false));
       el('auth-profile-btn').addEventListener('click',()=>openProfile(false));
       el('menu-tour-btn').addEventListener('click',()=>startTour(false));
-      el('menu-saved-btn').addEventListener('click',()=>openWatchlist());
+      el('menu-saved-btn').addEventListener('click',()=>{if(requireAuth('Sign in to view saved events.'))openWatchlist()});
       el('menu-account-btn').addEventListener('click',()=>{closeMenu();openModal('auth-modal')});
       el('tour-next').addEventListener('click',()=>{if(tourIndex===TOUR_STEPS.length-1)finishTour();else{tourIndex++;renderTour()}});
       el('tour-back').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;renderTour()}});
@@ -1194,7 +1199,7 @@
       el('profile-close').addEventListener('click',()=>{if(firstSetup)openSetupPreferences();else closeModal('profile-modal')});
       el('prefs-done').addEventListener('click',()=>{if(firstSetup){const tab=document.querySelector('[data-pref-tab][aria-selected=true]')?.dataset.prefTab;if(tab==='locations'){showPrefsTab('interests');return}if(tab==='interests'){showPrefsTab('sources');return}persistSetup()}closeModal('feeds-modal');showToast('Preferences saved.')});
       document.querySelectorAll('[data-pref-tab]').forEach(b=>b.addEventListener('click',()=>showPrefsTab(b.dataset.prefTab)));
-      document.querySelectorAll('[data-pref-open]').forEach(b=>b.addEventListener('click',()=>{closeMenu();renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab(b.dataset.prefOpen);openModal('feeds-modal')}));
+      document.querySelectorAll('[data-pref-open]').forEach(b=>b.addEventListener('click',()=>{if(!requireAuth('Sign in to customize preferences.'))return;closeMenu();renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab(b.dataset.prefOpen);openModal('feeds-modal')}));
       document.addEventListener('click', e=>{
         const road=e.target.closest('[data-road-id]');
         if(road){e.preventDefault();e.stopPropagation();const ev=getAllEvents().find(v=>String(v.id)===road.dataset.roadId);if(ev)checkRoadTime(ev,road);return;}
@@ -1289,9 +1294,9 @@
       };
     }
 
-    function loadState() {
+    function loadState(owner) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(stateKey(owner));
         if (!raw) return getDefaultState();
         const parsed = JSON.parse(raw);
         const def = getDefaultState();
@@ -1313,16 +1318,45 @@
       }
     }
 
-    let state = loadState();
-
+    let state = loadState('');
+    function cacheState() {
+      try { localStorage.setItem(stateKey(stateOwner), JSON.stringify(state)); } catch { /* storage unavailable */ }
+    }
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch { /* ignore quota errors */ }
-      if (currentUser && supabaseClient) {
+      cacheState();
+      if (currentUser && currentUser.id===stateOwner && accountReady && supabaseClient) {
+        const owner=stateOwner,epoch=accountEpoch;
         clearTimeout(syncPrefsTimer);
-        syncPrefsTimer = setTimeout(() => { pushPreferencesToSupabase(); }, 600);
+        syncPrefsTimer = setTimeout(() => { if(stateOwner===owner&&accountEpoch===epoch)pushPreferencesToSupabase(); }, 600);
       }
+    }
+    function refreshStateControls(){
+      for (const [id,key] of [['filter-when','when'],['filter-who','who'],['filter-freq','freq'],['filter-group','group'],['filter-sort','sort'],['search-input','search']]) document.getElementById(id).value=state.filters[key];
+      document.getElementById('school-break-toggle').checked=!!state.filters.schoolBreak;
+      document.getElementById('min-match-slider').value=state.minMatch;
+      document.getElementById('min-match-value').textContent=state.minMatch+'%';
+      document.getElementById('max-events-slider').value=state.maxEvents;
+      document.getElementById('max-events-value').textContent=state.maxEvents>=500?'All':state.maxEvents;
+      renderCategorySliders();
+    }
+    function acceptSessionUser(user){
+      const owner=user?.id||'';
+      if(owner===stateOwner){currentUser=user||null;return false}
+      clearTimeout(syncPrefsTimer);syncPrefsTimer=null;
+      cacheState();accountEpoch++;accountReady=false;accountLoad=null;
+      stateOwner=owner;currentUser=user||null;state=loadState(owner);
+      profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;
+      eventPage=0;lastPageSignature='';
+      closeAllOverlays();
+      // Clear previous account's hidden DOM and sensitive form fields.
+      for(const id of ['personal-notes-input','profile-name','profile-street','auth-name','auth-password','auth-email','new-feed-name','new-feed-url','add-title','add-town','add-date','add-url','add-desc','sub-title','sub-town','sub-date','sub-time','sub-url','sub-desc'])document.getElementById(id).value='';
+      document.getElementById('add-price').value='0';
+      document.getElementById('profile-email').textContent='';
+      document.getElementById('watchlist-items').innerHTML='';
+      document.getElementById('auth-user-email').textContent='';
+      document.getElementById('auth-tier-badge').textContent='Free Member';
+      refreshStateControls();updateAuthUI();
+      return true;
     }
 
     function updateAuthUI() {
@@ -1334,6 +1368,11 @@
       const titleEl = document.getElementById('auth-modal-title');
 
       if (currentUser&&profileLoadedFor&&profileLoadedFor!==currentUser.id){profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;}
+      // Keep the Google control visible but honest while setup is incomplete.
+      const google=document.getElementById('auth-google-btn');
+      google.disabled=!GOOGLE_SIGN_IN_READY;
+      if(google.lastElementChild)google.lastElementChild.textContent=GOOGLE_SIGN_IN_READY?'Google':'Google (coming soon)';
+      google.title=GOOGLE_SIGN_IN_READY?'Sign in with Google':'Google sign-in is being configured';
       if (currentUser) {
         label.textContent = 'Account';
         icon.innerHTML = '&#9989;';
@@ -1415,9 +1454,9 @@
     }
 
     async function pushPreferencesToSupabase() {
-      if (!currentUser || !supabaseClient) return;
+      if (!currentUser || currentUser.id!==stateOwner || !accountReady || !supabaseClient) return;
       try {
-        await supabaseClient.from('user_preferences').upsert({
+        const {error}=await supabaseClient.from('user_preferences').upsert({
           user_id: currentUser.id,
           min_match: state.minMatch,
           max_events: state.maxEvents,
@@ -1428,7 +1467,8 @@
           ...(profileLoadedFor===currentUser.id?{profile_settings:{...profileSettings,audiences:state.preferredAudiences}}:{}),
           updated_at: new Date().toISOString()
         });
-      } catch { /* silent fail offline */ }
+        if(error)throw error;
+      } catch { /* offline account cache is retained */ }
     }
 
     async function syncWatchlistItem(eventId, add) {
@@ -1489,9 +1529,16 @@
       }
     }
 
-    async function loadUserDataFromSupabase() {
-      if (!currentUser || !supabaseClient) return;
-      const loadingUser=currentUser.id;
+    function loadUserDataFromSupabase(){
+      if(!currentUser||!supabaseClient||stateOwner!==currentUser.id)return Promise.resolve();
+      if(accountLoad)return accountLoad;
+      const owner=stateOwner,epoch=accountEpoch;
+      const job=fetchUserData(owner,epoch);
+      accountLoad=job;
+      job.finally(()=>{if(accountLoad===job)accountLoad=null});
+      return job;
+    }
+    async function fetchUserData(loadingUser,epoch) {
       try {
         const [profRes, prefRes, watchRes, custRes] = await Promise.all([
           supabaseClient.from('profiles').select('membership_tier').eq('id', currentUser.id).maybeSingle(),
@@ -1500,7 +1547,10 @@
           supabaseClient.from('custom_events').select('*').eq('user_id', currentUser.id)
         ]);
 
-        if(!currentUser||currentUser.id!==loadingUser)return;
+        if(!currentUser||currentUser.id!==loadingUser||stateOwner!==loadingUser||accountEpoch!==epoch)return;
+        // A failed read is not evidence of a blank account. Never overwrite unknown cloud preferences.
+        if(prefRes.error||watchRes.error||custRes.error)throw new Error('Account read failed');
+        const firstRead=!accountReady;accountReady=true;
         if (!prefRes.error && profileLoadedFor!==loadingUser) {
           profileSettings=normalizeProfile(prefRes.data?.profile_settings);
           if(Array.isArray(prefRes.data?.profile_settings?.audiences))state.preferredAudiences=prefRes.data.profile_settings.audiences;
@@ -1516,10 +1566,10 @@
           if (typeof p.min_match === 'number') state.minMatch = p.min_match;
           if (typeof p.max_events === 'number') state.maxEvents = p.max_events;
           if (p.enabled_towns && typeof p.enabled_towns === 'object' && Object.keys(p.enabled_towns).length) {
-            state.enabledTowns = { ...state.enabledTowns, ...p.enabled_towns };
+            state.enabledTowns = { ...getDefaultState().enabledTowns, ...p.enabled_towns };
           }
           if (p.category_sliders && typeof p.category_sliders === 'object' && Object.keys(p.category_sliders).length) {
-            state.categorySliders = { ...state.categorySliders, ...p.category_sliders };
+            state.categorySliders = { ...getDefaultState().categorySliders, ...p.category_sliders };
           }
           if (Array.isArray(p.enabled_feeds) && p.enabled_feeds.length) {
             state.feeds = mergeFeedPreferences(p.enabled_feeds);
@@ -1560,38 +1610,20 @@
         document.getElementById('min-match-value').textContent = `${state.minMatch}%`;
         document.getElementById('max-events-slider').value = state.maxEvents;
         document.getElementById('max-events-value').textContent = state.maxEvents >= 500 ? 'All' : state.maxEvents;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        // Legal subpage links & Back buttons
-      document.addEventListener('click', e => {
-        const openLink = e.target.closest('[data-legal-open]');
-        if (openLink) {
-          e.preventDefault();
-          const page = openLink.getAttribute('data-legal-open');
-          window.location.hash = '#' + page;
-          openLegalPage(page);
-          return;
-        }
-        if (e.target.closest('[data-legal-close]')) {
-          if (window.location.hash === '#privacy' || window.location.hash === '#terms') {
-            history.pushState('', document.title, window.location.pathname + window.location.search);
-          }
-          openLegalPage(null);
-        }
-      });
-      window.addEventListener('hashchange', syncLegalFromHash);
-      syncLegalFromHash();
-
+        cacheState();
       renderCategorySliders();
         renderEvents();
         showToast('Synced with your account!');
         maybeOnboard();
+        if(firstRead)runFreeRssScan(false);
       } catch {
-        showToast('Could not sync cloud data right now.');
+        if(stateOwner===loadingUser&&accountEpoch===epoch)showToast('Could not sync cloud data right now. Open Account & sync to retry.');
       }
     }
 
     function requireAuth(message) {
-      if (currentUser) return true;
+      if (currentUser && accountReady) return true;
+      if(currentUser){showToast('Account is still loading. Open Account & sync to retry if needed.');loadUserDataFromSupabase();return false}
       showAuthError(message || 'Sign in or create a free account to unlock this feature.');
       updateAuthUI();
       openModal('auth-modal');
@@ -2213,6 +2245,7 @@
     }
 
     async function runFreeRssScan(isManual = false) {
+      const scanEpoch=accountEpoch;
       const btn = document.getElementById('menu-scan-btn');
       if (isManual) {
         btn.disabled = true;
@@ -2224,6 +2257,7 @@
         if (staticRes.ok) {
           const payload = await staticRes.json();
           if (payload && Array.isArray(payload.events) && payload.events.length) {
+            if(scanEpoch!==accountEpoch){btn.disabled=false;btn.innerHTML='<span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span>';return}
             state.scannedEvents = payload.events.filter(ev=>/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'') && ev.date>=todayISO(eventRegion(ev)));
             saveState();
             renderEvents();
@@ -2333,6 +2367,7 @@
         [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
       }
 
+      if(scanEpoch!==accountEpoch){btn.disabled=false;btn.innerHTML='<span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span>';return}
       if (fresh.length) {
         state.scannedEvents = fresh;
         saveState();
@@ -2351,6 +2386,27 @@
     // Bind UI Listeners (using event delegation for dynamic lists)
     function init() {
       bindNewFeatures();
+        // Legal subpage links & Back buttons
+      document.addEventListener('click', e => {
+        const openLink = e.target.closest('[data-legal-open]');
+        if (openLink) {
+          e.preventDefault();
+          const page = openLink.getAttribute('data-legal-open');
+          window.location.hash = '#' + page;
+          openLegalPage(page);
+          return;
+        }
+        if (e.target.closest('[data-legal-close]')) {
+          if (window.location.hash === '#privacy' || window.location.hash === '#terms') {
+            history.pushState('', document.title, window.location.pathname + window.location.search);
+          }
+          openLegalPage(null);
+        }
+      });
+      window.addEventListener('hashchange', syncLegalFromHash);
+      syncLegalFromHash();
+
+
       document.getElementById('filter-when').value = state.filters.when;
       document.getElementById('filter-who').value = state.filters.who;
       document.getElementById('filter-freq').value = state.filters.freq;
@@ -2571,9 +2627,10 @@
       document.getElementById('close-watchlist-btn').addEventListener('click', closeAllOverlays);
       document.getElementById('drawer-backdrop').addEventListener('click', closeAllOverlays);
       document.getElementById('quick-choose-btn').addEventListener('click', () => { if (!requireAuth('Sign in free to customize your towns and sources.')) return; renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); showPrefsTab('locations'); openModal('feeds-modal'); });
-      document.getElementById('menu-feeds-btn').addEventListener('click', () => { closeMenu(); renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); showPrefsTab('locations'); openModal('feeds-modal'); });
-      document.getElementById('menu-add-btn').addEventListener('click', () => { closeMenu(); openModal('add-modal'); });
+      document.getElementById('menu-feeds-btn').addEventListener('click', () => { if(!requireAuth('Sign in to customize preferences.'))return; closeMenu(); renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); showPrefsTab('locations'); openModal('feeds-modal'); });
+      document.getElementById('menu-add-btn').addEventListener('click', () => { if(!requireAuth('Sign in to add your private events.'))return; closeMenu(); openModal('add-modal'); });
       document.getElementById('menu-notes-btn').addEventListener('click', () => {
+        if(!requireAuth('Sign in to view personal notes.'))return;
         closeMenu();
         document.getElementById('personal-notes-input').value = state.notes || '';
         openModal('notes-modal');
@@ -2738,8 +2795,8 @@
       });
 
       document.getElementById('auth-google-btn').addEventListener('click', async () => {
-        if (!supabaseClient) return;
-        const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
+        if (!supabaseClient || !GOOGLE_SIGN_IN_READY) return;
+        const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google', options:{redirectTo:window.location.origin+window.location.pathname} });
         if (error) showAuthError(error.message);
       });
 
@@ -2749,19 +2806,22 @@
         if (error) showAuthError(error.message);
       });
 
+      let authBusy=false;
       document.getElementById('auth-email-form').addEventListener('submit', async e => {
         e.preventDefault();
         if (!supabaseClient) return;
         showAuthError('');
         const email = document.getElementById('auth-email').value.trim();
         const password = document.getElementById('auth-password').value;
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if(authBusy)return;authBusy=true;
+        document.getElementById('auth-signin-submit').disabled=true;document.getElementById('auth-signup-btn').disabled=true;
+        let result;try{result=await supabaseClient.auth.signInWithPassword({email,password})}catch{showAuthError('Sign-in unavailable. Please try again.');return}finally{authBusy=false;document.getElementById('auth-signin-submit').disabled=false;document.getElementById('auth-signup-btn').disabled=false}
+        const {data,error}=result;
         if (error) {
           showAuthError(error.message);
           return;
         }
-        currentUser = data.user;
-        updateAuthUI();
+        acceptSessionUser(data.user);
         closeModal('auth-modal');
         await loadUserDataFromSupabase();
       });
@@ -2775,14 +2835,16 @@
           showAuthError('Enter a valid email and a password of at least 6 characters.');
           return;
         }
-        const { data, error } = await supabaseClient.auth.signUp({ email, password, options:{data:{full_name:document.getElementById('auth-name').value.trim().slice(0,90)}} });
+        if(authBusy)return;authBusy=true;
+        document.getElementById('auth-signin-submit').disabled=true;document.getElementById('auth-signup-btn').disabled=true;
+        let result;try{result=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:document.getElementById('auth-name').value.trim().slice(0,90)},emailRedirectTo:window.location.origin+window.location.pathname}})}catch{showAuthError('Registration unavailable. Please try again.');return}finally{authBusy=false;document.getElementById('auth-signin-submit').disabled=false;document.getElementById('auth-signup-btn').disabled=false}
+        const {data,error}=result;
         if (error) {
           showAuthError(error.message);
           return;
         }
         if (data.session && data.user) {
-          currentUser = data.user;
-          updateAuthUI();
+          acceptSessionUser(data.user);
           closeModal('auth-modal');
           await loadUserDataFromSupabase();
           showToast('Account created & signed in!');
@@ -2798,24 +2860,29 @@
 
       document.getElementById('auth-signout-btn').addEventListener('click', async () => {
         if (!supabaseClient) return;
-        await supabaseClient.auth.signOut();
-        currentUser = null;
-        profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;
+        clearTimeout(syncPrefsTimer);
+        await pushPreferencesToSupabase();
+        const {error}=await supabaseClient.auth.signOut();
+        if(error){showToast('Could not sign out. Please retry.');return}
+        acceptSessionUser(null);
         updateAuthUI();
         closeModal('auth-modal');
         showToast('Signed out.');
       });
 
       if (supabaseClient) {
+        const initialAuth=authEventCount;
         supabaseClient.auth.getSession().then(({ data }) => {
-          currentUser = data && data.session ? data.session.user : null;
+          if(authEventCount!==initialAuth)return;
+          acceptSessionUser(data?.session?.user||null);
           updateAuthUI();
-          if (currentUser) loadUserDataFromSupabase();
+          if(currentUser)loadUserDataFromSupabase();
         });
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
-          const previous=currentUser?.id;currentUser = session ? session.user : null;
-          if(!currentUser){profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;if(previous)closeAllOverlays();}
-          updateAuthUI();if(currentUser&&previous!==currentUser.id)setTimeout(()=>loadUserDataFromSupabase(),0);
+        supabaseClient.auth.onAuthStateChange((_event,session)=>{
+          authEventCount++;
+          const changed=acceptSessionUser(session?.user||null);
+          if(changed&&currentUser)setTimeout(()=>loadUserDataFromSupabase(),0);
+          else if(!currentUser)updateAuthUI();
         });
       }
 
