@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v8.8</title>
+  <title>PNW Events &amp; Activities v8.9</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v8.8</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v8.9</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +216,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v8.8 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v8.9 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -1517,6 +1517,11 @@
         if ((ev.match || 0) < state.minMatch) return false;
         const catVal = state.categorySliders[ev.category];
         if (typeof catVal === 'number' && catVal <= 0) return false;
+
+        // Hide synced cloud events if the user disabled that source group in Preferences
+        if (ev.sourceGroup === 'Libraries' && state.feeds.filter(f => f.group === 'Libraries').every(f => f.enabled === false)) return false;
+        if ((ev.sourceGroup === 'High Schools' || ev.sourceGroup === 'Schools & Colleges') && state.feeds.filter(f => f.group === 'High Schools').every(f => f.enabled === false)) return false;
+        if (ev.sourceGroup === 'Local Colleges' && state.feeds.filter(f => f.group === 'Local Colleges').every(f => f.enabled === false)) return false;
 
         const evAud = getEventAudiences(ev);
         if (state.filters.who !== 'all') {
