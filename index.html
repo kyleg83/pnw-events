@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v9.2</title>
+  <title>PNW Events &amp; Activities v9.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.2</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.3</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +216,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v9.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v9.3 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -292,7 +292,7 @@
 
         <div class="pt-3 border-t border-slate-200/80 space-y-2">
           <div class="flex items-center justify-between">
-            <label for="max-events-slider" class="text-xs font-semibold text-slate-700">Max Events to Show</label>
+            <label for="max-events-slider" class="text-xs font-semibold text-slate-700">Max Events to Show (All = no cap)</label>
             <span id="max-events-value" class="text-xs font-bold text-blue-700">All</span>
           </div>
           <input id="max-events-slider" type="range" min="10" max="500" step="10" value="500" class="w-full accent-blue-600 cursor-pointer" />
@@ -748,23 +748,27 @@
       return /^https?:\/\//i.test(trimmed) ? trimmed : fallback;
     }
 
-    // Local-timezone date helpers (prevents UTC rollover after 4 PM PST)
-    function formatLocalISO(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+    // Event-location dates, independent of the device's timezone.
+    function eventRegion(ev) {
+      return ev?.region === 'BC' || ev?.region === 'CA' || AREA_GROUPS.some(g => g.id === 'bc' && g.towns.includes(ev?.town)) || /BC \(~/i.test(ev?.area || '') ? 'BC' : 'US';
     }
-
-    function offsetDate(days) {
-      const d = new Date();
-      d.setHours(12, 0, 0, 0);
-      d.setDate(d.getDate() + days);
-      return formatLocalISO(d);
+    function formatLocalISO(d, region='US') {
+      const timeZone = region === 'BC' || region === 'CA'
+        ? (d.getTime() >= Date.parse('2026-03-08T10:00:00Z') ? 'Etc/GMT+7' : 'America/Vancouver')
+        : 'America/Los_Angeles';
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(d).map(p=>[p.type,p.value]));
+      return parts.year+'-'+parts.month+'-'+parts.day;
     }
-
-    function todayISO() {
-      return formatLocalISO(new Date());
+    function offsetDate(days, region='US') {
+      const d = new Date(todayISO(region)+'T12:00:00Z');
+      d.setUTCDate(d.getUTCDate()+days);
+      return d.toISOString().slice(0,10);
+    }
+    function todayISO(region='US') { return formatLocalISO(new Date(),region); }
+    function eventTimeLabel(ev) {
+      if(!ev.time) return '';
+      if (/^(all day|check link|tbd)$/i.test(ev.time.trim())) return ev.time;
+      return ev.time + (eventRegion(ev)==='BC' ? ' (BC local)' : ' (WA local)');
     }
 
     // Topic-matched image pools
@@ -1027,52 +1031,52 @@
     ];
 
     const BUILT_IN_EVENTS = [
-      { id: 'evt-today-1', title: 'Good Neighbor Night with Growing Veterans', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '5:00 PM – 9:00 PM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 26, match: 95, source: 'Bellingham Events', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Gather at Stones Throw Brewery (1009 Larrabee Ave) for a free community evening supporting Growing Veterans. Open to everyone looking for a friendly Monday night out in Fairhaven.' },
-      { id: 'evt-today-2', title: 'Holiday Trees Celebration at Hotel Bellwether', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '8:00 AM – 8:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 27, match: 96, source: 'Hotel Bellwether', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelbellwether.com/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Stroll through decorated holiday trees overlooking Bellingham Bay at Hotel Bellwether. Runs daily through December 31 with free viewing for all ages.' },
-      { id: 'evt-today-3', title: 'Miracle on Cornwall Holiday Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '3:00 PM – 12:00 AM', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 26, match: 92, source: 'Hotel Leo', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelleo.com/', image: 'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy festive seasonal drinks and over-the-top holiday decor at Amendment 21 inside Hotel Leo (1224 Cornwall Ave). Daily pop-up running through January 3.' },
-      { id: 'evt-today-4', title: 'Taste of Fire & Story Cocktail Contest', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: 'All Day', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 90, source: 'Whatcom County', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Sample creative seasonal drinks at participating locations across Whatcom County. Runs daily through December 31.' },
-      { id: 'evt-today-5', title: 'TEEN Makerspace at Mount Vernon Library Commons', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(0), time: '3:00 PM – 5:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 91, source: 'Mount Vernon Library', sourceGroup: 'Libraries', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Free drop-in hands-on making, crafts, and creative tech projects for teens at the Mount Vernon Library Commons. No registration required.' },
-      { id: 'evt-today-6', title: 'City of Abbotsford Winter Break Camps', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(0), time: '9:00 AM – 4:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 24, match: 93, source: 'City of Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Active winter break day camps for kids at Abbotsford and Matsqui Recreation Centres. Runs December 28–30 across the Fraser Valley.' },
-      { id: 'evt-1', title: 'Lynden Lighted Downtown Stroll', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(1), time: '5:30 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 2, match: 96, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Walk along Front Street under twinkling winter lights with hot cocoa stands and local choir music. Free family fun right in the heart of historic downtown Lynden.' },
-      { id: 'evt-2', title: 'Ferndale Community Market & Music', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: offsetDate(2), time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 18, match: 91, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://www.ferndaledowntown.com/events', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse local bakers, fresh produce, and handmade crafts while acoustic bands play live. A great Saturday morning stop near Pioneer Park.' },
-      { id: 'evt-3', title: 'Bellingham Waterfront Winter Walk', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(0), time: '3:00 PM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 25, match: 94, source: 'City Calendar', sourceGroup: 'Cities & News', url: 'https://www.bellingham.org/events/', image: FALLBACK_IMG, desc: 'Take in crisp bay views along the Waypoint Park boardwalk and grab a warm drink at the Portal container village. Stroller-friendly and open to everyone.' },
-      { id: 'evt-4', title: 'Mount Baker Theatre Live Concert', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(4), time: '7:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 32, driveMin: 26, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountbakertheatre.com/events/', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80', desc: 'An evening of live acoustic and folk music inside the historic Spanish-Moorish auditorium. Ideal for a memorable night out in downtown Bellingham.' },
-      { id: 'evt-5', title: 'Blaine Harbor Birding & Pier Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '9:30 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 28, match: 84, source: 'Public Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Spot eagles, loons, and harbor seals along Semiahmoo Spit and the public fishing pier. Bring binoculars and a windbreaker for best viewing.' },
-      { id: 'evt-6', title: 'Everson & Nooksack Valley Swap Meet', town: 'Everson', area: 'Whatcom County', region: 'US', date: offsetDate(5), time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 12, match: 82, source: 'Community Post', sourceGroup: 'Cities & News', url: 'https://www.ci.everson.wa.us/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors gather to trade tools, vintage finds, baked goods, and household treasures. Friendly small-town atmosphere just minutes from Lynden.' },
-      { id: 'evt-7', title: 'Abbotsford Downtown Artisan Fair', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(2), time: '11:00 AM', category: 'Food & Markets', who: 'Family', frequency: 'one-time', price: 0, driveMin: 25, match: 92, source: 'Tourism Abbotsford', sourceGroup: 'Cities & News', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Discover Fraser Valley pottery, small-batch coffee, and seasonal treats right across the Lynden/Aldergrove border. Check live border waits before heading north.' },
-      { id: 'evt-8', title: 'Fort Langley Village Heritage Walk', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(6), time: '1:00 PM', category: 'Community', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Tourism Langley', sourceGroup: 'Cities & News', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=900&q=80', desc: 'Stroll past boutique shops, historic wooden buildings, and cozy bakeries beside the Fraser River. One of the most charming day-trip stops in BC.' },
-      { id: 'evt-9', title: 'Mount Vernon Riverwalk Lights', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(3), time: '6:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 52, match: 86, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80', desc: 'Evening stroll along the Skagit Riverwalk featuring glowing displays and warm cider from local cafés. Plenty of free parking near downtown.' },
-      { id: 'evt-10', title: 'Anacortes Ferry Terminal Sunset Hike', town: 'Anacortes', area: 'Skagit County', region: 'US', date: offsetDate(7), time: '2:30 PM', category: 'Outdoors', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 68, match: 85, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Easy coastal trail around Washington Park offering panoramic views of the San Juan Islands. Bring a camera for golden hour over the Salish Sea.' },
-      { id: 'evt-11', title: 'Chilliwack Cultural Centre Showcase', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: offsetDate(8), time: '7:00 PM', category: 'Music & Arts', who: 'Adults', frequency: 'one-time', price: 24, driveMin: 55, match: 80, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80', desc: 'Local visual artists and musicians take the stage for a lively Fraser Valley evening showcase. Great pairing with dinner in District 1881.' },
-      { id: 'evt-12', title: 'La Conner Waterfront Gallery Night', town: 'La Conner', area: 'Skagit County', region: 'US', date: offsetDate(9), time: '4:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 60, match: 87, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://lovelaconner.com/events/', image: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', desc: 'First-weekend open studios along the Swinomish Channel with meet-the-artist talks and light refreshments. Free admission across participating galleries.' },
-      { id: 'evt-fb-1', title: 'Lynden Community Swap & Cocoa Meetup', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(2), time: '10:00 AM', category: 'Community', who: 'Family', frequency: 'one-time', price: 0, driveMin: 5, match: 93, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors meet near Bender Fields for a casual kid-clothing swap, homemade baked goods, and hot cocoa. Posted on the local Lynden community Facebook page.' },
-      { id: 'evt-ig-1', title: 'Fairhaven Sunset Makers Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '4:30 PM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 27, match: 92, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/bellinghamwa/', image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80', desc: 'Local ceramicists, florists, and pastry makers host a cozy evening pop-up in historic Fairhaven. Check the Instagram post for vendor previews and exact booth hours.' },
-      { id: 'evt-fb-2', title: 'Abbotsford Family Trivia & Board Game Night', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(5), time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 24, match: 89, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring the family for friendly trivia rounds and classic tabletop games in downtown Abbotsford. RSVP details are shared directly on the Facebook event page.' },
-      { id: 'evt-ig-2', title: 'Fort Langley Cozy Coffee & Acoustic Session', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(6), time: '1:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/fortlangley/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic sets and seasonal lattes in the heart of Fort Langley village. Follow the featured Instagram post for this week’s performer lineup.' },
-      { id: 'evt-13', title: 'Lynden Pioneer Museum Heritage Open House', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(10), time: '1:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 4, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lyndenpioneermuseum.org/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Explore historic storefronts, antique buggies, and hands-on exhibits right in downtown Lynden. Great afternoon outing for kids and grandparents.' },
-      { id: 'evt-14', title: 'Ferndale Pioneer Village Lantern Walk', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: offsetDate(11), time: '5:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 5, driveMin: 18, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.ferndaledowntown.com/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Guided evening stroll past historic log cabins illuminated by lanterns with warm cider afterwards. Dress warmly for outdoor walking.' },
-      { id: 'evt-15', title: 'Bellingham Farmers Market Winter Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(12), time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 26, match: 93, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.bellinghamfarmers.org/', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80', desc: 'Shop local root vegetables, artisan cheeses, fresh sourdough, and handmade soaps at Depot Market Square. Live local buskers perform throughout the morning.' },
-      { id: 'evt-16', title: 'Whatcom Museum Family Art Studio', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(13), time: '11:00 AM', category: 'Music & Arts', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 87, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.whatcommuseum.org/', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Drop-in hands-on painting and collage workshop designed for young creators and parents. All art supplies are provided free with admission.' },
-      { id: 'evt-17', title: 'Sumas Community Craft & Bake Sale', town: 'Sumas', area: 'Whatcom County', region: 'US', date: offsetDate(14), time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 16, match: 83, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.cityofsumas.com/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Support local bakers, quilters, and woodworkers at the Sumas Community Center. Coffee and cinnamon rolls available while supplies last.' },
-      { id: 'evt-18', title: 'Semiahmoo Bay Guided Low-Tide Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: offsetDate(15), time: '1:30 PM', category: 'Outdoors', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 30, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Join a local naturalist along Semiahmoo Spit to spot sea stars, shorebirds, and winter waterfowl. Waterproof boots are recommended.' },
-      { id: 'evt-19', title: 'Mount Vernon Lincoln Theatre Classic Film', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: offsetDate(16), time: '7:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 12, driveMin: 52, match: 88, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://lincolntheatre.org/', image: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80', desc: 'Catch a restored classic screening accompanied by the historic Wurlitzer theatre organ. Popcorn and local beverages served in the lobby.' },
-      { id: 'evt-20', title: 'Burlington Maiben Park Community Run (5K)', town: 'Burlington', area: 'Skagit County', region: 'US', date: offsetDate(17), time: '8:30 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 48, match: 81, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.burlingtonwa.gov/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual free community 5K run and walk along flat paved trails. All paces, strollers, and leashed dogs are welcome.' },
-      { id: 'evt-21', title: 'Sedro-Woolley Woodfest Workshop Demo', town: 'Sedro-Woolley', area: 'Skagit County', region: 'US', date: offsetDate(18), time: '10:00 AM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 50, match: 79, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.sedro-woolley.com/', image: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80', desc: 'Watch local woodcarvers and chainsaw artists demonstrate traditional Pacific Northwest craft techniques. Free to watch with pieces available for purchase.' },
-      { id: 'evt-22', title: 'Anacortes Seafarers Memorial Jazz Night', town: 'Anacortes', area: 'Skagit County', region: 'US', date: offsetDate(19), time: '6:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 15, driveMin: 68, match: 85, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy smooth live jazz overlooking Fidalgo Bay with small plates and mocktails. Cozy indoor seating with waterfront views.' },
-      { id: 'evt-23', title: 'Abbotsford Mill Lake Guided Birding Stroll', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: offsetDate(20), time: '9:00 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 24, match: 86, source: 'Tourism Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Easy 2.3 km paved loop around Mill Lake spotting bald eagles, herons, and winter ducks. Free parking at the Ware Street entrance.' },
-      { id: 'evt-24', title: 'Langley Community Concert Band Matinee', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: offsetDate(21), time: '2:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'one-time', price: 10, driveMin: 38, match: 84, source: 'Tourism Langley', sourceGroup: 'Cities & Tourism', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80', desc: 'A joyful afternoon of symphonic wind music and film scores performed by local Fraser Valley musicians. Family-friendly matinee timing.' },
-      { id: 'evt-25', title: 'Chilliwack District 1881 Makers Market', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: offsetDate(22), time: '11:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 55, match: 90, source: 'Tourism Chilliwack', sourceGroup: 'Cities & Tourism', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse 40+ local Fraser Valley artisans, bakers, and coffee roasters in Chilliwack’s revitalized brick alleyways. Free admission all day.' },
-      { id: 'evt-26', title: 'White Rock Pier Sunset Photography Walk', town: 'White Rock', area: 'BC (~90 min)', region: 'BC', date: offsetDate(23), time: '3:45 PM', category: 'Outdoors', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 38, match: 87, source: 'Tourism BC', sourceGroup: 'Cities & Tourism', url: 'https://www.explorewhiterock.com/events/', image: FALLBACK_IMG, desc: 'Meet fellow photo enthusiasts at the white rock landmark for golden hour along Canada’s longest pier. Bring a phone or DSLR.' },
-      { id: 'evt-27', title: 'Surrey Civic Plaza Winter Ice Skating', town: 'Surrey', area: 'BC (~90 min)', region: 'BC', date: offsetDate(24), time: '4:00 PM', category: 'Sports', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 89, source: 'City Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.surrey.ca/news-events/events', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy open-air skating under twinkling plaza lights with music and hot chocolate stands nearby. Bring your own skates or rent on-site.' },
-      { id: 'evt-28', title: 'Bellingham Library Teen Gaming & Pizza', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: offsetDate(25), time: '4:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 82, source: 'Library Calendar', sourceGroup: 'Libraries', url: 'https://www.bellinghampubliclibrary.org/', image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80', desc: 'Free tabletop board games, Nintendo Switch tournaments, and snacks for local teens after school. Hosted in the central library skillshare room.' },
-      { id: 'evt-29', title: 'Lynden Poetry & Author Reading Evening', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(27), time: '6:30 PM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 85, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80', desc: 'Hear readings from Whatcom County poets and local nonfiction authors followed by an open Q&A and book signing. Light refreshments provided.' },
-      { id: 'evt-30', title: 'Vancouver Granville Island Artisan Demo', town: 'Vancouver', area: 'BC (~90 min)', region: 'BC', date: offsetDate(29), time: '12:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 82, match: 88, source: 'Tourism Vancouver', sourceGroup: 'Cities & Tourism', url: 'https://granvilleisland.com/events', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Watch glassblowers, potters, and printmakers at work inside Granville Island’s public studios. Easy day trip north from Lynden.' },
-      { id: 'evt-lyn-1', title: 'Lynden Library Family Storytime & Craft', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(3), time: '10:30 AM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 3, match: 94, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Interactive stories, songs, and a simple take-home craft for toddlers and preschoolers at the Lynden Library. Free drop-in program every week.' },
-      { id: 'evt-lyn-2', title: 'Jansen Art Center Open Pottery Studio', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(6), time: '5:30 PM', category: 'Music & Arts', who: 'Adults', frequency: 'weekly', price: 15, driveMin: 4, match: 91, source: 'Jansen Art Center', sourceGroup: 'Cities & Tourism', url: 'https://www.jansenartcenter.org/', image: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=900&q=80', desc: 'Spend an evening working with clay and glazes in the downtown Lynden studio. Great for beginners and experienced potters alike.' },
-      { id: 'evt-lyn-3', title: 'Front Street Acoustic Night at the Café', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(8), time: '6:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 3, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic guitar, coffee, and pastries along historic Front Street. No cover charge and family-friendly early evening hours.' },
-      { id: 'evt-lyn-4', title: 'Bender Fields Weekend Pickup Soccer', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(12), time: '9:00 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 6, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.lyndenwa.org/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual community pickup game open to teens and adults of all skill levels. Bring cleats, water, and a dark and light shirt.' },
-      { id: 'evt-lyn-5', title: 'Lynden Community Center Board Game Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(16), time: '6:00 PM', category: 'Community', who: 'Family', frequency: 'weekly', price: 0, driveMin: 4, match: 89, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring a favorite tabletop game or join a table of locals for classics and strategy games. Free snacks and warm drinks provided.' },
-      { id: 'evt-lyn-6', title: 'Lynden Skateway Family Skate Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: offsetDate(20), time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 10, driveMin: 5, match: 92, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Classic roller skating with upbeat music, games, and snack bar favorites for kids and parents. Skate rentals available at the front desk.' }
+      { id: 'evt-today-1', title: 'Good Neighbor Night with Growing Veterans', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-25', time: '5:00 PM – 9:00 PM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 26, match: 95, source: 'Bellingham Events', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Gather at Stones Throw Brewery (1009 Larrabee Ave) for a free community evening supporting Growing Veterans. Open to everyone looking for a friendly Monday night out in Fairhaven.' },
+      { id: 'evt-today-2', title: 'Holiday Trees Celebration at Hotel Bellwether', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-25', time: '8:00 AM – 8:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 27, match: 96, source: 'Hotel Bellwether', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelbellwether.com/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Stroll through decorated holiday trees overlooking Bellingham Bay at Hotel Bellwether. Runs daily through December 31 with free viewing for all ages.' },
+      { id: 'evt-today-3', title: 'Miracle on Cornwall Holiday Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-25', time: '3:00 PM – 12:00 AM', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 26, match: 92, source: 'Hotel Leo', sourceGroup: 'Cities & Tourism', url: 'https://www.hotelleo.com/', image: 'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy festive seasonal drinks and over-the-top holiday decor at Amendment 21 inside Hotel Leo (1224 Cornwall Ave). Daily pop-up running through January 3.' },
+      { id: 'evt-today-4', title: 'Taste of Fire & Story Cocktail Contest', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2026-12-25', time: 'All Day', category: 'Food & Markets', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 90, source: 'Whatcom County', sourceGroup: 'Cities & Tourism', url: 'https://www.bellingham.org/events/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Sample creative seasonal drinks at participating locations across Whatcom County. Runs daily through December 31.' },
+      { id: 'evt-today-5', title: 'TEEN Makerspace at Mount Vernon Library Commons', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: '2026-12-25', time: '3:00 PM – 5:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 91, source: 'Mount Vernon Library', sourceGroup: 'Libraries', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Free drop-in hands-on making, crafts, and creative tech projects for teens at the Mount Vernon Library Commons. No registration required.' },
+      { id: 'evt-today-6', title: 'City of Abbotsford Winter Break Camps', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: '2026-12-25', time: '9:00 AM – 4:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 24, match: 93, source: 'City of Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Active winter break day camps for kids at Abbotsford and Matsqui Recreation Centres. Runs December 28–30 across the Fraser Valley.' },
+      { id: 'evt-1', title: 'Lynden Lighted Downtown Stroll', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2026-12-26', time: '5:30 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 2, match: 96, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Walk along Front Street under twinkling winter lights with hot cocoa stands and local choir music. Free family fun right in the heart of historic downtown Lynden.' },
+      { id: 'evt-2', title: 'Ferndale Community Market & Music', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: '2026-12-27', time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 18, match: 91, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://www.ferndaledowntown.com/events', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse local bakers, fresh produce, and handmade crafts while acoustic bands play live. A great Saturday morning stop near Pioneer Park.' },
+      { id: 'evt-3', title: 'Bellingham Waterfront Winter Walk', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-25', time: '3:00 PM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 25, match: 94, source: 'City Calendar', sourceGroup: 'Cities & News', url: 'https://www.bellingham.org/events/', image: FALLBACK_IMG, desc: 'Take in crisp bay views along the Waypoint Park boardwalk and grab a warm drink at the Portal container village. Stroller-friendly and open to everyone.' },
+      { id: 'evt-4', title: 'Mount Baker Theatre Live Concert', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-29', time: '7:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 32, driveMin: 26, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountbakertheatre.com/events/', image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80', desc: 'An evening of live acoustic and folk music inside the historic Spanish-Moorish auditorium. Ideal for a memorable night out in downtown Bellingham.' },
+      { id: 'evt-5', title: 'Blaine Harbor Birding & Pier Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: '2026-12-28', time: '9:30 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 28, match: 84, source: 'Public Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Spot eagles, loons, and harbor seals along Semiahmoo Spit and the public fishing pier. Bring binoculars and a windbreaker for best viewing.' },
+      { id: 'evt-6', title: 'Everson & Nooksack Valley Swap Meet', town: 'Everson', area: 'Whatcom County', region: 'US', date: '2026-12-30', time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 12, match: 82, source: 'Community Post', sourceGroup: 'Cities & News', url: 'https://www.ci.everson.wa.us/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors gather to trade tools, vintage finds, baked goods, and household treasures. Friendly small-town atmosphere just minutes from Lynden.' },
+      { id: 'evt-7', title: 'Abbotsford Downtown Artisan Fair', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: '2026-12-27', time: '11:00 AM', category: 'Food & Markets', who: 'Family', frequency: 'one-time', price: 0, driveMin: 25, match: 92, source: 'Tourism Abbotsford', sourceGroup: 'Cities & News', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Discover Fraser Valley pottery, small-batch coffee, and seasonal treats right across the Lynden/Aldergrove border. Check live border waits before heading north.' },
+      { id: 'evt-8', title: 'Fort Langley Village Heritage Walk', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: '2026-12-31', time: '1:00 PM', category: 'Community', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Tourism Langley', sourceGroup: 'Cities & News', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=900&q=80', desc: 'Stroll past boutique shops, historic wooden buildings, and cozy bakeries beside the Fraser River. One of the most charming day-trip stops in BC.' },
+      { id: 'evt-9', title: 'Mount Vernon Riverwalk Lights', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: '2026-12-28', time: '6:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 52, match: 86, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://www.mountvernonwa.gov/calendar.aspx', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80', desc: 'Evening stroll along the Skagit Riverwalk featuring glowing displays and warm cider from local cafés. Plenty of free parking near downtown.' },
+      { id: 'evt-10', title: 'Anacortes Ferry Terminal Sunset Hike', town: 'Anacortes', area: 'Skagit County', region: 'US', date: '2027-01-01', time: '2:30 PM', category: 'Outdoors', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 68, match: 85, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Easy coastal trail around Washington Park offering panoramic views of the San Juan Islands. Bring a camera for golden hour over the Salish Sea.' },
+      { id: 'evt-11', title: 'Chilliwack Cultural Centre Showcase', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: '2027-01-02', time: '7:00 PM', category: 'Music & Arts', who: 'Adults', frequency: 'one-time', price: 24, driveMin: 55, match: 80, source: 'Official Calendar', sourceGroup: 'Cities & News', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80', desc: 'Local visual artists and musicians take the stage for a lively Fraser Valley evening showcase. Great pairing with dinner in District 1881.' },
+      { id: 'evt-12', title: 'La Conner Waterfront Gallery Night', town: 'La Conner', area: 'Skagit County', region: 'US', date: '2027-01-03', time: '4:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 60, match: 87, source: 'Public Board', sourceGroup: 'Cities & News', url: 'https://lovelaconner.com/events/', image: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80', desc: 'First-weekend open studios along the Swinomish Channel with meet-the-artist talks and light refreshments. Free admission across participating galleries.' },
+      { id: 'evt-fb-1', title: 'Lynden Community Swap & Cocoa Meetup', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2026-12-27', time: '10:00 AM', category: 'Community', who: 'Family', frequency: 'one-time', price: 0, driveMin: 5, match: 93, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80', desc: 'Neighbors meet near Bender Fields for a casual kid-clothing swap, homemade baked goods, and hot cocoa. Posted on the local Lynden community Facebook page.' },
+      { id: 'evt-ig-1', title: 'Fairhaven Sunset Makers Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2026-12-28', time: '4:30 PM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 27, match: 92, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/bellinghamwa/', image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80', desc: 'Local ceramicists, florists, and pastry makers host a cozy evening pop-up in historic Fairhaven. Check the Instagram post for vendor previews and exact booth hours.' },
+      { id: 'evt-fb-2', title: 'Abbotsford Family Trivia & Board Game Night', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: '2026-12-30', time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 24, match: 89, source: 'Facebook Event', sourceGroup: 'Social Events', socialPlatform: 'facebook', url: 'https://www.facebook.com/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring the family for friendly trivia rounds and classic tabletop games in downtown Abbotsford. RSVP details are shared directly on the Facebook event page.' },
+      { id: 'evt-ig-2', title: 'Fort Langley Cozy Coffee & Acoustic Session', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: '2026-12-31', time: '1:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 38, match: 88, source: 'Instagram Post', sourceGroup: 'Social Events', socialPlatform: 'instagram', url: 'https://www.instagram.com/explore/tags/fortlangley/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic sets and seasonal lattes in the heart of Fort Langley village. Follow the featured Instagram post for this week’s performer lineup.' },
+      { id: 'evt-13', title: 'Lynden Pioneer Museum Heritage Open House', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-04', time: '1:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 0, driveMin: 4, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lyndenpioneermuseum.org/', image: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80', desc: 'Explore historic storefronts, antique buggies, and hands-on exhibits right in downtown Lynden. Great afternoon outing for kids and grandparents.' },
+      { id: 'evt-14', title: 'Ferndale Pioneer Village Lantern Walk', town: 'Ferndale', area: 'Whatcom County', region: 'US', date: '2027-01-05', time: '5:00 PM', category: 'Family', who: 'Family', frequency: 'one-time', price: 5, driveMin: 18, match: 89, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.ferndaledowntown.com/events/', image: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=80', desc: 'Guided evening stroll past historic log cabins illuminated by lanterns with warm cider afterwards. Dress warmly for outdoor walking.' },
+      { id: 'evt-15', title: 'Bellingham Farmers Market Winter Pop-Up', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2027-01-06', time: '10:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 26, match: 93, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.bellinghamfarmers.org/', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80', desc: 'Shop local root vegetables, artisan cheeses, fresh sourdough, and handmade soaps at Depot Market Square. Live local buskers perform throughout the morning.' },
+      { id: 'evt-16', title: 'Whatcom Museum Family Art Studio', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2027-01-07', time: '11:00 AM', category: 'Music & Arts', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 87, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.whatcommuseum.org/', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80', desc: 'Drop-in hands-on painting and collage workshop designed for young creators and parents. All art supplies are provided free with admission.' },
+      { id: 'evt-17', title: 'Sumas Community Craft & Bake Sale', town: 'Sumas', area: 'Whatcom County', region: 'US', date: '2027-01-08', time: '9:00 AM', category: 'Community', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 16, match: 83, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.cityofsumas.com/', image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80', desc: 'Support local bakers, quilters, and woodworkers at the Sumas Community Center. Coffee and cinnamon rolls available while supplies last.' },
+      { id: 'evt-18', title: 'Semiahmoo Bay Guided Low-Tide Walk', town: 'Blaine', area: 'Whatcom County', region: 'US', date: '2027-01-09', time: '1:30 PM', category: 'Outdoors', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 30, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.cityofblaine.com/calendar.aspx', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', desc: 'Join a local naturalist along Semiahmoo Spit to spot sea stars, shorebirds, and winter waterfowl. Waterproof boots are recommended.' },
+      { id: 'evt-19', title: 'Mount Vernon Lincoln Theatre Classic Film', town: 'Mount Vernon', area: 'Skagit County', region: 'US', date: '2027-01-10', time: '7:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 12, driveMin: 52, match: 88, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://lincolntheatre.org/', image: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=900&q=80', desc: 'Catch a restored classic screening accompanied by the historic Wurlitzer theatre organ. Popcorn and local beverages served in the lobby.' },
+      { id: 'evt-20', title: 'Burlington Maiben Park Community Run (5K)', town: 'Burlington', area: 'Skagit County', region: 'US', date: '2027-01-11', time: '8:30 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 48, match: 81, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.burlingtonwa.gov/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual free community 5K run and walk along flat paved trails. All paces, strollers, and leashed dogs are welcome.' },
+      { id: 'evt-21', title: 'Sedro-Woolley Woodfest Workshop Demo', town: 'Sedro-Woolley', area: 'Skagit County', region: 'US', date: '2027-01-12', time: '10:00 AM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 50, match: 79, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.sedro-woolley.com/', image: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80', desc: 'Watch local woodcarvers and chainsaw artists demonstrate traditional Pacific Northwest craft techniques. Free to watch with pieces available for purchase.' },
+      { id: 'evt-22', title: 'Anacortes Seafarers Memorial Jazz Night', town: 'Anacortes', area: 'Skagit County', region: 'US', date: '2027-01-13', time: '6:30 PM', category: 'Music & Arts', who: 'Couples', frequency: 'one-time', price: 15, driveMin: 68, match: 85, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.anacortes.org/events/', image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy smooth live jazz overlooking Fidalgo Bay with small plates and mocktails. Cozy indoor seating with waterfront views.' },
+      { id: 'evt-23', title: 'Abbotsford Mill Lake Guided Birding Stroll', town: 'Abbotsford', area: 'BC (~90 min)', region: 'BC', date: '2027-01-14', time: '9:00 AM', category: 'Outdoors', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 24, match: 86, source: 'Tourism Abbotsford', sourceGroup: 'Cities & Tourism', url: 'https://tourismabbotsford.ca/events/', image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80', desc: 'Easy 2.3 km paved loop around Mill Lake spotting bald eagles, herons, and winter ducks. Free parking at the Ware Street entrance.' },
+      { id: 'evt-24', title: 'Langley Community Concert Band Matinee', town: 'Langley', area: 'BC (~90 min)', region: 'BC', date: '2027-01-15', time: '2:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'one-time', price: 10, driveMin: 38, match: 84, source: 'Tourism Langley', sourceGroup: 'Cities & Tourism', url: 'https://tourism-langley.ca/events/', image: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80', desc: 'A joyful afternoon of symphonic wind music and film scores performed by local Fraser Valley musicians. Family-friendly matinee timing.' },
+      { id: 'evt-25', title: 'Chilliwack District 1881 Makers Market', town: 'Chilliwack', area: 'BC (~90 min)', region: 'BC', date: '2027-01-16', time: '11:00 AM', category: 'Food & Markets', who: 'All Ages', frequency: 'one-time', price: 0, driveMin: 55, match: 90, source: 'Tourism Chilliwack', sourceGroup: 'Cities & Tourism', url: 'https://tourismchilliwack.com/events/', image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80', desc: 'Browse 40+ local Fraser Valley artisans, bakers, and coffee roasters in Chilliwack’s revitalized brick alleyways. Free admission all day.' },
+      { id: 'evt-26', title: 'White Rock Pier Sunset Photography Walk', town: 'White Rock', area: 'BC (~90 min)', region: 'BC', date: '2027-01-17', time: '3:45 PM', category: 'Outdoors', who: 'Couples', frequency: 'one-time', price: 0, driveMin: 38, match: 87, source: 'Tourism BC', sourceGroup: 'Cities & Tourism', url: 'https://www.explorewhiterock.com/events/', image: FALLBACK_IMG, desc: 'Meet fellow photo enthusiasts at the white rock landmark for golden hour along Canada’s longest pier. Bring a phone or DSLR.' },
+      { id: 'evt-27', title: 'Surrey Civic Plaza Winter Ice Skating', town: 'Surrey', area: 'BC (~90 min)', region: 'BC', date: '2027-01-18', time: '4:00 PM', category: 'Sports', who: 'Family', frequency: 'weekly', price: 0, driveMin: 52, match: 89, source: 'City Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.surrey.ca/news-events/events', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Enjoy open-air skating under twinkling plaza lights with music and hot chocolate stands nearby. Bring your own skates or rent on-site.' },
+      { id: 'evt-28', title: 'Bellingham Library Teen Gaming & Pizza', town: 'Bellingham', area: 'Whatcom County', region: 'US', date: '2027-01-19', time: '4:00 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 26, match: 82, source: 'Library Calendar', sourceGroup: 'Libraries', url: 'https://www.bellinghampubliclibrary.org/', image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80', desc: 'Free tabletop board games, Nintendo Switch tournaments, and snacks for local teens after school. Hosted in the central library skillshare room.' },
+      { id: 'evt-29', title: 'Lynden Poetry & Author Reading Evening', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-21', time: '6:30 PM', category: 'Community', who: 'Adults', frequency: 'one-time', price: 0, driveMin: 5, match: 85, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=80', desc: 'Hear readings from Whatcom County poets and local nonfiction authors followed by an open Q&A and book signing. Light refreshments provided.' },
+      { id: 'evt-30', title: 'Vancouver Granville Island Artisan Demo', town: 'Vancouver', area: 'BC (~90 min)', region: 'BC', date: '2027-01-23', time: '12:00 PM', category: 'Music & Arts', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 82, match: 88, source: 'Tourism Vancouver', sourceGroup: 'Cities & Tourism', url: 'https://granvilleisland.com/events', image: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80', desc: 'Watch glassblowers, potters, and printmakers at work inside Granville Island’s public studios. Easy day trip north from Lynden.' },
+      { id: 'evt-lyn-1', title: 'Lynden Library Family Storytime & Craft', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2026-12-28', time: '10:30 AM', category: 'Family', who: 'Family', frequency: 'weekly', price: 0, driveMin: 3, match: 94, source: 'WCLS Calendar', sourceGroup: 'Libraries', url: 'https://www.wcls.org/', image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80', desc: 'Interactive stories, songs, and a simple take-home craft for toddlers and preschoolers at the Lynden Library. Free drop-in program every week.' },
+      { id: 'evt-lyn-2', title: 'Jansen Art Center Open Pottery Studio', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2026-12-31', time: '5:30 PM', category: 'Music & Arts', who: 'Adults', frequency: 'weekly', price: 15, driveMin: 4, match: 91, source: 'Jansen Art Center', sourceGroup: 'Cities & Tourism', url: 'https://www.jansenartcenter.org/', image: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=900&q=80', desc: 'Spend an evening working with clay and glazes in the downtown Lynden studio. Great for beginners and experienced potters alike.' },
+      { id: 'evt-lyn-3', title: 'Front Street Acoustic Night at the Café', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-02', time: '6:00 PM', category: 'Music & Arts', who: 'Couples', frequency: 'weekly', price: 0, driveMin: 3, match: 90, source: 'Official Calendar', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80', desc: 'Unwind with live acoustic guitar, coffee, and pastries along historic Front Street. No cover charge and family-friendly early evening hours.' },
+      { id: 'evt-lyn-4', title: 'Bender Fields Weekend Pickup Soccer', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-06', time: '9:00 AM', category: 'Sports', who: 'All Ages', frequency: 'weekly', price: 0, driveMin: 6, match: 86, source: 'Parks Board', sourceGroup: 'Parks & Outdoors', url: 'https://www.lyndenwa.org/', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80', desc: 'Casual community pickup game open to teens and adults of all skill levels. Bring cleats, water, and a dark and light shirt.' },
+      { id: 'evt-lyn-5', title: 'Lynden Community Center Board Game Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-10', time: '6:00 PM', category: 'Community', who: 'Family', frequency: 'weekly', price: 0, driveMin: 4, match: 89, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring a favorite tabletop game or join a table of locals for classics and strategy games. Free snacks and warm drinks provided.' },
+      { id: 'evt-lyn-6', title: 'Lynden Skateway Family Skate Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-14', time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 10, driveMin: 5, match: 92, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Classic roller skating with upbeat music, games, and snack bar favorites for kids and parents. Skate rentals available at the front desk.' }
     ];
 
     function getDefaultState() {
@@ -1091,6 +1095,7 @@
         watchlist: [],
         customEvents: [],
         scannedEvents: [],
+        scanVersion: 93,
         notes: ''
       };
     }
@@ -1117,7 +1122,8 @@
           })(),
           watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [],
           customEvents: Array.isArray(parsed.customEvents) ? parsed.customEvents : [],
-          scannedEvents: Array.isArray(parsed.scannedEvents) ? parsed.scannedEvents : []
+          scannedEvents: Array.isArray(parsed.scannedEvents) ? parsed.scannedEvents.filter(ev=>parsed.scanVersion===93 || (parsed.watchlist||[]).includes(ev.id)) : [],
+          scanVersion: 93
         };
       } catch {
         return getDefaultState();
@@ -1180,13 +1186,18 @@
     async function loadCloudEventsFromSupabase() {
       if (!supabaseClient) return;
       try {
-        const { data, error } = await supabaseClient
-          .from('events')
-          .select('*')
-          .gte('event_date', todayISO())
-          .order('event_date', { ascending: true })
-          .limit(1000);
-        if (error || !Array.isArray(data) || !data.length) return;
+        const data = [];
+        const pageSize = 500;
+        const earliest = [todayISO('US'),todayISO('BC')].sort()[0];
+        for (let offset=0; ; offset+=pageSize) {
+          const {data:page,error} = await supabaseClient.from('events')
+            .select('*').gte('event_date', earliest)
+            .order('event_date',{ascending:true}).order('id',{ascending:true})
+            .range(offset,offset+pageSize-1);
+          if(error || !Array.isArray(page)) throw error || new Error('Invalid events page');
+          data.push(...page);
+          if(page.length<pageSize) break;
+        }
         cloudEvents = data.map((row, idx) => {
           const ev = {
             id: `cloud-${row.id}`,
@@ -1194,7 +1205,7 @@
             town: row.town || 'Bellingham',
             area: row.area || 'Whatcom County',
             region: row.region || 'US',
-            date: row.event_date || offsetDate(0),
+            date: row.event_date || '',
             time: row.time || 'Check link',
             category: row.category || 'Community',
             who: row.who || 'All Ages',
@@ -1213,7 +1224,7 @@
           return ev;
         });
         renderEvents();
-      } catch { /* table optional until created in Supabase */ }
+      } catch (err) { console.warn('Event retrieval failed',err); showToast('Could not refresh cloud events. Please try again.'); }
     }
 
     async function pushPreferencesToSupabase() {
@@ -1528,7 +1539,7 @@
               <button type="button" data-remove-watch="${escapeHtml(ev.id)}" title="Remove from Saved" class="text-slate-400 hover:text-red-500 text-sm leading-none cursor-pointer shrink-0">&times;</button>
             </div>
             <p class="text-[11px] text-slate-500">
-              ${escapeHtml(ev.town)} &bull; ${escapeHtml(ev.date || 'Upcoming')}${ev.time ? ' &bull; ' + escapeHtml(ev.time) : ''}
+              ${escapeHtml(ev.town)} &bull; ${escapeHtml(ev.date || 'Upcoming')}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
             </p>
             <div class="flex items-center justify-between pt-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
@@ -1564,7 +1575,7 @@
       evLink.href = safeUrl(ev.url, isIg ? 'https://www.instagram.com/' : 'https://www.facebook.com/events/');
 
       document.getElementById('social-event-name').textContent = ev.title || '';
-      document.getElementById('social-event-meta').textContent = `${ev.town || ''} • ${ev.date || 'Upcoming'}${ev.time ? ' • ' + ev.time : ''}`;
+      document.getElementById('social-event-meta').textContent = `${ev.town || ''} • ${ev.date || 'Upcoming'}${ev.time ? ' • ' + eventTimeLabel(ev) : ''}`;
 
       openModal('social-login-modal');
     }
@@ -1580,7 +1591,7 @@
 
     // Event filtering & sorting
     function getAllEvents() {
-      return [...cloudEvents, ...BUILT_IN_EVENTS, ...state.customEvents, ...state.scannedEvents];
+      return [...cloudEvents, ...state.customEvents, ...state.scannedEvents, ...BUILT_IN_EVENTS.filter(ev=>state.watchlist.includes(ev.id))];
     }
 
     function getEventAudiences(ev) {
@@ -1614,14 +1625,37 @@
       return set;
     }
 
+    // Preserve equivalent saved IDs while deduplicating the browse list only.
+    function dedupeDisplay(list) {
+      const norm=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const clock=v=>{const s=String(v||'').trim(),m=s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+        if(m)return String(Number(m[1])%12+(m[3].toLowerCase()==='pm'?12:0)).padStart(2,'0')+':'+(m[2]||'00');
+        return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(s)?s.padStart(5,'0'):/^all day$/i.test(s)?'all-day':'';};
+      const specific=v=>{try{const u=new URL(v);if(/\.ics$|ical|\/feed\/?$|\/calendar\/?$|\/events\/?$/i.test(u.pathname)||u.searchParams.has('ical')||u.searchParams.has('feed')||u.hostname==='www.google.com'||u.pathname==='/')return '';u.hash='';[...u.searchParams.keys()].forEach(k=>{if(/^utm_|^fbclid$|^gclid$/i.test(k))u.searchParams.delete(k)});u.searchParams.sort();return u.href;}catch{return ''}};
+      const buckets=new Map(),out=[];
+      for(const ev of list){
+        if(ev.id.startsWith('custom-')){out.push(ev);continue;}
+        const key=[norm(ev.title),norm(ev.town),ev.date].join('|'), candidates=buckets.get(key)||[];
+        const idx=candidates.findIndex(other=>{
+          const a=clock(ev.time),b=clock(other.time);
+          if(a&&b&&a!==b)return false;
+          if(specific(ev.url)&&specific(ev.url)===specific(other.url))return true;
+          return !!a&&a===b&&norm(ev.source)===norm(other.source)&&String(ev.url||'')===String(other.url||'')&&norm(ev.desc)===norm(other.desc);
+        });
+        if(idx<0){candidates.push(ev);buckets.set(key,candidates);out.push(ev);}
+        else if(state.watchlist.includes(ev.id)&&!state.watchlist.includes(candidates[idx].id)){
+          const at=out.indexOf(candidates[idx]); if(at>=0)out[at]=ev; candidates[idx]=ev;
+        }
+      }
+      return out;
+    }
     function getFilteredEvents() {
-      const today = todayISO();
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
       const q = (state.filters.search || '').trim().toLowerCase();
 
-      const list = getAllEvents().filter(ev => {
-        if (ev.date && ev.date < today) return false;
+      const list = dedupeDisplay(getAllEvents().filter(ev => {
+        if (ev.id.startsWith('evt-')) return false; // legacy samples are not verified live events
+        const today=todayISO(eventRegion(ev));
+        if (!ev.date || ev.date < today) return false;
         if (ev.town && state.enabledTowns[ev.town] === false) return false;
         if ((ev.match || 0) < state.minMatch) return false;
         const catVal = state.categorySliders[ev.category];
@@ -1647,13 +1681,13 @@
         if (state.filters.schoolBreak && ev.category !== 'Family' && ev.category !== 'Outdoors' && ev.category !== 'Community') return false;
 
         if (state.filters.when !== 'all' && ev.date) {
-          const evDate = new Date(`${ev.date}T00:00:00`);
-          const diffDays = Math.round((evDate - now) / 86400000);
+          const evDate = new Date(`${ev.date}T00:00:00Z`);
+          const diffDays = Math.round((evDate - new Date(today+'T00:00:00Z')) / 86400000);
           if (state.filters.when === 'today' && ev.date !== today) return false;
           if (state.filters.when === 'week' && (diffDays < 0 || diffDays > 7)) return false;
           if (state.filters.when === 'month' && (diffDays < 0 || diffDays > 30)) return false;
           if (state.filters.when === 'weekend') {
-            const dow = evDate.getDay();
+            const dow = evDate.getUTCDay();
             if (diffDays < 0 || diffDays > 7 || (dow !== 0 && dow !== 5 && dow !== 6)) return false;
           }
         }
@@ -1663,7 +1697,7 @@
           if (!hay.includes(q)) return false;
         }
         return true;
-      });
+      }));
 
       const sort = state.filters.sort;
       list.sort((a, b) => {
@@ -1711,7 +1745,7 @@
               <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${title}</h3>
               <button type="button" data-star-id="${id}" title="${saved ? 'Remove from Saved' : 'Save Event'}" class="shrink-0 text-lg leading-none cursor-pointer ${saved ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
             </div>
-            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(ev.date || 'Upcoming')} ${ev.time ? '&bull; ' + escapeHtml(ev.time) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
+            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(ev.date || 'Upcoming')} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <span>${escapeHtml(ev.source || 'Local Feed')}</span>
@@ -1982,7 +2016,7 @@
         if (staticRes.ok) {
           const payload = await staticRes.json();
           if (payload && Array.isArray(payload.events) && payload.events.length) {
-            state.scannedEvents = payload.events;
+            state.scannedEvents = payload.events.filter(ev=>/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'') && ev.date>=todayISO(eventRegion(ev)));
             saveState();
             renderEvents();
             if (isManual) {
@@ -2057,12 +2091,18 @@
             : feed.group === 'Libraries' ? 'Family'
             : 'Community';
 
+          const region=eventRegion({town:feed.town});
+          const published=item.pubDate ? new Date(item.pubDate) : null;
+          if(!published || !Number.isFinite(published.getTime())) return;
+          const discoveredDate=formatLocalISO(published,region);
+          if(discoveredDate<todayISO(region)) return;
           const ev = {
             id: `rss-${feed.id}-${idx}`,
+            region,
             title,
             town: feed.town || 'Bellingham',
             area: feed.town && ['Abbotsford', 'Langley', 'Chilliwack', 'Surrey', 'Vancouver'].includes(feed.town) ? 'BC (~90 min)' : 'Whatcom County',
-            date: (() => { if (item.pubDate) { const d = new Date(item.pubDate); if (!isNaN(d.getTime())) { const iso = d.toISOString().slice(0, 10); if (iso >= todayISO()) return iso; } } return offsetDate(imgIdx % 14); })(),
+            date: discoveredDate,
             time: 'Check link',
             category: cat,
             who: 'All Ages',
