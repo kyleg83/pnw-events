@@ -2,6 +2,9 @@
 import concurrent.futures
 import datetime as dt
 import io
+import html
+import re
+from html.parser import HTMLParser
 import ipaddress
 import json
 import math
@@ -75,6 +78,125 @@ def fresh(meta, url):
     except (AttributeError, ValueError, KeyError, TypeError):
         return False
 
+def normalized_title(value):
+    return re.sub(r"[^\w]+", " ", html.unescape(str(value or "")).casefold()).strip()
+
+def same_event_title(expected, actual):
+    a, b = normalized_title(expected), normalized_title(actual)
+    return bool(a and b and (a == b or (len(a) >= 12 and b.startswith(a + " "))))
+
+class EventPageParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta = {}
+        self.ld = []
+        self.in_ld = False
+        self.buffer = []
+    def handle_starttag(self, tag, attrs):
+        d = dict(attrs)
+        if tag == "meta":
+            key = d.get("property") or d.get("name")
+            if key and d.get("content"):
+                self.meta.setdefault(key.casefold(), d["content"])
+        if tag == "script" and (d.get("type") or "").lower() == "application/ld+json":
+            self.in_ld = True
+            self.buffer = []
+    def handle_data(self, data):
+        if self.in_ld:
+            self.buffer.append(data)
+    def handle_endtag(self, tag):
+        if tag == "script" and self.in_ld:
+            try:
+                self.ld.append(json.loads("".join(self.buffer)))
+            except (ValueError, TypeError):
+                pass
+            self.in_ld = False
+
+def image_candidates(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for v in value:
+            yield from image_candidates(v)
+    elif isinstance(value, dict):
+        for key in ("contentUrl", "url", "thumbnailUrl"):
+            if value.get(key):
+                yield from image_candidates(value[key])
+
+def event_nodes(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from event_nodes(item)
+    elif isinstance(value, dict):
+        types = value.get("@type", [])
+        if isinstance(types, str):
+            types = [types]
+        if any(t.rsplit("/", 1)[-1].lower().endswith("event") for t in types if isinstance(t, str)):
+            yield value
+        for key in ("@graph", "mainEntity", "itemListElement", "item"):
+            if key in value:
+                yield from event_nodes(value[key])
+
+def specific_page(url):
+    p = urllib.parse.urlsplit(url)
+    path = p.path.rstrip("/")
+    if not p.hostname or p.scheme not in ("http", "https"):
+        return False
+    if p.hostname.lower().endswith(("google.com", "facebook.com", "instagram.com")):
+        return False
+    if re.search(r"\.(?:ics|ical|xml|rss|pdf)$", path, re.I):
+        return False
+    return len(path.split("/")) >= 3 and not re.search(r"/(?:events?|calendar|event-directory|news|agenda|home)$", path, re.I)
+
+def publisher_candidates(page_html, page_url, title, date):
+    parser = EventPageParser()
+    parser.feed(page_html)
+    urls = []
+    for root in parser.ld:
+        for event in event_nodes(root):
+            start = event.get("startDate")
+            if not same_event_title(title, event.get("name")):
+                continue
+            if isinstance(start, str) and re.match(r"^\d{4}-\d\d-\d\d", start) and start[:10] != date:
+                continue
+            urls.extend(image_candidates(event.get("image")))
+    # Page-title match plus an event-specific detail URL; never scrape site's
+    # generic OG photo or use an image from a calendar index.
+    if not urls and specific_page(page_url) and same_event_title(title, parser.meta.get("og:title")):
+        urls.extend([parser.meta.get("og:image"), parser.meta.get("twitter:image")])
+    for raw in urls:
+        if not isinstance(raw, str) or not raw:
+            continue
+        url = urllib.parse.urljoin(page_url, raw)
+        p = urllib.parse.urlsplit(url)
+        if p.scheme not in ("https", "http") or re.search(r"(?:placeholder|default[-_]?image|site[-_]?banner|logo|favicon|spacer|social[-_]?share)", p.path, re.I):
+            continue
+        yield url
+
+def discover_publisher_photo(row):
+    url = row.get("url") or ""
+    if not specific_page(url):
+        return None
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicRedirect())
+        req = urllib.request.Request(public_url(url), headers={"User-Agent":"PNW-Event-Image-Verifier/1.1", "Accept":"text/html"})
+        with opener.open(req, timeout=6) as res:
+            final_url = res.geturl()
+            if not specific_page(final_url) or "html" not in res.headers.get("Content-Type", "").lower():
+                return None
+            raw = res.read(1_000_001)
+            if len(raw) > 1_000_000:
+                return None
+            markup = raw.decode(res.headers.get_content_charset() or "utf-8", errors="replace")
+        for candidate in list(dict.fromkeys(publisher_candidates(markup, final_url, row["title"], row["event_date"])))[:3]:
+            record = verify(candidate)
+            if not record.get("unavailable"):
+                return candidate, record
+    except Exception:
+        pass
+    return None
+
+
 def main():
     base = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1/events"
     key = os.environ["SUPABASE_SECRET_KEY"]
@@ -85,6 +207,32 @@ def main():
         req = urllib.request.Request(base+"?"+urllib.parse.urlencode(params), data=None if body is None else json.dumps(body).encode(), headers=headers, method=method)
         with urllib.request.urlopen(req, timeout=20) as res:
             return json.load(res) if method=="GET" else None
+    # Enrich a bounded set of upcoming events that lack images, after normal sync.
+    # No credentials reach external hosts, and no existing event image is replaced.
+    try:
+        missing = db("GET", {"select":"id,title,url,event_date,image_url","event_date":"gte."+earliest,
+            "or":"(image_url.is.null,image_url.eq.)","order":"event_date.asc,id.asc","limit":"200"})
+        eligible = [r for r in missing if specific_page(r.get("url") or "")]
+        # Directory links, search URLs, and duplicates are not event detail pages.
+        counts = {}
+        for row in eligible:
+            counts[row["url"]] = counts.get(row["url"], 0) + 1
+        eligible = [r for r in eligible if counts[r["url"]] == 1][:60]
+        enriched = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            for row, found in zip(eligible, pool.map(discover_publisher_photo, eligible)):
+                if not found:
+                    continue
+                url, record = found
+                try:
+                    db("PATCH", {"id":"eq."+str(row["id"]), "url":"eq."+row["url"],
+                        "or":"(image_url.is.null,image_url.eq.)"}, {"image_url":url,"image_visual":record})
+                    enriched += 1
+                except Exception as exc:
+                    print("Publisher photo write skipped:", type(exc).__name__)
+        print(f"Publisher event photographs: {enriched} added from {len(eligible)} eligible detail pages.")
+    except Exception as exc:
+        print("Publisher photo discovery skipped:", type(exc).__name__)
     by_url = {}
     for offset in range(0, 100_000, 500):
         rows = db("GET", {"select":"id,image_url,image_visual","event_date":"gte."+earliest,"image_url":"like.http*","order":"event_date.asc,id.asc","limit":"500","offset":str(offset)})
