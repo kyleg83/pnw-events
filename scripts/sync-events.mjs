@@ -458,7 +458,7 @@ function dedupeEvents(rows,existing=[]) {
     if(match)continue; // retain existing canonical row; do not create new cross-source ID.
     kept.set(row.external_id,row);add(row);if(uidKey)uids.set(uidKey,row.external_id);
   }
-  return [...kept.values()].map(({_uid,_venue,...row})=>row);
+  return [...kept.values()].map(({_uid,_venue,...row})=>({...row,venue_location:typeof _venue==='string'&&_venue.trim()?_venue.trim().slice(0,350):null}));
 }
 
 function recurringFallbackEvents(actual, today=todayISO()) {
@@ -571,7 +571,9 @@ async function fetchOneIcalFeed(feed, today) {
       if (feed.mixedGrades && !/\b(high school|secondary|senior|grade[s]?\s*(?:8|9|10|11|12)|varsity|graduat|grad\b|theatre|theater|concert|musical|sports|athletic|tournament)\b/i.test(title)) continue;
       if (!title || !dt.date || dt.date < todayISO(feed.region)) continue;
       const location = get('LOCATION');
-      const desc = stripHtml(get('DESCRIPTION')).slice(0, 220);
+      const rawDesc=get('DESCRIPTION')||get('X-ALT-DESC');
+      const providedImage=[get('IMAGE'),get('ATTACH'),rawDesc.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i)?.[1]].find(v=>/^https?:\/\//i.test(v||'')&&/\.(?:jpeg|jpg|png|webp|gif)(?:[?#]|$)/i.test(v));
+      const desc = stripHtml(rawDesc).slice(0, 220);
       const url = get('URL') || feed.url;
       const uid = get('UID') || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
       const town = feed.regionWide ? strictCity(location,feed.cities) : inferTownFromLocation(`${location} ${title}`, feed.town);
@@ -596,7 +598,7 @@ async function fetchOneIcalFeed(feed, today) {
         source_group: feed.group,
         social_platform: '',
         url: /^https?:\/\//i.test(url) ? url : feed.url,
-        image_url: '',
+        image_url: providedImage || '',
         description: location ? `${location}. ${desc}`.slice(0, 220) : desc
       });
       if (items.length >= 25) break; // cap per feed so Supabase stays snappy
