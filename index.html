@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v9.5.1</title>
+  <title>PNW Events &amp; Activities v10.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -30,6 +30,26 @@
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:13px 12px;border-radius:10px;color:#172b44;font-size:13px;font-weight:650;background:#fff;cursor:pointer}
+    .menu-row:hover{background:#f0f5fa}.menu-row span:last-child{color:#94a3b8;font-size:18px}.menu-row small{display:block;color:#64748b;font-weight:500;font-size:11px;margin-top:3px}
+    .menu-section{border-bottom:1px solid #e2e8f0;padding-bottom:10px}.menu-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#64748b;padding:8px 12px}
+    .profile-tile{width:100%;padding:15px 12px;border:1px solid #e2e8f0;border-radius:13px;text-align:left;background:#f8fafc;display:flex;gap:12px;align-items:center;cursor:pointer}
+    .profile-avatar{height:40px;width:40px;background:#dbeafe;color:#1e40af;border-radius:50%;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+    .pref-tab{flex:1;padding:10px 6px;border-radius:8px;font-size:12px;font-weight:650;color:#64748b;cursor:pointer;white-space:nowrap}
+    .pref-active{background:#fff;color:#1d4ed8;box-shadow:0 1px 4px #0f172a1a}
+    .directions-btn{display:inline-flex;align-items:center;gap:5px;color:#1d4ed8;font-weight:650;font-size:12px;padding:7px 10px;border:1px solid #dbeafe;border-radius:8px;white-space:nowrap;cursor:pointer;background:#f8fbff}
+    .directions-btn:hover{background:#dbeafe}.photo-credit-link{font-size:10px;color:#64748b;white-space:nowrap;text-decoration:underline}
+    .profile-input{display:block;width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font-size:14px;background:#fff;color:#0f172a}
+    .profile-label{display:block;font-size:12px;font-weight:650;color:#334155;margin-bottom:5px}
+    .pnw-pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:22px;font-size:12px;font-weight:650;color:#64748b}.pnw-pager button{border:1px solid #cbd5e1;border-radius:10px;padding:9px 14px;color:#1d4ed8;background:white}.pnw-pager button:disabled{color:#a1a1aa;opacity:.6;cursor:default}
+    .tour-card,.tour-panel{margin:auto;border:1px solid #dbe4ef;background:white;box-shadow:0 10px 25px #0f172a0e;border-radius:16px;max-width:360px;overflow:hidden;color:#172b44;font-size:13px}
+    .tour-card img{display:block;width:100%;height:130px;object-fit:cover}.tour-card-body,.tour-panel{padding:16px}.tour-card-body{display:grid;gap:9px}
+    .tour-tag{font-size:10px;color:#1d4ed8;font-weight:650}.tour-mini-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;padding:11px 0;font-size:11px}.tour-mini-row span{display:flex;align-items:center;gap:4px}
+    .tour-highlight{background:#dbeafe!important;color:#1d4ed8!important;border:2px solid #3b82f6!important;border-radius:7px;padding:5px;font-weight:750}
+    .tour-tags,.tour-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.tour-tabs span,.tour-tags span{padding:6px 8px;border-radius:8px;background:#f1f5f9;font-size:11px;font-weight:600}
+    .tour-menu-row{display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding:12px 4px}.tour-toggle{width:28px;height:15px;border-radius:99px;background:#2563eb;position:relative}.tour-toggle:after{content:'';width:11px;height:11px;background:white;border-radius:100%;position:absolute;right:2px;top:2px}
+    @media(max-width:480px){.pref-tab{font-size:11px}.pnw-pager{gap:6px}.directions-btn{padding:8px}.tour-card img{height:105px}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -45,7 +65,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v9.5.1</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.0</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -216,7 +236,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v9.5.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -227,58 +247,78 @@
   <!-- Backdrop -->
   <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 z-40 hidden"></div>
 
-  <!-- Slide-out Menu & Settings Drawer -->
-  <aside id="menu-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
-      <div>
-        <h2 class="text-sm font-extrabold text-slate-900">Menu &amp; Settings</h2>
-        <p class="text-[11px] text-slate-500">Customize your PNW event radar</p>
-      </div>
-      <button id="close-menu-btn" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+  <!-- Account and navigation -->
+  <aside id="menu-drawer" class="fixed top-0 right-0 h-full w-[355px] max-w-[94vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200"><h2 class="text-lg font-extrabold text-slate-900">Menu</h2><button id="close-menu-btn" type="button" aria-label="Close menu" class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 text-xl">&times;</button></div>
+    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <button id="menu-profile-btn" class="profile-tile" type="button"><span class="profile-avatar"> <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="min-w-0 flex-1"><strong id="menu-profile-name" class="text-sm block truncate">Your profile</strong><small id="menu-profile-city" class="text-xs text-slate-500 block truncate">Set your starting location</small></span><span class="text-slate-400">›</span></button>
+      <div class="menu-section"><p class="menu-label">Explore</p>
+      <button id="menu-feeds-btn" type="button" class="menu-row"><span>Preferences<small>Towns, interests &amp; event sources</small></span><span>›</span></button>
+      <button id="menu-saved-btn" type="button" class="menu-row"><span>Saved events<small>Your personal plans</small></span><span>›</span></button>
+      <button id="menu-scan-btn" type="button" class="menu-row disabled:opacity-60"><span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span></button>
+      <button data-pref-open="advanced" type="button" class="menu-row"><span>Display settings<small>Match score, categories &amp; event count</small></span><span>›</span></button></div>
+      <div class="menu-section"><p class="menu-label">Your plans</p>
+      <button id="menu-add-btn" type="button" class="menu-row"><span>Add private event</span><span>›</span></button>
+      <button id="menu-notes-btn" type="button" class="menu-row"><span>Personal notes</span><span>›</span></button>
+      <button id="menu-share-btn" type="button" class="menu-row"><span>Copy saved plans</span><span>›</span></button>
+      <button id="menu-submit-btn" type="button" class="menu-row"><span>Submit community event</span><span>›</span></button></div>
+      <div><p class="menu-label">Help &amp; account</p>
+      <button id="menu-tour-btn" type="button" class="menu-row"><span>App tour<small>Learn how everything works</small></span><span>›</span></button>
+      <button id="menu-account-btn" type="button" class="menu-row"><span>Account &amp; sync<small>Membership, email &amp; sign out</small></span><span>›</span></button></div>
     </div>
+  </aside>
 
-    <div class="flex-1 overflow-y-auto p-5 space-y-6">
-      <!-- Featured: Preferences -->
-      <div class="space-y-2">
-        <button id="menu-feeds-btn" type="button" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-pnw-forest to-blue-700 hover:from-pnw-pine hover:to-blue-800 text-white shadow-md transition cursor-pointer">
-          <div class="flex items-center gap-3 text-left">
-            <span class="text-xl leading-none">&#127919;</span>
-            <div>
-              <p class="text-sm font-extrabold leading-tight">Preferences</p>
-              <p class="text-[11px] text-blue-100/90 leading-tight mt-0.5">Pick towns, areas &amp; local sources</p>
-            </div>
-          </div>
-          <span class="text-white/80 text-sm font-bold">&rarr;</span>
-        </button>
+  <!-- Watchlist Drawer -->
+  <aside id="watchlist-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-amber-50">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-900">&#9733; Saved Watchlist</h2>
+        <p class="text-[11px] text-slate-500">Your starred events &amp; plans</p>
       </div>
+      <button id="close-watchlist-btn" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+    </div>
+    <div id="watchlist-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  </aside>
 
-      <!-- Quick Actions -->
-      <div class="space-y-2">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Actions</p>
-        <button id="menu-scan-btn" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60">
-          <span>&#128225;</span>
-          <span>Run Free Scan</span>
-        </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="menu-add-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-            <span>&#10133;</span><span>Add Item</span>
-          </button>
-          <button id="menu-notes-btn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-            <span>&#128221;</span><span>Personal Notes</span>
-          </button>
-          <button id="menu-submit-btn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-xs font-bold text-emerald-800 cursor-pointer">
-            <span>&#128228;</span><span>Submit Community Event</span>
-          </button>
-          <button id="menu-share-btn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-            <span>&#128203;</span><span>Copy Saved Plans</span>
-          </button>
+  <!-- Preferences -->
+  <div id="feeds-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200"><div><h3 class="text-lg font-extrabold text-slate-900">Preferences</h3><p class="text-xs text-slate-500">Personalize what appears in your event feed.</p></div><button id="prefs-done" type="button" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-bold cursor-pointer">Done</button></div>
+      <div class="flex mx-4 mt-3 p-1 bg-slate-100 rounded-xl gap-1" role="tablist"><button class="pref-tab pref-active" type="button" role="tab" data-pref-tab="locations" aria-selected="true">Locations</button><button class="pref-tab" type="button" role="tab" data-pref-tab="interests" aria-selected="false">Interests</button><button class="pref-tab" type="button" role="tab" data-pref-tab="sources" aria-selected="false">Sources</button><button class="pref-tab" type="button" role="tab" data-pref-tab="advanced" aria-selected="false">Display</button></div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <section data-pref-panel="locations" class="space-y-4"><p class="text-xs text-slate-500">Choose the communities where you want to discover events. Your personal starting city is set in Profile.</p>        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Towns &amp; Areas</h4>
+          <div id="area-toggles-container" class="space-y-3"></div>
         </div>
-      </div>
-
-      <!-- Card Match Settings -->
-      <div class="space-y-3 pt-4 border-t border-slate-200">
+</section>
+        <section data-pref-panel="interests" class="hidden space-y-4">        <div class="space-y-2.5">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Who&rsquo;s Going / Age Range</h4>
+            <p class="text-[11px] text-slate-400 mt-0.5">Choose one or more groups to prioritize. Events fitting these groups plus your other filters will appear.</p>
+          </div>
+          <div id="audience-toggles-container" class="flex flex-wrap gap-2"></div>
+        </div>
+</section>
+        <section data-pref-panel="sources" class="hidden space-y-4">        <div class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Local Event Sources</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Cities &amp; parks are ON by default. Libraries, high schools &amp; colleges are OFF by default. Click a group to expand it.</p>
+            </div>
+            <input id="feeds-search-input" type="search" placeholder="Search schools, libraries, cities..." class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div id="feeds-list-container" class="space-y-2.5"></div>
+        </div>
+<details class="border border-slate-200 rounded-xl"><summary class="p-3 font-semibold text-sm text-slate-700 cursor-pointer">Add a custom calendar or feed</summary>      <form id="add-feed-form" class="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-2">
+        <input id="new-feed-name" required placeholder="Custom source name" class="flex-1 min-w-[140px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+        <input id="new-feed-url" type="url" required placeholder="https://example.com/feed" class="flex-[2] min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Add Source</button>
+      </form>
+</details></section>
+        <section data-pref-panel="advanced" class="hidden">      <!-- Event display settings -->
+      <div class="space-y-3 ">
         <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Card Match Settings</p>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Event display settings</p>
           <button id="reset-match-btn" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">Reset</button>
         </div>
 
@@ -305,62 +345,10 @@
 
         <div id="category-sliders-container" class="space-y-2.5 pt-2 border-t border-slate-100"></div>
       </div>
-    </div>
-  </aside>
-
-  <!-- Watchlist Drawer -->
-  <aside id="watchlist-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-amber-50">
-      <div>
-        <h2 class="text-sm font-extrabold text-slate-900">&#9733; Saved Watchlist</h2>
-        <p class="text-[11px] text-slate-500">Your starred events &amp; plans</p>
+</section>
       </div>
-      <button id="close-watchlist-btn" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
-    </div>
-    <div id="watchlist-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-  </aside>
-
-  <!-- Preferences Modal (Locations + Local Sources) -->
-  <div id="feeds-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Preferences</h3>
-          <p class="text-[11px] text-slate-500">Select the towns, regions, and local sources you want to see in your feed.</p>
-        </div>
-        <button data-close-modal="feeds-modal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
-      </div>
-      <div class="flex-1 overflow-y-auto p-5 space-y-6">
-        <div class="space-y-2.5">
-          <div>
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Who&rsquo;s Going / Age Range</h4>
-            <p class="text-[11px] text-slate-400 mt-0.5">Choose one or more groups to prioritize. Events fitting these groups plus your other filters will appear.</p>
-          </div>
-          <div id="audience-toggles-container" class="flex flex-wrap gap-2"></div>
-        </div>
-        <div class="pt-4 border-t border-slate-200 space-y-3">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Towns &amp; Areas</h4>
-          <div id="area-toggles-container" class="space-y-3"></div>
-        </div>
-        <div class="pt-4 border-t border-slate-200 space-y-4">
-          <div class="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Local Event Sources</h4>
-              <p class="text-[11px] text-slate-400 mt-0.5">Cities &amp; parks are ON by default. Libraries, high schools &amp; colleges are OFF by default. Click a group to expand it.</p>
-            </div>
-            <input id="feeds-search-input" type="search" placeholder="Search schools, libraries, cities..." class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div id="feeds-list-container" class="space-y-2.5"></div>
-        </div>
-      </div>
-      <form id="add-feed-form" class="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-2">
-        <input id="new-feed-name" required placeholder="Custom source name" class="flex-1 min-w-[140px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
-        <input id="new-feed-url" type="url" required placeholder="https://example.com/feed" class="flex-[2] min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
-        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Add Source</button>
-      </form>
     </div>
   </div>
-
   <!-- Add Custom Event Modal -->
   <div id="add-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
@@ -494,6 +482,7 @@
         </div>
 
         <form id="auth-email-form" class="space-y-3">
+          <div><label for="auth-name" class="block text-xs font-semibold text-slate-700 mb-1">Name (optional for new accounts)</label><input id="auth-name" autocomplete="name" maxlength="90" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" placeholder="Your name"></div>
           <div>
             <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
             <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -523,6 +512,7 @@
             <span>&#9679;</span><span id="auth-tier-badge">Free Member</span>
           </p>
         </div>
+        <button id="auth-profile-btn" type="button" class="w-full rounded-xl bg-slate-100 hover:bg-slate-200 py-3 font-bold text-sm text-slate-700">Edit profile &amp; starting location</button>
         <div class="flex gap-2">
           <button id="auth-sync-now-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Sync Now</button>
           <button id="auth-signout-btn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">Sign Out</button>
@@ -551,6 +541,7 @@
         <section class="space-y-2">
           <h3 class="text-base font-extrabold text-slate-900">1. Information We Collect</h3>
           <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Location preferences:</strong> Your selected starting city and preferred map service are saved with your account. An optional street address is stored only in this browser and passed to the chosen Maps provider when you request directions. In-app travel estimates use approximate city distances, not live traffic.</li>
             <li><strong>Account Information:</strong> When you create an account using Email, Google, or Facebook, we collect your email address, name (if provided by your login provider), and an authentication identifier.</li>
             <li><strong>Saved Preferences &amp; Content:</strong> We store the data you choose to save in our database (hosted by Supabase), including your selected towns/areas, event category sliders, custom RSS/event feeds, starred watchlist events, custom events you add, and personal notes.</li>
             <li><strong>Payment Information (Future Paid Memberships):</strong> When you subscribe to a paid membership, payments are processed securely by <strong>Stripe</strong>. We do not store your full credit card number, CVV, or banking details on our servers. We only store your subscription status (<code>free</code> or <code>pro</code>) and a Stripe customer identifier to manage your access.</li>
@@ -712,6 +703,26 @@
     </div>
   </div>
 
+  <!-- First-login guide and personal profile -->
+  <div id="tour-modal" class="fixed inset-0 bg-slate-900/65 z-50 hidden items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="tour-heading">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92dvh] flex flex-col overflow-auto">
+      <div class="px-5 pt-5 flex justify-between items-center"><span id="tour-step" class="text-xs font-semibold text-blue-700"></span><button id="tour-skip" type="button" class="text-xs font-semibold text-slate-500">Skip tour</button></div>
+      <div class="h-1.5 mx-5 mt-3 rounded-full bg-slate-100 overflow-hidden"><div id="tour-progress" class="h-full bg-blue-600 transition-all"></div></div>
+      <div id="tour-preview" class="bg-slate-50 border-y border-slate-100 mt-4 px-5 py-4"></div>
+      <div class="p-5"><h2 id="tour-heading" class="text-xl font-extrabold text-slate-900"></h2><p id="tour-desc" class="mt-2 text-sm leading-relaxed text-slate-600"></p><div class="mt-5 flex justify-between gap-3"><button id="tour-back" type="button" class="px-5 py-3 border border-slate-200 rounded-xl text-sm font-semibold disabled:opacity-40">Back</button><button id="tour-next" type="button" class="px-6 py-3 rounded-xl bg-blue-600 text-white text-sm font-bold">Next</button></div></div>
+    </div>
+  </div>
+  <div id="profile-modal" class="fixed inset-0 bg-slate-900/55 z-50 hidden items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-auto shadow-xl"><div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center"><div><h2 id="profile-title" class="text-lg font-extrabold">Your profile</h2><p id="profile-email" class="text-xs text-slate-500 break-all"></p></div><button id="profile-close" type="button" aria-label="Close profile" class="text-2xl text-slate-500">&times;</button></div>
+      <form id="profile-form" class="p-5 space-y-4">
+        <div><label for="profile-name" class="profile-label">Name (optional)</label><input id="profile-name" class="profile-input" autocomplete="name" maxlength="90" placeholder="Your name"></div>
+        <div><label for="profile-city" class="profile-label">Starting city</label><select id="profile-city" class="profile-input"></select><p class="text-xs text-slate-500 mt-1">Used for approximate city-to-city drive estimates. Traffic, ferries and border wait times are not included.</p></div>
+        <div><label for="profile-street" class="profile-label">Street address (optional)</label><input id="profile-street" class="profile-input" autocomplete="street-address" maxlength="200" placeholder="Street address or leave blank"><p class="text-xs text-slate-500 mt-1">Stored only on this device. Shared with your selected map app when you tap Directions.</p></div>
+        <div><label for="profile-map" class="profile-label">Preferred maps app</label><select id="profile-map" class="profile-input"><option value="auto">Automatic (Apple devices / Google elsewhere)</option><option value="google">Google Maps</option><option value="apple">Apple Maps</option></select><p class="text-xs text-slate-500 mt-1">Maps opens the actual route, travel time and navigation.</p></div>
+        <button id="profile-submit" type="submit" class="w-full rounded-xl bg-blue-600 text-white py-3 font-bold text-sm">Save profile</button><button id="profile-skip" type="button" class="hidden w-full text-sm text-slate-500 font-semibold py-2">Skip for now</button>
+      </form>
+    </div>
+  </div>
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg z-[60] opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"></div>
 
@@ -847,29 +858,72 @@
       const mean=diff/a.rgb.length;
       return (distance<=8&&mean<=18)||mean<=7;
     }
-    function assignEventHeaders(items) {
-      const claimed=new Set(), fingerprints=[], known=new Map();
-      // Reuse verified metadata for scanned events with the identical URL.
-      for(const ev of items){if(!ev.imageVisual||!ev.image||known.has(ev.image))continue;const fp=verifiedImage(ev);if(fp)known.set(ev.image,fp);}
+    // Real photography only. Official verified photos take priority; the catalog
+    // contains freely licensed, credited reference photographs by activity.
+    let photoCatalog={};
+    const STOCK_SEED={
+      trivia:['1610890716171-6b1bb98ffd09','1511512578047-dfb367046420','1529156069898-49953e39b3ac'],
+      celebrate:['1467810563316-b5476525c0f9','1530103862676-de8c9debad1d','1492684223066-81342ee5ff30','1513151233558-d860c5398176','1511795409834-ef04bbd61622','1514525253161-7a46d19cd819','1501281668745-f7f57925c3b4','1540575467063-178a50c2df87'],
+      meditate:['1506126613408-eca07ce68773','1544367567-0f2fcb009e0b','1510894347713-fc3ed6fdf539'],
+      knit:['1604881988970-b7a90a12e5b5','1610992015732-2449b76344bc'],
+      tech:['1516321318423-f06f85e504b3','1498050108023-c5249f4df085','1517336714731-489689fd1ca8'],
+      read:['1521587760476-6c12a4b040da','1495446815901-a7297e633e8d','1481627834876-b7833e8f5570','1507842217343-583bb7270b66','1512820790803-83ca734da794'],
+      art:['1460661419201-fd4cecdf8a8b','1513364776144-60967b0f800f','1513475382585-d06e58bcb0e0'],
+      music:['1511671782779-c97d3d27a1d4','1459749411175-04bf5292ceea','1516280440614-37939bbacd81'],
+      movie:['1489599849927-2ee91cede3ba','1517604931442-7e0c8ed2963c'],
+      sport:['1461896836934-ffe607ba8211','1517649763962-0c623066013b','1546519638-68e109498ffc'],
+      outdoor:['1441974231531-c6227db76b6e','1507525428034-b723cf961d3e','1501785888041-af3ef285b470','1472396961693-142e6e269027'],
+      food:['1488459716781-31db52582fe9','1504674900247-0877df9cc836','1495474472287-4d71bcdd2085','1535958636474-b021ee887b13'],
+      school:['1503676260728-1c00da094a0b','1523580494863-6f3031224c94','1523050854058-8df90110c9f1'],
+      games:['1632501641765-e568d28b0015','1610890716171-6b1bb98ffd09','1511512578047-dfb367046420'],
+      family:['1516627145497-ae6968895b74','1511895426328-dc8714191300','1502086223501-7ea6ecd79368'],
+      community:['1517457373958-b7bdd4587205','1528605248644-14dd04022da1','1515187029135-18ee286d815b','1529156069898-49953e39b3ac']
+    };
+    const RELATED={trivia:['games','community'],celebrate:['community','family'],meditate:['outdoor','community'],knit:['art'],tech:['school','community'],read:['school','family'],art:['community'],music:['movie','community'],movie:['music','community'],sport:['outdoor'],outdoor:['family'],food:['community'],school:['read','tech'],games:['trivia','family'],family:['read','community'],community:['family','outdoor']};
+    function seedPhotos(topic){return (STOCK_SEED[topic]||[]).map(x=>({url:'https://images.unsplash.com/photo-'+x+'?auto=format&fit=crop&w=720&q=80',page:'',title:'Representative '+topic+' photograph',stock:true,artist:'Unsplash photographer',license:'Unsplash'}))}
+    function photoKey(s){try{const u=new URL(s);if(!/^https?:$/.test(u.protocol))return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^(?:w|h|width|height|size|fit|crop|q|quality|format|auto|fm|dpr|utm_.*)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href;}catch{return '';}}
+    function catalogFingerprint(p){return p&&/^[a-f0-9]{16}$/.test(p.hash||'')&&/^[a-f0-9]{384}$/.test(p.rgb||'')?{hi:parseInt(p.hash.slice(0,8),16),lo:parseInt(p.hash.slice(8),16),rgbKey:p.rgb,rgb:Uint8Array.from(p.rgb.match(/../g),x=>parseInt(x,16))}:null}
+    async function loadPhotoCatalog(){
+      if(!supabaseClient)return;
+      try{const {data,error}=await supabaseClient.from('app_photo_catalog').select('topic,photos');if(error||!Array.isArray(data))return;
+        const next={};for(const row of data)if(Array.isArray(row.photos))next[row.topic]=row.photos.filter(p=>p&&photoKey(p.url)&&p.page&&p.license).map(p=>({...p,stock:true,fp:catalogFingerprint(p)}));
+        photoCatalog=next;renderEvents();
+      }catch{console.warn('Photo catalog unavailable; using photographic fallback');}
+    }
+    function assignEventHeaders(items){
+      const claimed=new Set(),fingerprints=[],known=new Map(),assignments=new Map();
+      const usable=(p,fp)=>{const key=photoKey(p.url);return key&&!claimed.has(key)&&(!fp||!fingerprints.some(v=>similarImage(v,fp)))};
+      const claim=(p,fp)=>{claimed.add(photoKey(p.url));if(fp)fingerprints.push(fp)};
+      for(const ev of items){if(ev.imageVisual&&ev.image&&!known.has(ev.image)){const fp=verifiedImage(ev);if(fp)known.set(ev.image,fp);}}
+      // Reserve original publisher images before choosing stock photography.
+      for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title};if(fp&&sourceImageKey(ev.image)&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
       return items.map(ev=>{
-        const candidate=ev.image||'',fp=candidate&&known.get(candidate),key=fp&&sourceImageKey(candidate);
-        // Unverified photos must not bypass deduplication. The unique header remains visible.
-        const image=fp&&!claimed.has(key)&&!fingerprints.some(existing=>similarImage(existing,fp))?candidate:'';
-        if(image){claimed.add(key);fingerprints.push(fp);}
-        return {...ev,headerImage:image};
+        const topic=eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
+        const rotate=list=>list.length?[...list.slice(seed%list.length),...list.slice(0,seed%list.length)]:[];
+        const candidates=[...keys.flatMap(k=>rotate(photoCatalog[k]||[])),...keys.flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community'))];
+        const backup=candidates.filter(p=>photoKey(p.url));
+        let photo=assignments.get(ev.id);
+        if(!photo){photo=backup.find(p=>usable(p,p.fp))||backup[0];if(photo)claim(photo,photo.fp)}
+        return {...ev,headerPhoto:photo||null,photoBackups:backup.filter(p=>p.url!==photo?.url).slice(0,8)};
       });
     }
-    function renderEventHeader(ev) {
-      const topic=eventHeaderTopic(ev), key=String(ev.id)+'|'+ev.title+'|'+ev.date+'|'+eventPlaceLabel(ev);
-      const hash=headerHash(key), hue=(topic[4]+(hash%37)-18+360)%360, accent=(hue+36+((hash>>>9)%65))%360;
-      const pattern=(hash>>>4)%4, angle=110+(hash%62), spot=27+((hash>>>12)%49);
-      const motif=pattern===0?'radial-gradient(circle at 80% 15%, rgba(255,255,255,.17) 0 13%, transparent 13.5%)':pattern===1?'repeating-linear-gradient(130deg,transparent 0 24px,rgba(255,255,255,.055) 25px 27px)':pattern===2?'radial-gradient(circle at 82% 75%,rgba(255,255,255,.17),transparent 35%)':'repeating-radial-gradient(circle at 85% 22%,transparent 0 16px,rgba(255,255,255,.07) 17px 18px)';
-      const bg=motif+',radial-gradient(circle at '+spot+'% 30%,hsl('+accent+' 63% 42%),transparent 68%),linear-gradient('+angle+'deg,hsl('+hue+' 61% 17%),hsl('+hue+' 54% 34%))';
-      const graphic=`<div class="absolute inset-0 overflow-hidden" data-header-art="${escapeHtml(key)}" style="background:${bg}">
-        <div class="absolute right-4 top-9 text-[60px] leading-none opacity-90 drop-shadow-lg select-none" aria-hidden="true" style="transform:rotate(${(hash%23)-11}deg)">${topic[2]}</div>
-        <div class="absolute left-4 right-20 top-[42px] text-white"><p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">${escapeHtml(topic[3])}</p><p class="text-[15px] sm:text-base font-extrabold leading-snug line-clamp-2 mt-1">${escapeHtml(ev.title)}</p><p class="text-[10px] font-medium text-white/80 mt-1">${escapeHtml(eventPlaceLabel(ev))} · ${escapeHtml(eventDateLabel(ev.date))}</p></div>
-      </div>`;
-      return graphic+(ev.headerImage?`<img src="${escapeHtml(ev.headerImage)}" alt="${escapeHtml(ev.title)}" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />`:'');
+    function creditHtml(photo){
+      if(!photo?.stock)return '';
+      const credit=photo.page&&photoKey(photo.page)?'<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml((photo.artist||'')+' · '+(photo.license||''))+'">Photo credit</a>':'<span class="photo-credit-link">Representative photo</span>';
+      return credit;
+    }
+    function recoverEventPhoto(img){
+      let list=[];try{list=JSON.parse(img.dataset.backups||'[]')}catch{}
+      const used=new Set([...document.querySelectorAll('#events-container img[data-event-photo]')].filter(x=>x!==img).map(x=>photoKey(x.src)));
+      let next=list.find(p=>!used.has(photoKey(p.url)))||list[0];
+      if(!next){img.onerror=null;return}
+      img.dataset.backups=JSON.stringify(list.filter(p=>p.url!==next.url));img.src=next.url;img.alt=next.stock?'Representative '+next.title:'Event photo';
+      const credit=img.closest('article')?.querySelector('[data-photo-credit]');if(credit)credit.innerHTML=creditHtml(next);
+    }
+    function renderEventHeader(ev){
+      const p=ev.headerPhoto;if(!p)return '';
+      const backups=ev.photoBackups.map(x=>({url:x.url,page:x.page,title:x.title,artist:x.artist,license:x.license,stock:x.stock}));
+      return '<img data-event-photo="true" data-backups="'+escapeHtml(JSON.stringify(backups))+'" src="'+escapeHtml(p.url)+'" alt="'+escapeHtml(p.stock?'Representative photo: '+(p.title||eventHeaderTopic(ev)[3]):ev.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="recoverEventPhoto(this)" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />';
     }
 
     function extractRssImageUrl(item) {
@@ -955,6 +1009,145 @@
       { id: 'evt-lyn-5', title: 'Lynden Community Center Board Game Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-10', time: '6:00 PM', category: 'Community', who: 'Family', frequency: 'weekly', price: 0, driveMin: 4, match: 89, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80', desc: 'Bring a favorite tabletop game or join a table of locals for classics and strategy games. Free snacks and warm drinks provided.' },
       { id: 'evt-lyn-6', title: 'Lynden Skateway Family Skate Night', town: 'Lynden', area: 'Whatcom County', region: 'US', date: '2027-01-14', time: '6:30 PM', category: 'Family', who: 'Family', frequency: 'weekly', price: 10, driveMin: 5, match: 92, source: 'Community Board', sourceGroup: 'Cities & Tourism', url: 'https://www.lynden.org/events/', image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80', desc: 'Classic roller skating with upbeat music, games, and snack bar favorites for kids and parents. Skate rentals available at the front desk.' }
     ];
+
+    // Profile settings are account-scoped. Street addresses stay on this device and
+    // are shared with the chosen map provider only when the user requests directions.
+    const CITY_COORDS = {
+      Lynden:[48.946,-122.452,'WA'],Bellingham:[48.7519,-122.4787,'WA'],Ferndale:[48.8465,-122.591,'WA'],Blaine:[48.9937,-122.7471,'WA'],Everson:[48.9201,-122.3427,'WA'],Nooksack:[48.9276,-122.3218,'WA'],Sumas:[49.0001,-122.2646,'WA'],Deming:[48.8257,-122.214,'WA'],
+      'Mount Vernon':[48.4212,-122.334,'WA'],Burlington:[48.4757,-122.3254,'WA'],Anacortes:[48.5126,-122.6127,'WA'],'Sedro-Woolley':[48.5039,-122.2361,'WA'],'La Conner':[48.3918,-122.496,'WA'],Concrete:[48.539,-121.746,'WA'],Hamilton:[48.5276,-121.987,'WA'],Lyman:[48.5257,-122.0602,'WA'],'Lummi Island':[48.715,-122.687,'WA'],'Point Roberts':[48.984,-123.076,'WA'],'Birch Bay':[48.917,-122.746,'WA'],Marysville:[48.0538,-122.1768,'WA'],Everett:[47.97898,-122.2021,'WA'],Seattle:[47.6062,-122.3321,'WA'],
+      Abbotsford:[49.0504,-122.3045,'BC'],Aldergrove:[49.058,-122.47,'BC'],Langley:[49.1042,-122.6604,'BC'],Chilliwack:[49.1579,-121.9515,'BC'],Mission:[49.1329,-122.3267,'BC'],Surrey:[49.1913,-122.849,'BC'],'White Rock':[49.0253,-122.8026,'BC'],Delta:[49.0847,-123.0586,'BC'],Richmond:[49.1666,-123.1336,'BC'],'New Westminster':[49.2057,-122.911,'BC'],Burnaby:[49.2488,-122.9805,'BC'],Coquitlam:[49.2838,-122.7932,'BC'],'Port Coquitlam':[49.262,-122.781,'BC'],'Port Moody':[49.283,-122.83,'BC'],'Maple Ridge':[49.2193,-122.5984,'BC'],'Pitt Meadows':[49.221,-122.69,'BC'],Vancouver:[49.2827,-123.1207,'BC'],'North Vancouver':[49.320,-123.072,'BC'],'West Vancouver':[49.328,-123.16,'BC']
+    };
+    let profileSettings={name:'',city:'',mapApp:'auto',onboarded:false}, profileLoadedFor='', tourUser='', firstSetup=false, tourIndex=0;
+    let eventPage=0, lastPageSignature='';
+    const PAGE_SIZE=30;
+    const PIN_ICON='<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    function localStreet(){try{return currentUser?localStorage.getItem('pnw_origin_'+currentUser.id)||'':''}catch{return ''}}
+    function writeStreet(v){try{if(currentUser){const k='pnw_origin_'+currentUser.id;if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}}catch{}}
+    function normalizeProfile(p){
+      p=p&&typeof p==='object'?p:{};
+      return {name:String(p.name||'').slice(0,90),city:Object.hasOwn(CITY_COORDS,p.city)?p.city:'',mapApp:['auto','google','apple'].includes(p.mapApp)?p.mapApp:'auto',onboarded:p.onboarded===true};
+    }
+    function profileCityLabel(city){const c=CITY_COORDS[city];return c?city+', '+c[2]+(c[2]==='BC'?', Canada':', USA'):''}
+    function branchTown(ev){
+      const label=eventPlaceLabel(ev);
+      const branches={'Island Library':'Lummi Island','North Fork Library':'Deming','South Whatcom Library':'Bellingham','Point Roberts Library':'Point Roberts','Birch Bay Library':'Birch Bay'};
+      if(branches[label])return branches[label];
+      const short=label.replace(/ Library$/,'');return CITY_COORDS[short]?short:ev.town;
+    }
+    function driveEstimate(ev){
+      if(!currentUser)return null;
+      const a=CITY_COORDS[profileSettings.city], b=CITY_COORDS[branchTown(ev)];
+      if(!a||!b)return null;
+      const r=x=>x*Math.PI/180, dlat=r(b[0]-a[0]),dlon=r(b[1]-a[1]);
+      const h=Math.sin(dlat/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dlon/2)**2;
+      const km=6371*2*Math.asin(Math.min(1,Math.sqrt(h)));
+      // Distance-based planning estimate, not a traffic or routing API result.
+      const mins=Math.round(5+km*(km<15?1.7:km<50?1.25:1.05));
+      return Math.max(5,Math.round(mins/5)*5);
+    }
+    function directionsDestination(ev){
+      const town=branchTown(ev)||ev.town||'', region=eventRegion(ev)==='BC'?'BC, Canada':'WA, USA';
+      const label=eventPlaceLabel(ev);
+      let venue=String(ev.venue||'').trim().slice(0,300);
+      if(!venue&&/library$/i.test(label)&&label!==town)venue=label==='Island Library'?'Island Library, Lummi Island':label;
+      if(!venue){
+        const prefix=String(ev.desc||'').split(/\.\s+(?=[A-Z])/)[0].trim();
+        if(prefix.length<=150&&(/\b\d{1,6}\s+[^,]+\b(?:street|st|avenue|ave|road|rd|drive|dr|way|boulevard|blvd|lane|ln|hwy|highway)\b/i.test(prefix)||/\b(library|brewery|taproom|theatre|theater|school|college|university|fairgrounds|community cent(?:er|re))\b/i.test(prefix)&&prefix.includes(','))) venue=prefix;
+      }
+      if(!venue&&/\b(brewery|brewing|taproom|public library|high school|secondary|college|university|theatre|theater|fairgrounds)\b/i.test(ev.source||'')&&!/system|district|county-wide/i.test(ev.source))venue=ev.source;
+      return {query:[venue,town,region].filter(Boolean).join(', '), precise:!!venue};
+    }
+    function directionsUrl(ev,choice=profileSettings.mapApp,agent=navigator.userAgent){
+      const dest=directionsDestination(ev).query,city=profileCityLabel(profileSettings.city),street=localStreet(),origin=[street,city].filter(Boolean).join(', ');
+      const apple=choice==='apple'||(choice==='auto'&&/iPhone|iPad|iPod|Macintosh/.test(agent));
+      const q=new URLSearchParams(apple?{daddr:dest,dirflg:'d'}:{api:'1',destination:dest,travelmode:'driving'});
+      if(origin)q.set(apple?'saddr':'origin',origin);
+      return (apple?'https://maps.apple.com/?':'https://www.google.com/maps/dir/?')+q.toString();
+    }
+    function directionsButton(ev){const d=directionsDestination(ev);return '<button type="button" data-directions-id="'+escapeHtml(ev.id)+'" class="directions-btn" title="'+(d.precise?'Open driving directions to venue':'Open driving directions to town; confirm event venue')+'" aria-label="Driving directions">'+PIN_ICON+'<span>Directions</span></button>';}
+    function driveLabel(ev){const m=driveEstimate(ev);return m===null?(currentUser?'Set starting city for drive estimate':''):'~'+m+' min (city estimate)'+(CITY_COORDS[profileSettings.city]?.[2]!==CITY_COORDS[branchTown(ev)]?.[2]?' · border wait extra':'');}
+    function updateProfileMenu(){const name=document.getElementById('menu-profile-name'),location=document.getElementById('menu-profile-city');if(name)name.textContent=profileSettings.name||currentUser?.user_metadata?.full_name||currentUser?.email||'Your profile';if(location)location.textContent=profileSettings.city?profileCityLabel(profileSettings.city):'Set your starting location';}
+    function openProfile(setup=false){
+      if(!requireAuth('Sign in to personalize directions.'))return;
+      firstSetup=setup; closeAllOverlays();
+      const select=document.getElementById('profile-city');
+      select.innerHTML='<option value="">Choose a starting city (optional)</option>'+Object.keys(CITY_COORDS).sort().map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(profileCityLabel(c))+'</option>').join('');
+      select.value=profileSettings.city;
+      document.getElementById('profile-name').value=profileSettings.name||currentUser?.user_metadata?.full_name||'';
+      document.getElementById('profile-street').value=localStreet();
+      document.getElementById('profile-map').value=profileSettings.mapApp;
+      document.getElementById('profile-email').textContent=currentUser.email||'';
+      document.getElementById('profile-title').textContent=setup?'Where are you starting from?':'Your profile';
+      document.getElementById('profile-submit').textContent=setup?'Save & continue':'Save profile';
+      document.getElementById('profile-skip').classList.toggle('hidden',!setup);
+      openModal('profile-modal');
+    }
+    function persistSetup(){
+      if(!currentUser)return;
+      profileSettings.onboarded=true; firstSetup=false;
+      document.getElementById('prefs-done').textContent='Done';
+      saveState(); updateProfileMenu();
+    }
+    function showPrefsTab(tab='locations'){
+      if(firstSetup)document.getElementById('prefs-done').textContent=tab==='locations'?'Next: Interests':tab==='interests'?'Next: Sources':'Finish setup';else document.getElementById('prefs-done').textContent='Done';
+      document.querySelectorAll('[data-pref-tab]').forEach(b=>{const on=b.dataset.prefTab===tab;b.classList.toggle('pref-active',on);b.setAttribute('aria-selected',String(on));});
+      document.querySelectorAll('[data-pref-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.prefPanel!==tab));
+    }
+    function openSetupPreferences(){closeModal('profile-modal');firstSetup=true;renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab('locations');openModal('feeds-modal');}
+    const TOUR_STEPS=[
+      {title:'Discover local experiences',desc:'Browse events from Whatcom, Skagit and British Columbia. Tap the photo or View Details to open the official event page.',kind:'card'},
+      {title:'Save what interests you',desc:'Tap the star on any card. Your saved events stay in your account, and the Saved button opens your plans.',kind:'saved'},
+      {title:'Get directions',desc:'Set your starting city or optional street address in Profile. Tap Directions to open Google Maps or Apple Maps for the actual route and current travel time.',kind:'route'},
+      {title:'Make the feed yours',desc:'Choose towns, audiences and event sources in Preferences. Search across schools, colleges, libraries and community calendars, and adjust your filters.',kind:'prefs'},
+      {title:'Find everything in the menu',desc:'Open the menu for Profile, Preferences, saved events, notes, manual refresh and the app tour.',kind:'menu'},
+      {title:'Check regional conditions',desc:'The top bar shows border waits, weather, mountain passes and tides. Check official advisories before traveling; conditions can change.',kind:'conditions'}
+    ];
+    function tourPreview(kind){
+      const photo='https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=600&fit=crop&auto=format&q=80';
+      if(kind==='card'||kind==='saved'||kind==='route')return '<div class="tour-card"><img src="'+photo+'" alt="Example community gathering"><div class="tour-card-body"><span class="tour-tag">Community</span><strong>Explore a local event</strong><div class="tour-mini-row"><span>Dec 31 · 3 p.m.</span><span class="'+(kind==='saved'?'tour-highlight':'')+'">★ Saved</span></div><div class="tour-mini-row"><span class="'+(kind==='card'?'tour-highlight':'')+'">View Details ↗</span><span class="'+(kind==='route'?'tour-highlight':'')+'">'+PIN_ICON+' Directions</span></div></div></div>';
+      if(kind==='prefs')return '<div class="tour-panel"><div class="tour-mini-row"><strong>Preferences</strong><span>Done</span></div><div class="tour-tabs"><span class="tour-highlight">Locations</span><span>Interests</span><span>Sources</span></div><p>Whatcom County</p><div class="tour-tags"><span>Lynden</span><span>Bellingham</span><span>Ferndale</span></div><p>Local Event Sources</p><div class="tour-mini-row">Libraries <span class="tour-toggle"></span></div><div class="tour-mini-row">Schools & Colleges <span class="tour-toggle"></span></div></div>';
+      if(kind==='menu')return '<div class="tour-panel"><div class="tour-mini-row"><strong>Menu</strong><span class="tour-highlight">☰</span></div><div class="tour-menu-row">Profile <span>›</span></div><div class="tour-menu-row">Preferences <span>›</span></div><div class="tour-menu-row">Saved events <span>›</span></div><div class="tour-menu-row">App tour <span>›</span></div></div>';
+      return '<div class="tour-panel"><strong>Regional Conditions</strong><div class="tour-mini-row"><span>Border wait</span><b>Check crossings</b></div><div class="tour-mini-row"><span>Deception Pass</span><b>Open</b></div><div class="tour-mini-row"><span>Mountain passes</span><b>Winter advisories</b></div><div class="tour-mini-row"><span>Cherry Point tide</span><b>Water level</b></div></div>';
+    }
+    function renderTour(){
+      const t=TOUR_STEPS[tourIndex];
+      document.getElementById('tour-step').textContent='Step '+(tourIndex+1)+' of '+TOUR_STEPS.length;
+      document.getElementById('tour-heading').textContent=t.title;
+      document.getElementById('tour-desc').textContent=t.desc;
+      document.getElementById('tour-preview').innerHTML=tourPreview(t.kind);
+      document.getElementById('tour-progress').style.width=((tourIndex+1)/TOUR_STEPS.length*100)+'%';
+      document.getElementById('tour-back').disabled=tourIndex===0;
+      document.getElementById('tour-next').textContent=tourIndex===TOUR_STEPS.length-1?(firstSetup?'Set up my profile':'Finish tour'):'Next';
+    }
+    function startTour(setup=false){if(setup&&!currentUser)return;closeAllOverlays();firstSetup=setup;tourIndex=0;renderTour();openModal('tour-modal');}
+    function finishTour(){closeModal('tour-modal');if(firstSetup)openProfile(true);}
+    function maybeOnboard(){if(currentUser&&profileLoadedFor===currentUser.id&&!profileSettings.onboarded&&tourUser!==currentUser.id){tourUser=currentUser.id;startTour(true);}}
+    function bindNewFeatures(){
+      const el=id=>document.getElementById(id);
+      el('menu-profile-btn').addEventListener('click',()=>openProfile(false));
+      el('auth-profile-btn').addEventListener('click',()=>openProfile(false));
+      el('menu-tour-btn').addEventListener('click',()=>startTour(false));
+      el('menu-saved-btn').addEventListener('click',()=>openWatchlist());
+      el('menu-account-btn').addEventListener('click',()=>{closeMenu();openModal('auth-modal')});
+      el('tour-next').addEventListener('click',()=>{if(tourIndex===TOUR_STEPS.length-1)finishTour();else{tourIndex++;renderTour()}});
+      el('tour-back').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;renderTour()}});
+      el('tour-skip').addEventListener('click',finishTour);
+      el('profile-form').addEventListener('submit',e=>{e.preventDefault();if(!currentUser)return;profileLoadedFor=currentUser.id;profileSettings={...profileSettings,name:el('profile-name').value.trim().slice(0,90),city:el('profile-city').value,mapApp:el('profile-map').value};writeStreet(el('profile-street').value.trim().slice(0,200));saveState();updateProfileMenu();renderEvents();if(firstSetup)openSetupPreferences();else{closeModal('profile-modal');showToast('Profile saved.')}});
+      el('profile-skip').addEventListener('click',()=>openSetupPreferences());
+      el('profile-close').addEventListener('click',()=>{if(firstSetup)openSetupPreferences();else closeModal('profile-modal')});
+      el('prefs-done').addEventListener('click',()=>{if(firstSetup){const tab=document.querySelector('[data-pref-tab][aria-selected=true]')?.dataset.prefTab;if(tab==='locations'){showPrefsTab('interests');return}if(tab==='interests'){showPrefsTab('sources');return}persistSetup()}closeModal('feeds-modal');showToast('Preferences saved.')});
+      document.querySelectorAll('[data-pref-tab]').forEach(b=>b.addEventListener('click',()=>showPrefsTab(b.dataset.prefTab)));
+      document.querySelectorAll('[data-pref-open]').forEach(b=>b.addEventListener('click',()=>{closeMenu();renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab(b.dataset.prefOpen);openModal('feeds-modal')}));
+      document.addEventListener('click', e=>{
+        const d=e.target.closest('[data-directions-id]');
+        if(d){e.preventDefault();e.stopPropagation();if(!requireAuth('Sign in to access directions.'))return;const ev=getAllEvents().find(v=>String(v.id)===d.dataset.directionsId);if(ev)window.open(directionsUrl(ev),'_blank','noopener,noreferrer');return;}
+        const page=e.target.closest('[data-event-page]');if(page){eventPage=Number(page.dataset.eventPage)||0;renderEvents();document.getElementById('filter-section').scrollIntoView({block:'start',behavior:'smooth'});}
+      });
+    }
+    function pagerHtml(total){
+      const pages=Math.ceil(total/PAGE_SIZE);if(pages<2)return '';
+      return '<nav class="pnw-pager" aria-label="Event pages"><button data-event-page="'+(eventPage-1)+'" '+(eventPage===0?'disabled':'')+'>Previous</button><span>Page '+(eventPage+1)+' of '+pages+' · '+total+' events</span><button data-event-page="'+(eventPage+1)+'" '+(eventPage>=pages-1?'disabled':'')+'>Next</button></nav>';
+    }
 
     // Migrate old per-feed preferences to one provider control; keep every endpoint.
     const sourceNameKey = v => String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -1081,6 +1274,7 @@
       const emailEl = document.getElementById('auth-user-email');
       const titleEl = document.getElementById('auth-modal-title');
 
+      if (currentUser&&profileLoadedFor&&profileLoadedFor!==currentUser.id){profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;}
       if (currentUser) {
         label.textContent = 'Account';
         icon.innerHTML = '&#9989;';
@@ -1100,6 +1294,7 @@
       const filterLock = document.getElementById('filter-lock-overlay');
       if (previewBanner) previewBanner.classList.toggle('hidden', !!currentUser);
       if (filterLock) filterLock.classList.toggle('hidden', !!currentUser);
+      updateProfileMenu();
       if (typeof renderEvents === 'function') renderEvents();
     }
 
@@ -1150,6 +1345,7 @@
             url: safeUrl(row.url),
             image: row.image_url || '',
             imageVisual: row.image_visual || null,
+            venue: row.venue_location || '',
             desc: row.description || ''
           };
 
@@ -1170,6 +1366,7 @@
           category_sliders: state.categorySliders,
           enabled_feeds: state.feeds,
           notes: state.notes || '',
+          ...(profileLoadedFor===currentUser.id?{profile_settings:{...profileSettings,audiences:state.preferredAudiences}}:{}),
           updated_at: new Date().toISOString()
         });
       } catch { /* silent fail offline */ }
@@ -1235,6 +1432,7 @@
 
     async function loadUserDataFromSupabase() {
       if (!currentUser || !supabaseClient) return;
+      const loadingUser=currentUser.id;
       try {
         const [profRes, prefRes, watchRes, custRes] = await Promise.all([
           supabaseClient.from('profiles').select('membership_tier').eq('id', currentUser.id).maybeSingle(),
@@ -1243,6 +1441,12 @@
           supabaseClient.from('custom_events').select('*').eq('user_id', currentUser.id)
         ]);
 
+        if(!currentUser||currentUser.id!==loadingUser)return;
+        if (!prefRes.error && profileLoadedFor!==loadingUser) {
+          profileSettings=normalizeProfile(prefRes.data?.profile_settings);
+          if(Array.isArray(prefRes.data?.profile_settings?.audiences))state.preferredAudiences=prefRes.data.profile_settings.audiences;
+          profileLoadedFor=loadingUser;updateProfileMenu();
+        }
         if (profRes.data && profRes.data.membership_tier) {
           const tier = profRes.data.membership_tier === 'pro' ? 'Pro Member' : 'Free Member';
           document.getElementById('auth-tier-badge').textContent = tier;
@@ -1321,6 +1525,7 @@
       renderCategorySliders();
         renderEvents();
         showToast('Synced with your account!');
+        maybeOnboard();
       } catch {
         showToast('Could not sync cloud data right now.');
       }
@@ -1475,7 +1680,7 @@
             </p>
             <div class="flex items-center justify-between pt-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
-              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="text-[10px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">Details &rarr;</a>
+              ${directionsButton(ev)}
             </div>
           </div>
         `;
@@ -1648,7 +1853,7 @@
       const sort = state.filters.sort;
       list.sort((a, b) => {
         if (sort === 'date') return (a.date || '').localeCompare(b.date || '');
-        if (sort === 'drive') return (a.driveMin || 99) - (b.driveMin || 99);
+        if (sort === 'drive') return (driveEstimate(a) ?? 9999) - (driveEstimate(b) ?? 9999);
         if (sort === 'price') return (a.price || 0) - (b.price || 0);
         if (sort === 'schools') {
           const aSch = a.sourceGroup === 'Schools & Colleges' || a.category === 'Schools & Colleges' ? 1 : 0;
@@ -1672,9 +1877,7 @@
       const id = escapeHtml(ev.id);
       const isSocial = ev.socialPlatform === 'facebook' || ev.socialPlatform === 'instagram';
       const socialAttr = isSocial ? `data-social-id="${id}"` : '';
-      const badgeLabel = ev.socialPlatform === 'instagram' ? 'Instagram &#8599;'
-        : ev.socialPlatform === 'facebook' ? 'Facebook &#8599;'
-        : 'View Event &#8599;';
+      const badgeLabel = 'View Details &#8599;';
 
       return `
         <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
@@ -1691,11 +1894,12 @@
               <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${title}</h3>
               <button type="button" data-star-id="${id}" title="${saved ? 'Remove from Saved' : 'Save Event'}" class="shrink-0 text-lg leading-none cursor-pointer ${saved ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">&#9733;</button>
             </div>
-            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(eventDateLabel(ev.date))} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''} &bull; ~${Number(ev.driveMin) || 20} min drive</p>
+            <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(eventDateLabel(ev.date))} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}</p>
+              <p class="text-[11px] font-medium text-slate-500">${escapeHtml(driveLabel(ev))}</p>
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-              <span>${escapeHtml(ev.source || 'Local Feed')}</span>
-              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="font-bold text-blue-600 hover:text-blue-800 cursor-pointer">Details &rarr;</a>
+              <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
+              ${directionsButton(ev)}
             </div>
           </div>
         </article>
@@ -1708,7 +1912,10 @@
       document.getElementById('results-count').textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
       document.getElementById('watchlist-count').textContent = state.watchlist.length;
 
-      const uniqueItems = assignEventHeaders(items);
+      const sig=JSON.stringify(state.filters)+'|'+items.length+'|'+(items[0]?.id||'')+'|'+(items.at(-1)?.id||'');
+      if(sig!==lastPageSignature){eventPage=0;lastPageSignature=sig;}
+      eventPage=Math.max(0,Math.min(eventPage,Math.max(0,Math.ceil(items.length/PAGE_SIZE)-1)));
+      const uniqueItems = assignEventHeaders(currentUser?items.slice(eventPage*PAGE_SIZE,(eventPage+1)*PAGE_SIZE):items.slice(0,6));
 
       if (!uniqueItems.length) {
         container.innerHTML = `
@@ -1724,7 +1931,7 @@
       if (!currentUser) {
         const teaser = uniqueItems.slice(0, 3);
         const locked = uniqueItems.slice(3, 6);
-        const remaining = Math.max(0, uniqueItems.length - 3);
+        const remaining = Math.max(0, items.length - 3);
         container.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             ${teaser.map(buildCardHtml).join('')}
@@ -1770,6 +1977,7 @@
           </div>
         `).join('');
       }
+      container.insertAdjacentHTML('beforeend',pagerHtml(items.length));
     }
 
     // Category Sliders in Menu
@@ -1817,7 +2025,7 @@
             ${grp.towns.map(town => {
               const on = state.enabledTowns[town] !== false;
               return `
-                <button type="button" data-town-toggle="${escapeHtml(town)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}">${escapeHtml(town)}</button>
+                <button type="button" data-town-toggle="${escapeHtml(town)}" class="px-3 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}">${escapeHtml(town)}</button>
               `;
             }).join('')}
           </div>
@@ -1873,7 +2081,7 @@
                     <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</p>
                     <p class="text-[10px] text-slate-400 truncate">${escapeHtml(f.town || 'Regional')}</p>
                   </div>
-                  <input type="checkbox" data-feed-toggle="${escapeHtml(f.id)}" ${f.enabled !== false ? 'checked' : ''} class="accent-blue-600 w-4 h-4 shrink-0 cursor-pointer" />
+                  <input type="checkbox" data-feed-toggle="${escapeHtml(f.id)}" ${f.enabled !== false ? 'checked' : ''} class="accent-blue-600 w-5 h-5 shrink-0 cursor-pointer" />
                 </label>
               `).join('')}
             </div>
@@ -1948,7 +2156,7 @@
       const btn = document.getElementById('menu-scan-btn');
       if (isManual) {
         btn.disabled = true;
-        btn.innerHTML = '<span>&#9203;</span><span>Loading fresh events...</span>';
+        btn.innerHTML = '<span>Refreshing events<small>Scanning local sources</small></span><span>…</span>';
       }
 
       try {
@@ -1962,7 +2170,7 @@
             if (isManual) {
               showToast(`Loaded ${payload.events.length} fresh events from scheduled feed.`);
               btn.disabled = false;
-              btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+              btn.innerHTML = '<span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span>';
             }
             return;
           }
@@ -1974,7 +2182,7 @@
         if (state.feeds.some(f => f.enabled !== false && f.cloudOnly)) { await loadCloudEventsFromSupabase(); if(isManual) showToast('Refreshed synced calendar events.'); } else showToast('No sources enabled. Turn some on in Preferences.');
         if (isManual) {
           btn.disabled = false;
-          btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+          btn.innerHTML = '<span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span>';
         }
         return;
       }
@@ -2076,12 +2284,13 @@
 
       if (isManual) {
         btn.disabled = false;
-        btn.innerHTML = '<span>&#128225;</span><span>Run Free Scan</span>';
+        btn.innerHTML = '<span>Refresh events<small>Scan enabled local sources</small></span><span>↻</span>';
       }
     }
 
     // Bind UI Listeners (using event delegation for dynamic lists)
     function init() {
+      bindNewFeatures();
       document.getElementById('filter-when').value = state.filters.when;
       document.getElementById('filter-who').value = state.filters.who;
       document.getElementById('filter-freq').value = state.filters.freq;
@@ -2301,8 +2510,8 @@
       document.getElementById('watchlist-toggle-btn').addEventListener('click', () => { if (requireAuth('Sign in free to view your saved watchlist.')) openWatchlist(); });
       document.getElementById('close-watchlist-btn').addEventListener('click', closeAllOverlays);
       document.getElementById('drawer-backdrop').addEventListener('click', closeAllOverlays);
-      document.getElementById('quick-choose-btn').addEventListener('click', () => { if (!requireAuth('Sign in free to customize your towns and sources.')) return; renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); openModal('feeds-modal'); });
-      document.getElementById('menu-feeds-btn').addEventListener('click', () => { closeMenu(); renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); openModal('feeds-modal'); });
+      document.getElementById('quick-choose-btn').addEventListener('click', () => { if (!requireAuth('Sign in free to customize your towns and sources.')) return; renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); showPrefsTab('locations'); openModal('feeds-modal'); });
+      document.getElementById('menu-feeds-btn').addEventListener('click', () => { closeMenu(); renderAudienceToggles(); renderAreaToggles(); renderFeedsModal(); showPrefsTab('locations'); openModal('feeds-modal'); });
       document.getElementById('menu-add-btn').addEventListener('click', () => { closeMenu(); openModal('add-modal'); });
       document.getElementById('menu-notes-btn').addEventListener('click', () => {
         closeMenu();
@@ -2506,7 +2715,7 @@
           showAuthError('Enter a valid email and a password of at least 6 characters.');
           return;
         }
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        const { data, error } = await supabaseClient.auth.signUp({ email, password, options:{data:{full_name:document.getElementById('auth-name').value.trim().slice(0,90)}} });
         if (error) {
           showAuthError(error.message);
           return;
@@ -2515,7 +2724,7 @@
           currentUser = data.user;
           updateAuthUI();
           closeModal('auth-modal');
-          await pushPreferencesToSupabase();
+          await loadUserDataFromSupabase();
           showToast('Account created & signed in!');
         } else {
           showToast('Account created! Check your email to confirm, then sign in.');
@@ -2531,6 +2740,7 @@
         if (!supabaseClient) return;
         await supabaseClient.auth.signOut();
         currentUser = null;
+        profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;
         updateAuthUI();
         closeModal('auth-modal');
         showToast('Signed out.');
@@ -2543,8 +2753,9 @@
           if (currentUser) loadUserDataFromSupabase();
         });
         supabaseClient.auth.onAuthStateChange((_event, session) => {
-          currentUser = session ? session.user : null;
-          updateAuthUI();
+          const previous=currentUser?.id;currentUser = session ? session.user : null;
+          if(!currentUser){profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;if(previous)closeAllOverlays();}
+          updateAuthUI();if(currentUser&&previous!==currentUser.id)setTimeout(()=>loadUserDataFromSupabase(),0);
         });
       }
 
@@ -2552,6 +2763,7 @@
       renderEvents();
       refreshConditions();
       loadCloudEventsFromSupabase();
+      loadPhotoCatalog();
       runFreeRssScan(false);
     }
 
