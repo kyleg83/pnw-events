@@ -1,9 +1,29 @@
+    function relevantCatalogPhoto(topic,p){
+      const title=String(p.title||'');
+      // Generic archaeological objects, graphics and screenshots are not event photographs.
+      if (/\b(shard|excavation|archaeolog\w*|artifact|artefact|specimen|stamp|logo|diagram|poster|screenshot|map|flag|icon|illustration)\b/i.test(title))return false;
+      if (/^Representative /i.test(title))return true;
+      const rule=HEADER_TOPICS.find(x=>x[0]===topic)?.[1];
+      return !rule||rule.test(title)||({
+        celebrate:/\b(confetti|balloon|firework|sparklers?|lights?|festiv\w*)\b/i,
+        trivia:/\b(quiz|trivia|board game|dice|player)\b/i,
+        tech:/\b(laptop|desktop|computer|typing)\b/i,
+        read:/\b(book\w*|librar\w*|reading)\b/i,
+        art:/\b(studio|artist|brush\w*|paint\w*|craft\w*|potter\w*|gallery|exhibit\w*)\b/i,
+        family:/\b(child\w*|camp|family|play)\b/i,
+        music:/\b(musician|stage|perform\w*|concert|instrument)\b/i
+      }[topic]?.test(title)??false);
+    }
+      if (/\b(festival of lights|light display|holiday lights|fireworks)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='celebrate');
+      if (/\b(trivia|quiz|music bingo)\b/i.test(title)) return HEADER_TOPICS[0];
+      if (/\b(libraries? clos(?:e[sd]?|ing)|libraries close[sd]?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='read');
+      if (/\b(winter break|day camps?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='family');
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v10.0</title>
+  <title>PNW Events &amp; Activities v10.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -65,7 +85,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.0</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.1</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -236,7 +256,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v10.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -802,11 +822,10 @@
       return ev.town||'Regional';
     }
 
-    // Source-provided image first. Never reuse stock pools or shared error placeholders.
-    // If a source image is unavailable, generate a distinct, event-specific illustrated header.
+    // Event-specific publisher photographs first; topic-matched photography otherwise.
     const HEADER_TOPICS = [
       ['trivia', /\b(trivia|quiz|music bingo|bingo|game night)\b/i,'🎲','Trivia & games',252],
-      ['celebrate', /\b(new year|new years|new year.s|countdown|gala|party|celebration|festival|fireworks|holiday)\b/i,'🎉','Celebration',330],
+      ['celebrate', /\b(new year(?:['’]s|s)?|nye|countdown|gala|party|celebration|festival|fireworks|holiday)\b/i,'🎉','Celebration',330],
       ['meditate', /\b(meditat\w*|mindfulness|yoga|wellness|breathwork|tai chi)\b/i,'🪷','Mindfulness',169],
       ['knit', /\b(knit\w*|crochet\w*|needlework|quilting|sewing|yarn)\b/i,'🧶','Fiber arts',22],
       ['tech', /\b(tech help|technology|digital help|computer|coding|robotics|device|software)\b/i,'💻','Technology',211],
@@ -814,12 +833,12 @@
       ['movie', /\b(movie|film|cinema|screening|theatre|theater|performance|musical)\b/i,'🎬','Film & performance',334],
       ['sport', /\b(sport|basketball|hockey|soccer|volleyball|wrestling|tournament|skating|skate|5k|swim|run)\b/i,'🏅','Sports',196],
       ['outdoor', /\b(hike|park|trail|nature|birding|outdoor|garden|walk|harbor|ferry|sunset|camping)\b/i,'🌲','Outdoors',148],
-      ['read', /\b(storytime|story time|book club|reading|novel|author|poetry|literacy)\b/i,'📖','Reading',43],
+      ['read', /\b(storytime|story time|book club|reading|novel|author|poetry|literacy|library close[sd]?|libraries close[sd]?|tearing through the topics)\b/i,'📖','Reading',43],
       ['art', /\b(art|craft|paint|pottery|draw|gallery|ceramic|makers|artisan|exhibit)\b/i,'🎨','Arts & crafts',14],
       ['food', /\b(market|food|farm|brewery|brewing|wine|coffee|cafe|café|bake|cocoa|cider|restaurant)\b/i,'🍴','Food & drink',32],
       ['school', /\b(school|secondary|college|university|graduation|student)\b/i,'🎓','Education',215],
       ['games', /\b(lego|game|gaming|chess|puzzle|board game)\b/i,'🎮','Games',279],
-      ['family', /\b(toddler|preschool|kids|youth|family|children)\b/i,'⭐','Family',38]
+      ['family', /\b(toddler|preschool|kids|youth|family|children|winter break|half[- ]day camp|day camp)\b/i,'⭐','Family',38]
     ];
     function eventHeaderTopic(ev) {
       // The title is the strongest signal; publisher boilerplate never outranks it.
@@ -886,7 +905,7 @@
     async function loadPhotoCatalog(){
       if(!supabaseClient)return;
       try{const {data,error}=await supabaseClient.from('app_photo_catalog').select('topic,photos');if(error||!Array.isArray(data))return;
-        const next={};for(const row of data)if(Array.isArray(row.photos))next[row.topic]=row.photos.filter(p=>p&&photoKey(p.url)&&p.page&&p.license).map(p=>({...p,stock:true,fp:catalogFingerprint(p)}));
+        const next={};for(const row of data)if(Array.isArray(row.photos))next[row.topic]=row.photos.filter(p=>p&&photoKey(p.url)&&p.page&&p.license&&relevantCatalogPhoto(row.topic,p)).map(p=>({...p,stock:true,fp:catalogFingerprint(p)}));
         photoCatalog=next;renderEvents();
       }catch{console.warn('Photo catalog unavailable; using photographic fallback');}
     }
@@ -900,8 +919,13 @@
       return items.map(ev=>{
         const topic=eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
         const rotate=list=>list.length?[...list.slice(seed%list.length),...list.slice(0,seed%list.length)]:[];
-        const candidates=[...keys.flatMap(k=>rotate(photoCatalog[k]||[])),...keys.flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community'))];
-        const backup=candidates.filter(p=>photoKey(p.url));
+        const matching=rotate(photoCatalog[topic]||[]);
+        // Verified catalog results outrank unverified seed URLs. Do not let a related
+        // category outrank an exact topic; only broaden once matching photos are exhausted.
+        const topicSeeds=rotate(seedPhotos(topic)).filter(p=>!matching.some(v=>photoKey(v.url)===photoKey(p.url)));
+        const candidates=[...matching,...topicSeeds,...keys.slice(1).flatMap(k=>rotate(photoCatalog[k]||[])),...keys.slice(1).flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community')),...Object.values(photoCatalog).flatMap(rotate)];
+        const catalogByKey=new Map(Object.values(photoCatalog).flat().map(p=>[photoKey(p.url),p]));
+        const backup=[...new Map(candidates.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),catalogByKey.get(photoKey(p.url))||p])).values()];
         let photo=assignments.get(ev.id);
         if(!photo){photo=backup.find(p=>usable(p,p.fp))||backup[0];if(photo)claim(photo,photo.fp)}
         return {...ev,headerPhoto:photo||null,photoBackups:backup.filter(p=>p.url!==photo?.url).slice(0,8)};
