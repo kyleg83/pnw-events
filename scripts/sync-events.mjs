@@ -274,19 +274,35 @@ function registerNewFeeds() {
 }
 function eventHash(...parts) { return createHash('sha256').update(parts.join('|')).digest('hex').slice(0,32); }
 const PACIFIC = 'America/Los_Angeles';
-function localDateTime(value, allDay = false) {
+// Lower Mainland BC is UTC-7 year-round from November 2026. Use the IANA zone,
+ // with an explicit fallback for runtimes with stale timezone data.
+function eventZone(region, value=Date.now()) {
+  if (!['CA','BC'].includes(region)) return PACIFIC;
+  return new Date(value).getTime() >= Date.parse('2026-03-08T10:00:00Z') ? 'Etc/GMT+7' : 'America/Vancouver';
+}
+function localDateTime(value, allDay = false, region='US') {
   if (allDay && /^\d{4}-\d{2}-\d{2}$/.test(value)) return {date:value,time:'All Day'};
   const d = new Date(value);
   if (!Number.isFinite(d.getTime())) return {date:'',time:'Check link'};
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:PACIFIC,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:eventZone(region,d),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
   return {date:p.year+'-'+p.month+'-'+p.day,time:allDay?'All Day':p.hour+':'+p.minute};
 }
-function icalDateWithZone(val) {
+function icalDateWithZone(val,region="US",tzid="") {
   if (/^\d{8}T\d{6}Z$/i.test(val)) {
     const iso=val.slice(0,4)+'-'+val.slice(4,6)+'-'+val.slice(6,8)+'T'+val.slice(9,11)+':'+val.slice(11,13)+':'+val.slice(13,15)+'Z';
-    return localDateTime(iso);
+    return localDateTime(iso,false,region);
   }
-  return parseIcalDate(val);
+  const wall=parseIcalDate(val);
+  // Floating and venue-local TZID calendar values already express local wall time.
+  if(!wall.date || wall.time==='All Day' || !tzid || /^(America\/(Los_Angeles|Vancouver)|Pacific Standard Time|US\/Pacific)$/i.test(tzid)) return wall;
+  // Convert other explicitly named IANA zones to venue-local time, including DST.
+  try {
+    const target=Date.parse(wall.date+'T'+wall.time+':00Z'); let guess=target;
+    const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:tzid,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    for(let i=0;i<3;i++){ const p=Object.fromEntries(fmt.formatToParts(new Date(guess)).map(x=>[x.type,x.value])); const seen=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second+'Z'); guess+=target-seen; }
+    return localDateTime(guess,false,region);
+  } catch { return wall; }
+
 }
 function cleanText(s) { return decodeXml(stripHtml(String(s||''))).replace(/&nbsp;/g,' ').replace(/&#x([0-9a-f]+);|&#(\d+);/gi, (_,h,n)=>{const v=h?parseInt(h,16):Number(n);return v>=0&&v<=0x10ffff?String.fromCodePoint(v):'';}).trim(); }
 function strictCity(location, towns) {
@@ -296,10 +312,10 @@ function strictCity(location, towns) {
 function sourceRow(source, event) {
   const town = event.town || strictCity(event.location || '', source.cities) || (source.cities.length===1?source.cities[0]:'');
   // County-wide listing with no known venue: do not assign an arbitrary city.
-  if (!town || !event.date || event.date < todayISO() || !event.title) return null;
+  if (!town || !event.date || event.date < todayISO(source.country) || !event.title) return null;
   const category = source.category === 'Outdoors' ? 'Outdoors' : source.category === 'Nightlife' ? 'Music & Arts' : source.category === 'Library' ? 'Family' : 'Community';
   const group = source.category === 'Outdoors' ? 'Parks & Outdoors' : source.category === 'Library' ? 'Libraries' : 'Cities & Tourism';
-  return {external_id:'regional-'+source.id+'-'+eventHash(event.key||event.title,event.date,event.time||'',event.location||''),
+  return {external_id:'regional-'+source.id+'-'+eventHash(event.key||event.title,event.idDate||event.date,event.idTime||event.time||'',event.location||''),
     title: cleanText(event.title), town, area:source.country==='CA'?'BC (~90 min)':source.region,
     region:source.country==='CA'?'BC':'US',event_date:event.date,time:event.time||'Check link',
     category,who:/teen/i.test(event.title)?'Teens':/kid|storytime|lego|youth/i.test(event.title)?'Family':'All Ages',
@@ -307,10 +323,10 @@ function sourceRow(source, event) {
     social_platform:'',url:event.url||source.website,image_url:'',description:cleanText([event.location,event.description].filter(Boolean).join('. ')).slice(0,220),
     _venue:event.location||''};
 }
-function googleTemplateDate(s) {
+function googleTemplateDate(s,region='US') {
   if (/^\d{8}$/.test(s||'')) return {date:s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8),time:'All Day'};
   if (!/^\d{8}T\d{6}Z$/.test(s||'')) return {date:'',time:'Check link'};
-  return localDateTime(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13)+':'+s.slice(13,15)+'Z');
+  return localDateTime(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13)+':'+s.slice(13,15)+'Z',false,region);
 }
 function parseRegionalSource(source,payload) {
   const rows=[];
@@ -319,15 +335,15 @@ function parseRegionalSource(source,payload) {
     for(const x of payload.upcoming) {
       if(typeof x.startDate!=='number'||!x.id||!x.title)continue;
       const loc=x.location||{};
-      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate),location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,description:x.excerpt||''}));
+      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate,false,source.country),idDate:localDateTime(x.startDate).date,idTime:localDateTime(x.startDate).time,location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,description:x.excerpt||''}));
     }
   } else if(source.type==='google_calendar_template_html') {
     for(const m of payload.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
       let u;try{u=new URL(decodeXml(m[1]),source.website);}catch{continue;}
       if(!['www.google.com','calendar.google.com'].includes(u.hostname)||!u.pathname.includes('/calendar/event')||u.searchParams.get('action')?.toUpperCase()!=='TEMPLATE')continue;
       const title=u.searchParams.get('text'),location=u.searchParams.get('location')||'';
-      const dt=googleTemplateDate((u.searchParams.get('dates')||'').split('/')[0]);
-      rows.push(sourceRow(source,{title,location,...dt,url:source.website,description:u.searchParams.get('details')||''}));
+      const rawDate=(u.searchParams.get('dates')||'').split('/')[0]; const dt=googleTemplateDate(rawDate,source.country), old=googleTemplateDate(rawDate);
+      rows.push(sourceRow(source,{title,location,...dt,idDate:old.date,idTime:old.time,url:source.website,description:u.searchParams.get('details')||''}));
     }
   } else if(source.type==='fairgrounds_table') {
     const months=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -405,6 +421,9 @@ function sameEvent(a,b) {
   if (bv && bv.length>8 && ad.includes(bv)) return true;
   if(av&&bv&&av!==bv&&!av.includes(bv)&&!bv.includes(av))return false;
   if(av&&bv&&(av===bv||av.includes(bv)||bv.includes(av)))return true;
+  // Same publisher and matching date/time: retain different locations or descriptions.
+  if(at && at===bt && normalizeIdentity(a.source)===normalizeIdentity(b.source) &&
+     String(a.url||'')===String(b.url||'') && ad===bd) return true;
   // Generic names can happen at different venues. Avoid collapsing them without venue evidence.
   const generic=/^(trivia( night)?|live music|open mic|karaoke|story ?time|bingo|music bingo|market|concert|game night)$/i.test(normalizeIdentity(a.title));
   return !generic && !!at && at===bt && normalizeIdentity(a.title).split(' ').length>=3;
@@ -494,8 +513,8 @@ registerNewFeeds();
 
 const NEWS_BLOCKLIST = /\b(police|arrest|crash|fatal|construction|detour|obituary|budget|council|ordinance|zoning|press release|closure|advisory|crime|news|opinion|editorial|election|vote|ballot|tax|levy|hearing|meeting minutes|agenda)\b/i;
 
-function todayISO() {
-  return localDateTime(Date.now()).date;
+function todayISO(region='US') {
+  return localDateTime(Date.now(),false,region).date;
 }
 
 function stripHtml(str = '') {
@@ -543,11 +562,14 @@ async function fetchOneIcalFeed(feed, today) {
       };
       const title = get('SUMMARY');
       const legacyDt = parseIcalDate(get('DTSTART'));
-      const dt = feed.newFeed ? icalDateWithZone(get('DTSTART')) : legacyDt;
+      const dtRaw=get('DTSTART');
+      const tzid=block.match(/^DTSTART;[^:\r\n]*TZID="?([^;:"\r\n]+)"?/im)?.[1]||'';
+      const dt = icalDateWithZone(dtRaw,feed.region,tzid);
+      const priorDt=icalDateWithZone(dtRaw); // retain IDs assigned by v9.2
       if (/^(cancelled|canceled)$/i.test(get('STATUS'))) continue;
       if (feed.school && /\b(elementary|kindergarten|preschool|grade[s]?\s*(?:[kK]|[1-7])(?![0-9])|block rotation|non-instructional day|no school|staff meeting|professional development|early dismissal)\b/i.test(title)) continue;
       if (feed.mixedGrades && !/\b(high school|secondary|senior|grade[s]?\s*(?:8|9|10|11|12)|varsity|graduat|grad\b|theatre|theater|concert|musical|sports|athletic|tournament)\b/i.test(title)) continue;
-      if (!title || !dt.date || dt.date < today) continue;
+      if (!title || !dt.date || dt.date < todayISO(feed.region)) continue;
       const location = get('LOCATION');
       const desc = stripHtml(get('DESCRIPTION')).slice(0, 220);
       const url = get('URL') || feed.url;
@@ -556,7 +578,7 @@ async function fetchOneIcalFeed(feed, today) {
       if (!town) continue;
 
       items.push({
-        external_id: feed.newFeed ? 'ical-'+feed.id+'-'+eventHash(uid,dt.date,dt.time) : `ical-${feed.id}-${uid}-${legacyDt.date}`.slice(0,120),
+        external_id: feed.newFeed ? 'ical-'+feed.id+'-'+eventHash(uid,priorDt.date,priorDt.time) : `ical-${feed.id}-${uid}-${legacyDt.date}`.slice(0,120),
         _uid: get('UID'), _venue: location,
         title,
         town,
@@ -623,8 +645,8 @@ async function fetchGoogleEventsViaSerpApi() {
     results.push(...items.flatMap((ev, i) => {
       const addr = (ev.address || []).join(', ');
       const town = inferTownFromLocation(addr, search.city);
-      const date = parseGoogleEventDate(ev);
-      if (!date || date < todayISO() || !ev.title) return [];
+      const date = parseGoogleEventDate(ev,todayISO(search.country));
+      if (!date || date < todayISO(search.country) || !ev.title) return [];
       const bc = ['Abbotsford','Aldergrove','Langley','Chilliwack','Mission','Surrey','White Rock','Delta','Richmond','New Westminster','Burnaby','Coquitlam','Port Coquitlam','Port Moody','Maple Ridge','Pitt Meadows','Vancouver','North Vancouver','West Vancouver'].includes(town);
       const skagit = ['Mount Vernon','Burlington','Anacortes','Sedro-Woolley','La Conner','Concrete','Hamilton','Lyman'].includes(town);
       const slug = (ev.title || `ev-${i}`).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50);
@@ -672,14 +694,9 @@ async function fetchRssEvents() {
         const link = extractTag(block, 'link') || feed.url;
         const pubDate = extractTag(block, 'pubDate');
         if (!title || NEWS_BLOCKLIST.test(`${title} ${desc}`)) continue;
-        let eventDate = todayISO();
-        if (pubDate) {
-          const parsed = new Date(pubDate);
-          if (!isNaN(parsed.getTime())) {
-            const iso = parsed.toISOString().slice(0, 10);
-            if (iso >= todayISO()) eventDate = iso;
-          }
-        }
+        // A publication timestamp is only a discovery date, never a rolling future date.
+        const eventDate = pubDate ? localDateTime(pubDate,false,feed.region).date : '';
+        if(!eventDate || eventDate < todayISO(feed.region)) continue;
         const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50);
         out.push({
           external_id: `rss-${feed.id}-${slug}`,
@@ -764,8 +781,8 @@ async function fetchYelpEvents() {
       town: ev.location?.city || 'Bellingham',
       area: ev.location?.country === 'CA' ? 'BC (~90 min)' : 'Whatcom County',
       region: ev.location?.country === 'CA' ? 'BC' : 'US',
-      event_date: (ev.time_start || '').slice(0, 10) || todayISO(),
-      time: ev.time_start ? ev.time_start.slice(11, 16) : 'Check link',
+      event_date: ev.time_start ? localDateTime(ev.time_start,false,ev.location?.country).date : todayISO(ev.location?.country),
+      time: ev.time_start ? localDateTime(ev.time_start,false,ev.location?.country).time : 'Check link',
       category: 'Community',
       who: 'All Ages',
       frequency: 'one-time',
@@ -786,6 +803,7 @@ async function upsertToSupabase(rows) {
   if (!rows.length) { console.log('No rows to upsert.'); return; }
   const existing = await existingUpcomingEvents();
   const deduped = dedupeEvents(rows,existing);
+  console.log('Deduplication: '+rows.length+' candidates, '+deduped.length+' upserts, '+(rows.length-deduped.length)+' suppressed.');
   const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/events?on_conflict=external_id`;
   const CHUNK = 200;
   for (let i = 0; i < deduped.length; i += CHUNK) {
