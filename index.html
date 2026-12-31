@@ -1549,7 +1549,9 @@
 
         if(!currentUser||currentUser.id!==loadingUser||stateOwner!==loadingUser||accountEpoch!==epoch)return;
         // A failed read is not evidence of a blank account. Never overwrite unknown cloud preferences.
-        if(prefRes.error||watchRes.error||custRes.error)throw new Error('Account read failed');
+        if(prefRes.error)throw new Error('Preferences read failed');
+        // Missing/temporarily unavailable optional tables do not block the account.
+        if(watchRes.error||custRes.error)console.warn('Optional account data unavailable');
         const firstRead=!accountReady;accountReady=true;
         if (!prefRes.error && profileLoadedFor!==loadingUser) {
           profileSettings=normalizeProfile(prefRes.data?.profile_settings);
