@@ -717,7 +717,7 @@
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-auto shadow-xl"><div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center"><div><h2 id="profile-title" class="text-lg font-extrabold">Your profile</h2><p id="profile-email" class="text-xs text-slate-500 break-all"></p></div><button id="profile-close" type="button" aria-label="Close profile" class="text-2xl text-slate-500">&times;</button></div>
       <form id="profile-form" class="p-5 space-y-4">
         <div><label for="profile-name" class="profile-label">Name (optional)</label><input id="profile-name" class="profile-input" autocomplete="name" maxlength="90" placeholder="Your name"></div>
-        <div><label for="profile-city" class="profile-label">Starting city</label><select id="profile-city" class="profile-input"></select><p class="text-xs text-slate-500 mt-1">Used for city estimates or road routing. Traffic and ferry/border queues are not included.</p></div>
+        <div><label for="profile-city" class="profile-label">Starting city</label><select id="profile-city" class="profile-input"></select><p class="text-xs text-slate-500 mt-1">Choose a city to enable road estimates; the street address below is optional. Traffic and ferry/border queues are not included.</p></div>
         <div><label for="profile-street" class="profile-label">Street address (optional)</label><input id="profile-street" class="profile-input" autocomplete="street-address" maxlength="200" placeholder="Street address or leave blank"><p class="text-xs text-slate-500 mt-1">Saved only on this device. Sent to Geoapify only when you request a road time, or your selected map app when you tap Directions.</p></div>
         <div><label for="profile-map" class="profile-label">Preferred maps app</label><select id="profile-map" class="profile-input"><option value="auto">Automatic (Apple devices / Google elsewhere)</option><option value="google">Google Maps</option><option value="apple">Apple Maps</option></select><p class="text-xs text-slate-500 mt-1">Maps opens the actual route, travel time and navigation.</p></div>
         <button id="profile-submit" type="submit" class="w-full rounded-xl bg-blue-600 text-white py-3 font-bold text-sm">Save profile</button><button id="profile-skip" type="button" class="hidden w-full text-sm text-slate-500 font-semibold py-2">Skip for now</button>
@@ -1090,7 +1090,7 @@
       return (apple?'https://maps.apple.com/?':'https://www.google.com/maps/dir/?')+q.toString();
     }
     function directionsButton(ev){const d=directionsDestination(ev);return '<button type="button" data-directions-id="'+escapeHtml(ev.id)+'" class="directions-btn" title="'+(d.precise?'Open driving directions to venue':'Open driving directions to town; confirm event venue')+'" aria-label="Driving directions">'+PIN_ICON+'<span>Directions</span></button>';}
-    function driveLabel(ev){const m=driveEstimate(ev);return m===null?(currentUser?'Set starting city for drive estimate':''):'~'+m+' min (city estimate)'+(CITY_COORDS[profileSettings.city]?.[2]!==CITY_COORDS[branchTown(ev)]?.[2]?' · border wait extra':'');}
+    function driveLabel(ev){const m=driveEstimate(ev);return m===null?(currentUser?'Set starting city for drive estimate':''):'~'+m+' min (city estimate)'+routeWaitNote(ev);}
     // Cached, on-demand road estimates. Never send a street address automatically.
     const ROAD_TTL=7*24*60*60*1000, ROAD_LIMIT=80;
     const roadPending=new Set();
@@ -1101,7 +1101,8 @@
     function roadRouteKey(ev){const a=roadOrigin(),b=roadDestination(ev);if(!a)return '';const k=JSON.stringify([a.query,b.query]);return headerHash(k).toString(16)+'-'+headerHash([...k].reverse().join('')).toString(16)+'-'+k.length;}
     function cachedRoad(ev){const key=roadRouteKey(ev);if(!key)return null;const r=readRoadCache()[key];return r&&Number.isFinite(r.minutes)&&Date.now()-r.at<ROAD_TTL?r:null;}
     function saveRoad(ev,r){try{const key=roadCacheKey(),route=roadRouteKey(ev);if(!key||!route)return;const c=readRoadCache();c[route]={...r,at:Date.now()};const entries=Object.entries(c).filter(([,x])=>Date.now()-x.at<ROAD_TTL).sort((a,b)=>b[1].at-a[1].at).slice(0,ROAD_LIMIT);localStorage.setItem(key,JSON.stringify(Object.fromEntries(entries)));}catch{}}
-    function roadText(r,ev){return '~'+r.minutes+' min by road'+(r.originExact?'':' (from city)')+(r.destinationExact?'':' (to town)')+(CITY_COORDS[profileSettings.city]?.[2]!==CITY_COORDS[branchTown(ev)]?.[2]?' · border wait extra':'');}
+    function routeWaitNote(ev){const a=profileSettings.city,b=branchTown(ev);return (CITY_COORDS[a]?.[2]!==CITY_COORDS[b]?.[2]||a==='Point Roberts'||b==='Point Roberts'?' · border wait extra':'')+(a==='Lummi Island'||b==='Lummi Island'?' · ferry wait extra':'');}
+    function roadText(r,ev){return '~'+r.minutes+' min by road'+(r.originExact?'':' (from city)')+(r.destinationExact?'':' (to town)')+routeWaitNote(ev);}
     function driveHtml(ev){if(!currentUser)return '';const r=cachedRoad(ev),origin=roadOrigin();const label=r?roadText(r,ev):driveLabel(ev);return '<div class="flex items-center flex-wrap gap-x-2 gap-y-1 text-[11px] font-medium text-slate-500" data-drive-row="'+escapeHtml(ev.id)+'"><span data-drive-label>'+escapeHtml(label)+'</span>'+(origin&&!r?'<button type="button" class="text-blue-700 font-semibold hover:underline py-1" data-road-id="'+escapeHtml(ev.id)+'">Check road time</button>':'')+(r?'<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-slate-400 hover:underline">Geoapify</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="text-[9px] text-slate-400 hover:underline">© OpenStreetMap</a>':'')+'</div>';}
     function updateRoadRows(ev){document.querySelectorAll('[data-drive-row]').forEach(el=>{if(el.dataset.driveRow===String(ev.id)){const tmp=document.createElement('div');tmp.innerHTML=driveHtml(ev);const next=tmp.firstElementChild;if(next)el.replaceWith(next);}});}
     async function checkRoadTime(ev,button){
@@ -1111,9 +1112,9 @@
       if(cachedRoad(ev)){updateRoadRows(ev);return}
       if(!supabaseClient||roadPending.has(key))return;
       // Consent is per device/account. Declining does not affect maps or city estimates.
-      const consentKey='pnw_road_consent_'+user;
-      let consent=false;try{consent=localStorage.getItem(consentKey)==='yes'}catch{}
-      if(!consent){if(!window.confirm('Calculate driving time using Geoapify and OpenStreetMap? Your selected starting city or optional street address and the event destination will be sent to the mapping service through Supabase for this request. Road estimates exclude live traffic and border/ferry queues. Continue?'))return;try{localStorage.setItem(consentKey,'yes')}catch{}}
+      const consentKey='pnw_road_consent_'+user,originHash=String(headerHash(origin.query+'|road-consent-v2'));
+      let consent=false;try{consent=localStorage.getItem(consentKey)===originHash}catch{}
+      if(!consent){if(!window.confirm('Calculate driving time using Geoapify and OpenStreetMap? Your selected starting city or optional street address and the event destination will be sent to the mapping service through Supabase for this request. Road estimates exclude live traffic and border/ferry queues. Continue?'))return;try{localStorage.setItem(consentKey,originHash)}catch{}}
       roadPending.add(key);button.disabled=true;button.textContent='Calculating…';
       try{
         const {data,error}=await supabaseClient.functions.invoke('drive-time',{body:{origin,destination}});
