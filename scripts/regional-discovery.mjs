@@ -1,5 +1,5 @@
 // v10.8 source expansion. No APIs, credentials, fabricated occurrences, or paid services.
-// Listing URLs are publicly documented sources; ingestion has not been live-tested.
+// v10.8.1: conservative, publisher-specific public HTML extraction and source health.
 import { createHash } from 'node:crypto';
 import { qualityReason } from './event-quality.mjs';
 const WHATCOM = ['Lynden','Bellingham','Ferndale','Blaine','Everson','Nooksack','Sumas','Deming'];
@@ -16,16 +16,16 @@ export const DISCOVERY_SOURCES = [
   src('abbotsford-chamber','Abbotsford Chamber Community Calendar','https://business.abbotsfordchamber.com/events/Search','BC',['Abbotsford'],['/events/Details/']),
   src('metro-604','604 Now Metro Vancouver Events','https://604now.com/events/','BC',BC,['/event/','/events/']),
   src('metro-active','Active Vancouver Events','https://activevancouver.ca/events/','BC',BC,['/event/','/events/']),
-  src('metro-yo','Yo! Vancouver Events','https://www.yovancouver.com/en/events','BC',BC,['/en/events/']),
-  src('white-rock-tourism','Explore White Rock Events','https://explorewhiterock.com/featured-events/','BC',['White Rock'],['/event/','/events/'],{localVenue:true}),
+  src('metro-yo','Yo! Vancouver Events','https://www.yovancouver.com/en/events','BC',BC,['/en/event/'],{listingPages:['vancouver','richmond','burnaby-new-westminster','surrey-white-rock','tri-cities','north-shore','delta-tsawwassen','langley','maple-ridge-pitt-meadows'].map(city=>'https://www.yovancouver.com/en/events/'+city)}),
+  src('white-rock-tourism','Explore White Rock Events','https://explorewhiterock.com/featured-events/','BC',['White Rock'],['/event/','/events/'],{localVenue:true,listingPages:['https://explorewhiterock.com/events-calendar/']}),
   src('burnaby-city','City of Burnaby Events','https://www.burnaby.ca/recreation-and-arts/events','BC',['Burnaby'],['/recreation-and-arts/events/'],{localVenue:true,listingPages:['https://www.burnaby.ca/recreation-and-arts/events?page=1']}),
-  src('pitt-meadows-city','City of Pitt Meadows Events','https://www.pittmeadows.ca/events','BC',['Pitt Meadows'],['/events/'],{localVenue:true}),
+  src('pitt-meadows-city','City of Pitt Meadows Events','https://www.pittmeadows.ca/events','BC',['Pitt Meadows','Maple Ridge'],['/our-community/events/community-calendar/','/events/']),
   src('north-van-rec','North Vancouver Recreation & Culture','https://www.nvrc.ca/notices-events-blog/events-calendar','BC',['North Vancouver'],['/notices-events-blog/events/','/news-stories-events/'],{localVenue:true}),
   src('ridge-community','Maple Ridge/Pitt Meadows Community Services','https://www.comservice.bc.ca/events/list/','BC',['Maple Ridge','Pitt Meadows'],['/event/','/events/']),
   src('maple-ridge-downtown','Downtown Maple Ridge Events','https://members.downtownmapleridge.ca/events-calendar','BC',['Maple Ridge','Pitt Meadows'],['/events-calendar/Details/']),
   src('west-van-events','West Vancouver Events','https://westvancouver.com/events/','BC',['West Vancouver','North Vancouver','Vancouver'],['/events/'])
 ];
-const strip=v=>String(v??'').replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:apos|#39|rsquo|#8217);/gi,"'").replace(/\s+/g,' ').trim();
+const strip=v=>String(v??'').replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#(\d+);/g,(_,n)=>{try{return String.fromCodePoint(+n)}catch{return ''}}).replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:apos|#39|rsquo|#8217);/gi,"'").replace(/\s+/g,' ').trim();
 const norm=v=>strip(v).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const attr=(s,key)=>s.match(new RegExp('(?:^|\\s)'+key+'\\s*=\\s*["\']([^"\']+)["\']','i'))?.[1]||'';
 function absolute(v,base){try{if(typeof v!=='string'||!v.trim())return '';const u=new URL(v,base);if(!/^https?:$/.test(u.protocol))return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^(utm_|gclid|fbclid)/i.test(k))u.searchParams.delete(k);return u.href}catch{return ''}}
@@ -72,7 +72,7 @@ function locationOf(x){
   if(typeof a==='string')return {name:l.name,streetAddress:a};
   return {name:l.name,...a};
 }
-const nonActivity=/\b(?:board of directors meeting|council meeting|committee meeting|office closure|office closed|registration opens|registration deadline|submit an event|membership drive)\b/i;
+const nonActivity=/\b(?:board of directors meeting|council meeting|committee meeting|office closure|office closed|registration opens|registration deadline|submit an event|membership drive|statutory holiday)\b/i;
 function row(source,x,base,listingSet){
   if(/cancel|postpon|reschedul/i.test(String(x.eventStatus||''))||/OnlineEventAttendanceMode/i.test(String(x.eventAttendanceMode||'')))return null;
   const title=strip(x.name),d=dateTime(x.startDate,source.region),location=locationOf(x);
@@ -101,8 +101,90 @@ function chamberNode(html,base) {
   const startDate=attr(date?.[1]||'','content')||attr(date?.[1]||'','datetime');
   return title&&loc&&startDate?{name:title,startDate,location:{name:loc},url:base}:null;
 }
+
+// Each adapter is deliberately scoped to a publisher and a verified HTML format.
+// No generic date guessing or expansion of a multi-day range.
+const tagText=(html,tag)=>strip(html.match(new RegExp('<'+tag+'\\b[^>]*>([\\s\\S]*?)</'+tag+'>','i'))?.[1]);
+function classText(html,cls){
+  const re=new RegExp('<(\\w+)\\b[^>]*class=["\x27][^"\x27]*\\b'+cls+'\\b[^"\x27]*["\x27][^>]*>([\\s\\S]*?)</\\1>','i');
+  return strip(html.match(re)?.[2]);
+}
+const opening=(html,tag)=>html.match(new RegExp('<'+tag+'\\b([^>]+)>','i'))?.[1]||'';
+const articles=html=>[...html.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi)];
+const cityToken=(s,source)=>[...source.cities].sort((a,b)=>b.length-a.length).find(c=>(' '+norm(s)+' ').includes(' '+norm(c)+' '));
+function clock(text){
+  const m=String(text).match(/^(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\.?$/i);
+  if(!m||+m[1]<1||+m[1]>12||+(m[2]||0)>59)return '';
+  return String(+m[1]%12+(m[3].toLowerCase()==='p'?12:0)).padStart(2,'0')+':'+(m[2]||'00');
+}
+function cardNode(title,startDate,venue,city,url,image,description){
+  return {name:title,startDate,location:{name:venue,address:{addressLocality:city}},url,image,description};
+}
+function htmlNodes(source,html,base,listingSet){
+  const out=[];
+  if(source.id==='metro-yo'){
+    for(const [,attrs,a] of articles(html)){
+      if(!/\bevent-card\b/.test(attr(attrs,'class')))continue;
+      const title=tagText(a,'h3'), loc=classText(a,'event-location').split('·').map(strip);
+      const date=attr(opening(a,'time'),'datetime'), url=attr(opening(a,'a'),'href'), image=attr(opening(a,'img'),'src');
+      if(loc.length!==2||!source.cities.includes(loc[1])||!/^\/en\/event\//.test(url)||!loc[0])continue;
+      out.push(cardNode(title,date,loc[0],loc[1],url,image,tagText(a,'p')));
+    }
+  }
+  if(source.id==='whatcalendar'){
+    for(const [,attrs,a] of articles(html)){
+      const ym=attr(attrs,'class').match(/\bmec-toggle-(20\d{2})(\d{2})-/);
+      if(!ym||!attr(attrs,'class').includes('mec-event-article'))continue;
+      const day=classText(a,'mec-start-date-label').match(/^(\d{1,2})\s+([A-Za-z]{3})$/);
+      if(!day||['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+ym[2]-1]!==day[2])continue;
+      const title=tagText(a,'h3'), loc=classText(a,'mec-venue-details'), address=tagText(a,'address'), city=cityToken(loc,source)||cityToken(title,source);
+      const venue=loc.replace(address,'').trim(), time=clock(classText(a,'mec-start-time')), url=attr(opening(a,'a'),'href');
+      if(!city||!venue||!time||!url)continue;
+      const i=opening(a,'img');
+      out.push(cardNode(title,ym[1]+'-'+ym[2]+'-'+day[1].padStart(2,'0')+'T'+time,venue,city,url,attr(i,'data-src')||attr(i,'src'),classText(a,'mec-event-description')));
+    }
+  }
+  if(['burnaby-city','pitt-meadows-city'].includes(source.id)&&!listingSet.has(base)){
+    const burnaby=source.id==='burnaby-city', title=tagText(html,'h1');
+    const article=html.match(new RegExp('<article\\b[^>]*class=["\x27][^"\x27]*'+(burnaby?'node--type-rad-event':'node--type-event')+'[^"\x27]*["\x27][^>]*>([\\s\\S]*?)</article>','i'))?.[1]||'';
+    if(!article||nonActivity.test(title))return out;
+    // Burnaby nests a location article in the event; its first h2 is the venue.
+    const venue=burnaby?tagText(article,'h2'):strip(article.match(/field--name-field-location[\s\S]*?class=["']field__item["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]);
+    const city=burnaby?'Burnaby':cityToken(venue,source);
+    if(!venue||!city)return out;
+    const image=html.match(/<figure\b[^>]*class=["'][^"']*hero__figure[^"']*["'][^>]*>[\s\S]*?<img\b([^>]+)>/i)?.[1]||'';
+    const dateBlock=article.match(/field--name-field-(?:rad-event-date|when)\b[\s\S]*?(?=<div\b[^>]*class=["'][^"']*field--name-field-(?:location|location-reference)|<\/aside>|$)/i)?.[0]||'';
+    for(const m of dateBlock.matchAll(/<div\b[^>]*class=["']field__item["'][^>]*>\s*<time\b([^>]*)>/gi)){
+      const dt=attr(m[1],'datetime');
+      if(dt)out.push(cardNode(title,dt,venue,city,base,attr(image,'src'),''));
+    }
+  }
+  if(source.id==='metro-active'&&listingSet.has(base)){
+    // The public upcoming list prints weekday + month/day. Require weekday agreement
+    // and a unique matching occurrence within the next 180 days, never a date range.
+    const now=today(source.region), end=new Date(now+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+180);
+    for(const [,attrs,a] of articles(html)){
+      if(!/\bevent-card\b/.test(attr(attrs,'class')))continue;
+      const d=classText(a,'event-date-text').match(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})$/);
+      const time=clock(classText(a,'event-time-text')),city=classText(a,'location-tag'),venue=tagText(a,'h4');
+      if(!d||!time||!source.cities.includes(city)||!venue||/various locations/i.test(venue))continue;
+      const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(d[2])+1;
+      const dates=[+now.slice(0,4),+now.slice(0,4)+1].map(y=>y+'-'+String(month).padStart(2,'0')+'-'+d[3].padStart(2,'0')).filter(day=>{
+        const t=new Date(day+'T00:00:00Z');return Number.isFinite(+t)&&t.toISOString().slice(0,10)===day&&day>=now&&t<=end&&['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getUTCDay()]===d[1];
+      });
+      if(dates.length!==1)continue;
+      out.push(cardNode(tagText(a,'h3'),dates[0]+'T'+time,venue,city,attr(opening(a,'a'),'href'),attr(opening(a,'img'),'src'),''));
+    }
+  }
+  return out;
+}
+export function parseDiscoveryPage(source,html,base=source.url){
+  return parse(source,html,base,new Set([source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url))));
+}
+
 function parse(source,html,base,listingSet){
   const nodes=schemaNodes(html);
+  if(!nodes.length)nodes.push(...htmlNodes(source,html,base,listingSet));
   if(source.chamber&&!nodes.length&&!listingSet.has(base)){const x=chamberNode(html,base);if(x)nodes.push(x)}
   return nodes.map(x=>row(source,x,base,listingSet)).filter(Boolean);
 }
@@ -112,6 +194,7 @@ function details(source,html,base,listingSet){
     const u=absolute(attr(a[1],'href'),base);if(!u||listingSet.has(u))continue;
     const p=new URL(u);if(host(u)!==host(source.url)||!source.detailPaths.some(path=>p.pathname.toLowerCase().startsWith(path.toLowerCase())&&p.pathname.length>path.length))continue;
     if(/\/(?:category|tag|page|search|calendar|list|submit|add-event|this-weekend|today)(?:\/|$)/i.test(p.pathname))continue;
+    if(source.id==='pitt-meadows-city'&&/council-meeting|committee-meeting|statutory-holiday/i.test(p.pathname))continue;
     out.add(u);
     if(out.size>=20)break;
   }
@@ -128,12 +211,14 @@ async function get(url){
 async function pool(items,limit,fn){let i=0;const out=[];await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){console.warn('v10.8 publisher skipped: '+e.message);out[j]=[]}}}));return out.flat()}
 export async function fetchDiscoveryEvents(){
   const rows=await pool(DISCOVERY_SOURCES,3,async source=>{
-    const list=[source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url)),listingSet=new Set(list),links=new Set(),found=[];
-    for(const url of list){try{const html=await get(url);found.push(...parse(source,html,url,listingSet));details(source,html,url,listingSet).forEach(u=>links.add(u))}
-      catch(e){console.warn(source.name+' listing skipped: '+e.message)}}
-    const additional=await pool([...links].slice(0,20),2,async url=>parse(source,await get(url),url,listingSet));
+    const list=[source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url)),listingSet=new Set(list),links=new Set(),found=[],failures=[];let successful=0;
+    for(const url of list){try{const html=await get(url);successful++;found.push(...parse(source,html,url,listingSet));details(source,html,url,listingSet).forEach(u=>links.add(u))}
+      catch(e){failures.push(e.message);console.warn(source.name+' listing skipped: '+e.message);if(/HTTP (403|429)/.test(e.message))break}}
+    const additional=await pool((found.length&&['metro-yo','metro-active','whatcalendar'].includes(source.id)?[]:[...links].slice(0,20)),2,async url=>parse(source,await get(url),url,listingSet));
     found.push(...additional);
-    console.log('v10.8 '+source.name+': '+found.length+' structured candidates');
+    const count=new Set(found.map(r=>r.external_id)).size;
+    console.log('Source health '+JSON.stringify({id:source.id,name:source.name,status:count?'retrieving':successful?'no-eligible-events':failures.some(x=>/HTTP (403|429)/.test(x))?'access-denied':'unavailable',candidates:count,listingPages:successful,detailLinks:links.size,errors:failures}));
+    console.log('v10.8.1 '+source.name+': '+count+' structured candidates');
     return found;
   });
   return [...new Map(rows.map(r=>[r.external_id,r])).values()];
