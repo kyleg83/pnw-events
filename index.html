@@ -757,7 +757,7 @@
     // Do not reuse the legacy unowned browser cache: it may mix several accounts.
     // Keep the old key intact as a backup; cloud data and per-user route settings are unchanged.
     const ACCOUNT_STORAGE_PREFIX = 'pnw_events_v103_account_';
-    const GOOGLE_SIGN_IN_READY = false; // Enable only after OAuth has been configured and verified.
+    const GOOGLE_SIGN_IN_READY = true; // Enable only after OAuth has been configured and verified.
     let stateOwner='', accountEpoch=0, accountReady=false, accountLoad=null, authEventCount=0;
     function stateKey(owner){return ACCOUNT_STORAGE_PREFIX+encodeURIComponent(owner||'guest');}
     const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports'];
