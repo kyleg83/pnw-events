@@ -38,15 +38,17 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  const c=makeContext(agent);vm.runInContext(code,c);const run=x=>vm.runInContext(x,c);
  run(`state=getDefaultState();state.filters.when='today';state.minMatch=100;const towns=AREA_GROUPS.flatMap(g=>g.towns);const fixture=(town,idx,extra={})=>({id:'cloud-test-'+idx,title:'Community activity '+idx,town,region:idx<16?'US':'BC',date:todayISO(idx<16?'US':'BC'),time:'15:00',category:'Community',originalCategory:'Community',who:'All Ages',frequency:'one-time',match:90,source:'Test Publisher',sourceGroup:'Cities & Tourism',url:'https://example.org/'+idx,desc:'',...extra});cloudEvents=towns.flatMap((town,idx)=>[fixture(town,idx),fixture(town,idx+'-tomorrow',{region:idx<16?'US':'BC',date:'2099-01-01'}),fixture(town,idx+'-cancelled',{region:idx<16?'US':'BC',title:'Community concert - CANCELLED',date:todayISO(idx<16?'US':'BC')})]);`);
  const towns=run('towns');assert.equal(towns.length,35);assert.equal(new Set(towns).size,35);
- for(const [i,town] of towns.entries()){run('state.filters.city='+JSON.stringify(town));let rows=run('getFilteredEvents()');assert.equal(rows.length,1,agent+': '+town);assert.equal(rows[0].id,'cloud-test-'+i);assert.ok(run('dailyFallback.used'));assert.equal(run('state.minMatch'),100)}
- run('state.watchlist=["cloud-test-0-cancelled"];state.filters.city=towns[0]');assert.ok(run('getAllEvents().some(e=>state.watchlist.includes(e.id))'));assert.ok(!run('getFilteredEvents().some(e=>state.watchlist.includes(e.id))'));
+ for(const [i,town] of towns.entries()){run('state.filters.search='+JSON.stringify(town));let rows=run('getFilteredEvents()');assert.equal(rows.length,1,agent+': '+town);assert.equal(rows[0].id,'cloud-test-'+i);assert.ok(run('dailyFallback.used'));assert.equal(run('state.minMatch'),100)}
+ run('state.watchlist=["cloud-test-0-cancelled"];state.filters.search=towns[0]');assert.ok(run('getAllEvents().some(e=>state.watchlist.includes(e.id))'));assert.ok(!run('getFilteredEvents().some(e=>state.watchlist.includes(e.id))'));
  assert.equal(run('EXPERIENCE_CATALOG.length'),35);
+ assert.equal(run('filteredExperiences().length'),0);
+ run('state.showPlaces=true');
  assert.equal(run('new Set(EXPERIENCE_CATALOG.map(e=>e.id)).size'),35);
  assert.ok(run('EXPERIENCE_CATALOG.every(e=>!e.date&&e.frequency==="permanent"&&e.url.startsWith("https://"))'));
- for(const town of towns){run('state.filters.city='+JSON.stringify(town));assert.equal(run('filteredExperiences().length'),1);assert.equal(run('filteredExperiences()[0].town'),town);}
+ for(const town of towns){run('state.filters.search='+JSON.stringify(town));assert.equal(run('filteredExperiences().length'),1);assert.equal(run('filteredExperiences()[0].town'),town);}
  assert.ok(run('getAllEvents().every(e=>!e.id.startsWith("experience-"))'));
  // Map groups reuse the filtered, deduplicated records, never modifying saved IDs.
- run('state.filters.city=towns[0]');
+ run('state.filters.search=towns[0]');
  assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true).length'),1);
  assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true)[0].events.length'),1);
  assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true)[0].places.length'),1);
@@ -65,7 +67,7 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
 
  // v11.3: recommendations use the existing filtered pool and saved aliases, never
  // write preferences, or disclose recommendations to signed-out users.
- run(`state=getDefaultState();state.filters.city=towns[0];state.filters.when='today';cloudEvents=[
+ run(`state=getDefaultState();state.filters.search=towns[0];state.filters.when='today';cloudEvents=[
  fixture(towns[0],'liked',{title:'Saved concert',category:'Music',originalCategory:'Music'}),
  fixture(towns[0],'same',{title:'Upcoming concert',category:'Music',originalCategory:'Music'}),
  fixture(towns[0],'art',{title:'Art workshop',price:0,category:'Arts & Culture',originalCategory:'Arts & Culture',desc:'Price: Check publisher. Free event parking available.'}),
@@ -94,7 +96,7 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  run('setDiscoveryView("recommended")');
  assert.ok(el('experiences-panel').hidden&&!el('events-container').hidden);
  run('setDiscoveryView("cards")');
- assert.ok(!el('experiences-panel').hidden&&!el('events-container').hidden);
+ assert.ok(el('experiences-panel').hidden&&!el('events-container').hidden);
  run('state.categorySliders["Music"]=0');
  assert.ok(run('recommendedEvents(getFilteredEvents()).every(r=>r.ev.category!=="Music")'));
  run('currentUser=null;accountReady=false;discoveryView="recommended";renderEvents()');
@@ -102,6 +104,40 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(!el('events-container').innerHTML.includes('Recommended for You'));
  console.log('PASS v11.3 recommendations: '+agent+'; personalized ranking, filter scope, explicit free admission, saved references, duplicate protection, stable order, account access and Cards restoration.');
 
+ // v11.4: parks default off, search city + words in any order, and no hidden city filter.
+ run(`state=getDefaultState();currentUser={id:"test"};accountReady=true;cloudEvents=[
+ fixture("Bellingham","b1",{title:"Trivia Night",source:"Stones Throw Brewery",venue:"Stones Throw Brewery"}),
+ fixture("Bellingham","b2",{title:"Book Club",venue:"Library"}),
+ fixture("Lynden","l1",{title:"Trivia Night",desc:"Visit Bellingham next week"}),
+ fixture("North Vancouver","nv",{title:"Trivia Night"}),
+ fixture("Vancouver","v",{title:"Trivia Night"})
+ ];state.filters.when="today";`);
+ assert.equal(run('state.showPlaces'),false);
+ assert.equal(run('filteredExperiences().length'),0);
+ for(const query of ['Bellingham trivia','trivia in Bellingham','TRIVIA, Bellingham','Bellingham Stones Throw','Stones Throw brewery Bellingham']){
+   run('state.filters.search='+JSON.stringify(query));assert.equal(run('getFilteredEvents().map(e=>e.id).join()'),'cloud-test-b1',query);
+ }
+ run('state.filters.search="trivia North Vancouver"');
+ assert.equal(run('getFilteredEvents().map(e=>e.id).join()'),'cloud-test-nv');
+ run('state.enabledTowns.Bellingham=false;state.filters.search="Bellingham"');
+ assert.equal(run('getFilteredEvents().length'),2);
+ run('state.filters.search="trivia"');
+ assert.ok(run('getFilteredEvents().every(e=>e.town!=="Bellingham")'));
+ assert.equal(run('state.enabledTowns.Bellingham'),false);
+ run('state.filters.search="Bellingham";state.showPlaces=true;renderEvents()');
+ assert.equal(run('filteredExperiences().length'),1);
+ assert.ok(!el('experiences-panel').hidden);
+ assert.ok(el('experience-content').innerHTML.includes('data-event-photo=')&&el('experience-content').innerHTML.includes('Representative photo'));
+ assert.ok(el('experience-content').innerHTML.includes('data-directions-id='));
+ run('state.showPlaces=false;renderEvents()');
+ assert.ok(el('experiences-panel').hidden&&el('map-kind-control').hidden);
+ assert.equal(run('filteredExperiences().length'),0);
+ assert.equal(run('getFilteredEvents().length'),2);
+ assert.equal(run('migrateSearchFilters(getDefaultState().filters,{city:"Lynden",search:"trivia"}).search'),'Lynden trivia');
+ assert.ok(!run('Object.hasOwn(migrateSearchFilters(getDefaultState().filters,{city:"Lynden"}),"city")'));
+ assert.ok(!html.includes('id="filter-city"'));
+ assert.ok(run('EXPERIENCE_CATALOG.every(e=>assignEventHeaders([e])[0].headerPhoto?.url.startsWith("https://"))'));
+ console.log('PASS v11.4: '+agent+'; opt-in places, photographic headers, city/keyword combinations, specific city scope, saved filter migration, no subscription changes.');
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
