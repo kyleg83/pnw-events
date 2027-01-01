@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v11.3</title>
+  <title>PNW Events &amp; Activities v11.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -33,7 +33,7 @@
     .pnw-map-bubble.places-only{background:#047857}
     .pnw-map-bubble.selected{outline:3px solid #0f172a}
     .pnw-view-button[aria-pressed=true]{background:#1d4ed8;color:white;border-color:#1d4ed8}
-    #map-panel[hidden],#events-container[hidden],#experiences-panel[hidden]{display:none!important}
+    #map-kind-control[hidden],#map-panel[hidden],#events-container[hidden],#experiences-panel[hidden]{display:none!important}
     #map-results [data-star-id]{min-width:40px;min-height:40px}
 
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -74,7 +74,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.3</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.4</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -163,7 +163,7 @@
           <span>Sign in free to unlock filters, search &amp; School Break Mode</span>
         </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         <div>
           <label for="filter-when" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">When are you going?</label>
           <select id="filter-when" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -175,10 +175,6 @@
           </select>
         </div>
 
-        <div>
-          <label for="filter-city" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Which city?</label>
-          <select id="filter-city" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="all">My Preferred Towns</option></select>
-        </div>
         <div>
           <label for="filter-who" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Who's going?</label>
           <select id="filter-who" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -227,7 +223,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
-          <input id="search-input" type="search" placeholder="Search events, towns, or keywords..." class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="search-input" type="search" aria-label="Search events and towns" title="Search a town to temporarily browse it, or combine a town with an activity or venue." placeholder="Search, e.g. Lynden trivia" class="w-full sm:w-72 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 cursor-pointer">
             <input id="school-break-toggle" type="checkbox" class="accent-amber-600 rounded" />
             <span>School Break Mode</span>
@@ -255,7 +251,7 @@
     <section id="map-panel" hidden class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3" aria-label="Map discovery">
       <div class="flex flex-wrap gap-3 items-end justify-between">
         <div class="flex flex-wrap gap-2 items-end">
-          <div><label for="map-kind" class="block text-xs font-semibold text-slate-600 mb-1">Show</label><select id="map-kind" class="border rounded-lg border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><option value="both">Events &amp; places</option><option value="events">Events</option><option value="places">Places &amp; experiences</option></select></div>
+          <div id="map-kind-control"><label for="map-kind" class="block text-xs font-semibold text-slate-600 mb-1">Show</label><select id="map-kind" class="border rounded-lg border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><option value="both">Events &amp; places</option><option value="events">Events</option><option value="places">Places &amp; experiences</option></select></div>
           <div><label for="map-town" class="block text-xs font-semibold text-slate-600 mb-1">Explore town</label><select id="map-town" class="border rounded-lg border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><option value="">All matching towns</option></select></div>
         </div>
         <button type="button" id="map-reset" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">Fit to results</button>
@@ -266,7 +262,7 @@
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"><span><i class="inline-block w-3 h-3 rounded-full bg-blue-700 mr-1"></i>Events or mixed</span><span><i class="inline-block w-3 h-3 rounded-full bg-emerald-700 mr-1"></i>Places only</span><span>Places are not date-filtered.</span></div>
       <div id="map-results" class="space-y-2" aria-label="Map results"></div>
     </section>
-    <details id="experiences-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+    <details id="experiences-panel" hidden class="bg-white rounded-2xl border border-slate-200 shadow-sm">
       <summary class="cursor-pointer px-4 py-3 text-sm font-extrabold text-slate-800">Places &amp; Experiences <span id="experience-count" class="ml-2 text-xs font-semibold text-slate-500"></span></summary>
       <div id="experience-content" class="px-4 pb-4 space-y-3"></div>
     </details>
@@ -277,7 +273,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.3 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.4 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -330,6 +326,10 @@
         <section data-pref-panel="locations" class="space-y-4"><p class="text-xs text-slate-500">Choose the communities where you want to discover events. Your personal starting city is set in Profile.</p>        <div class="space-y-3">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Towns &amp; Areas</h4>
           <div id="area-toggles-container" class="space-y-3"></div>
+          <label class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer">
+            <input id="places-toggle" type="checkbox" class="mt-0.5 accent-blue-600 rounded" />
+            <span><span class="block text-sm font-semibold text-slate-800">Show parks &amp; permanent experiences</span><span class="block text-xs text-slate-500">Include parks, trails, museums and other places in Cards and Map. Scheduled events are unaffected.</span></span>
+          </label>
         </div>
 </section>
         <section data-pref-panel="interests" class="hidden space-y-4">        <div class="space-y-2.5">
@@ -976,15 +976,16 @@
         photoCatalog=next;renderEvents();
       }catch{console.warn('Photo catalog unavailable; using photographic fallback');}
     }
-    function assignEventHeaders(items){
+    function assignEventHeaders(items,reserved=[]){
       const claimed=new Set(),fingerprints=[],known=new Map(),assignments=new Map();
       const usable=(p,fp)=>{const key=photoKey(p.url);return key&&!claimed.has(key)&&(!fp||!fingerprints.some(v=>similarImage(v,fp)))};
       const claim=(p,fp)=>{claimed.add(photoKey(p.url));if(fp)fingerprints.push(fp)};
+      reserved.forEach(p=>claim(p,p.fp||catalogFingerprint(p)));
       for(const ev of items){if(ev.imageVisual&&ev.image&&!known.has(ev.image)){const fp=verifiedImage(ev);if(fp)known.set(ev.image,fp);}}
       // Reserve original publisher images before choosing stock photography.
-      for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title};if(fp&&sourceImageKey(ev.image)&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
+      for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title,fp};if(fp&&sourceImageKey(ev.image)&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
       return items.map(ev=>{
-        const topic=eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
+        const permanent=ev.frequency==='permanent',topic=permanent?(ev.category==='Music & Arts'?'art':'outdoor'):eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
         const rotate=list=>list.length?[...list.slice(seed%list.length),...list.slice(0,seed%list.length)]:[];
         const matching=rotate(photoCatalog[topic]||[]);
         // Verified catalog results outrank unverified seed URLs. Do not let a related
@@ -992,7 +993,8 @@
         const topicSeeds=rotate(seedPhotos(topic)).filter(p=>!matching.some(v=>photoKey(v.url)===photoKey(p.url)));
         const candidates=[...matching,...topicSeeds,...keys.slice(1).flatMap(k=>rotate(photoCatalog[k]||[])),...keys.slice(1).flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community')),...Object.values(photoCatalog).flatMap(rotate)];
         const catalogByKey=new Map(Object.values(photoCatalog).flat().map(p=>[photoKey(p.url),p]));
-        const backup=[...new Map(candidates.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),catalogByKey.get(photoKey(p.url))||p])).values()];
+        const pool=permanent?[...matching,...topicSeeds]:candidates;
+        const backup=[...new Map(pool.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),catalogByKey.get(photoKey(p.url))||p])).values()];
         let photo=assignments.get(ev.id);
         if(!photo){photo=backup.find(p=>usable(p,p.fp))||backup[0];if(photo)claim(photo,photo.fp)}
         return {...ev,headerPhoto:photo||null,photoBackups:backup.filter(p=>p.url!==photo?.url).slice(0,8)};
@@ -1005,7 +1007,7 @@
     }
     function recoverEventPhoto(img){
       let list=[];try{list=JSON.parse(img.dataset.backups||'[]')}catch{}
-      const used=new Set([...document.querySelectorAll('#events-container img[data-event-photo]')].filter(x=>x!==img).map(x=>photoKey(x.src)));
+      const used=new Set([...document.querySelectorAll('#events-container img[data-event-photo], #experience-content img[data-event-photo]')].filter(x=>x!==img).map(x=>photoKey(x.src)));
       let next=list.find(p=>!used.has(photoKey(p.url)))||list[0];
       if(!next){img.onerror=null;return}
       img.dataset.backups=JSON.stringify(list.filter(p=>p.url!==next.url));img.src=next.url;img.alt=next.stock?'Representative '+next.title:'Event photo';
@@ -1326,12 +1328,13 @@
       const enabledTowns = {};
       AREA_GROUPS.forEach(g => g.towns.forEach(t => { enabledTowns[t] = true; }));
       return {
-        filters: { when: 'all', city: 'all', who: 'all', freq: 'all', group: 'none', sort: 'match', search: '', schoolBreak: false, includeNotices: false, strictToday: false },
+        filters: { when: 'all', who: 'all', freq: 'all', group: 'none', sort: 'match', search: '', schoolBreak: false, includeNotices: false, strictToday: false },
         minMatch: 0,
         maxEvents: 500,
         categorySliders: catSliders,
         enabledTowns,
         preferredAudiences: [],
+        showPlaces: false,
         feeds: DEFAULT_FEEDS.map(copyProvider),
         watchlist: [],
         customEvents: [],
@@ -1341,6 +1344,14 @@
       };
     }
 
+    function migrateSearchFilters(defaults,stored){
+      const f={...defaults,...(stored||{})};
+      // Preserve an old explicit city as visible search text rather than a hidden filter.
+      if(f.city&&f.city!=='all'&&!String(f.search||'').toLowerCase().includes(String(f.city).toLowerCase())){
+        f.search=[f.city,f.search].filter(Boolean).join(' ');
+      }
+      delete f.city;return f;
+    }
     function loadState(owner) {
       try {
         const raw = localStorage.getItem(stateKey(owner));
@@ -1350,7 +1361,8 @@
         return {
           ...def,
           ...parsed,
-          filters: { ...def.filters, ...(parsed.filters || {}) },
+          filters: migrateSearchFilters(def.filters,parsed.filters),
+          showPlaces: parsed.showPlaces===true,
           categorySliders: { ...def.categorySliders, ...(parsed.categorySliders || {}) },
           enabledTowns: { ...def.enabledTowns, ...(parsed.enabledTowns || {}) },
           preferredAudiences: Array.isArray(parsed.preferredAudiences) ? parsed.preferredAudiences : [],
@@ -1378,7 +1390,6 @@
       }
     }
     function refreshStateControls(){
-      refreshCityOptions();
       document.getElementById('calendar-notice-toggle').checked=!!state.filters.includeNotices;
       for (const [id,key] of [['filter-when','when'],['filter-who','who'],['filter-freq','freq'],['filter-group','group'],['filter-sort','sort'],['search-input','search']]) document.getElementById(id).value=state.filters[key];
       document.getElementById('school-break-toggle').checked=!!state.filters.schoolBreak;
@@ -1495,17 +1506,30 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       if(ev.sourceGroup!=='High Schools')return false;
       return /^(?:day [0-9]+$|abcd$|badc$|efgh$|e-plt-fgh$|plt check-in|administrative day|pro d day|professional (?:development|developemnt) day|early dismissal|literacy [0-9]+ assessments|school(?:s)? (?:closed|open|re-?open)|classes resume|first day of semester|last (?:school )?day|semester [0-9]+ (?:start|begin)|semester turnaround day|turnaround day|non-instructional day|cross catchment registration|winter break|spring break|indigenous focus day.*no school|welcome back!|pac meeting|evening parent\/guardian-teacher conferences|black excellence day|pink shirt day|good friday &amp; easter weekend|(?:bc day|canada day|family day|easter monday|good friday|new year.s (?:day|eve)|victoria day)(?: \(school closed\))?$)/i.test(ev.title||'');
     }
-    function refreshCityOptions(){
-      const el=document.getElementById('filter-city');if(!el)return;
-      const towns=[...new Set([...AREA_GROUPS.flatMap(g=>g.towns),...cloudEvents.map(e=>e.town).filter(t=>t&&t!=='Regional')])].sort((a,b)=>a.localeCompare(b));
-      if(state.filters.city!=='all'&&!towns.includes(state.filters.city))towns.push(state.filters.city);
-      el.innerHTML='<option value="all">My Preferred Towns</option>'+towns.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(t)+'</option>').join('');
-      el.value=state.filters.city||'all';
+    function searchText(value){
+      return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     }
-    function selectedTownScope(){
-      if(state.filters.city&&state.filters.city!=='all')return state.filters.city;
+    function parseEventSearch(value=state.filters.search){
+      let query=searchText(value),town='';
+      const names=[...new Set([...AREA_GROUPS.flatMap(g=>g.towns),...cloudEvents.map(e=>e.town).filter(t=>t&&t!=='Regional')])].sort((a,b)=>searchText(b).length-searchText(a).length);
+      for(const name of names){
+        const needle=searchText(name);
+        if(needle&&(' '+query+' ').includes(' '+needle+' ')){
+          town=name;query=(' '+query+' ').replace(' '+needle+' ',' ').trim();break;
+        }
+      }
+      const terms=query.split(/\s+/).filter(t=>t&&(!town||!['in','near','at','around','wa','bc','usa','canada'].includes(t)));
+      return {town,terms};
+    }
+    function selectedTownScope(search=parseEventSearch()){
+      if(search.town)return search.town;
       const towns=AREA_GROUPS.flatMap(g=>g.towns).filter(t=>state.enabledTowns[t]!==false);
       return towns.length===1?towns[0]:'';
+    }
+    function matchesEventSearch(ev,terms){
+      if(!terms.length)return true;
+      const hay=searchText([ev.title,ev.town,ev.venue,eventPlaceLabel(ev),ev.area,ev.category,ev.originalCategory,ev.source,ev.sourceGroup,ev.desc].filter(Boolean).join(' '));
+      return terms.every(t=>hay.includes(t));
     }
     let dailyFallback={available:0,used:false,town:''};
     function savedAliasId(ev){
@@ -1562,8 +1586,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
 
           return ev;
         });
-        refreshCityOptions();
-        renderEvents();
+          renderEvents();
       } catch (err) { console.warn('Event retrieval failed',err); showToast('Could not refresh cloud events. Please try again.'); }
     }
 
@@ -1578,7 +1601,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
           category_sliders: state.categorySliders,
           enabled_feeds: state.feeds,
           notes: state.notes || '',
-          ...(profileLoadedFor===currentUser.id?{profile_settings:{...profileSettings,audiences:state.preferredAudiences}}:{}),
+          ...(profileLoadedFor===currentUser.id?{profile_settings:{...profileSettings,audiences:state.preferredAudiences,showPlaces:state.showPlaces===true}}:{}),
           updated_at: new Date().toISOString()
         });
         if(error)throw error;
@@ -1669,6 +1692,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         const firstRead=!accountReady;accountReady=true;
         if (!prefRes.error && profileLoadedFor!==loadingUser) {
           profileSettings=normalizeProfile(prefRes.data?.profile_settings);
+          state.showPlaces=prefRes.data?.profile_settings?.showPlaces===true;
           if(Array.isArray(prefRes.data?.profile_settings?.audiences))state.preferredAudiences=prefRes.data.profile_settings.audiences;
           profileLoadedFor=loadingUser;updateProfileMenu();
         }
@@ -1943,24 +1967,26 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       return {id:'experience-'+id,title,town,category,desc,url,venue:title,date:'',time:'',frequency:'permanent',region:g?.region||'US',area:g?.label||'',source:'Places & Experiences',sourceGroup:'Places & Experiences',match:90,who:'All Ages',price:null};
     });
     function filteredExperiences(){
-      const town=selectedTownScope(),q=(state.filters.search||'').trim().toLowerCase();
+      if(!state.showPlaces)return [];
+      const search=parseEventSearch(),town=selectedTownScope(search);
       const list=EXPERIENCE_CATALOG.filter(e=>{
         if(town?e.town!==town:state.enabledTowns[e.town]===false)return false;
         if(state.categorySliders[e.category]<=0)return false;
         if(state.filters.schoolBreak&&!['Family','Outdoors','Community'].includes(e.category))return false;
-        return !q||[e.title,e.town,e.category,e.desc].join(' ').toLowerCase().includes(q);
+        return matchesEventSearch(e,search.terms);
       });
       if(state.filters.sort==='drive')list.sort((a,b)=>(driveEstimate(a)??9999)-(driveEstimate(b)??9999));
       return list;
     }
-    function renderExperiences(eventCount){
+    function renderExperiences(eventCount,reserved=[]){
       const panel=document.getElementById('experiences-panel'),body=document.getElementById('experience-content'),count=document.getElementById('experience-count');
       if(!panel||!body||!count)return;
-      const places=filteredExperiences(),shown=currentUser?places:places.slice(0,3);
+      if(!state.showPlaces){body.innerHTML='';count.textContent='';panel.open=false;return;}
+      const places=filteredExperiences(),shown=assignEventHeaders(currentUser?places:places.slice(0,3),reserved);
       count.textContent=places.length+' places';
       if(!eventCount&&places.length&&selectedTownScope())panel.open=true;
       body.innerHTML='<p class="text-xs text-slate-600">Places to visit, separate from scheduled events. Check the official listing for current hours, seasonal closures, admission and access. Date and event-frequency filters do not apply.</p>'+
-      (shown.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">'+shown.map(e=>'<article class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2"><span class="text-xs font-medium text-slate-500">'+escapeHtml(e.town)+' · '+escapeHtml(e.category)+'</span><h3 class="font-extrabold text-sm text-slate-900">'+escapeHtml(e.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(e.desc)+'</p>'+driveHtml(e)+'<div class="flex flex-wrap items-center justify-between gap-2"><a class="text-xs font-semibold text-blue-700 underline" href="'+escapeHtml(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">Hours &amp; visitor information</a>'+directionsButton(e)+'</div></article>').join('')+'</div>':'<p class="text-xs text-slate-500">No experiences match this town or search.</p>')+
+      (shown.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">'+shown.map(e=>'<article class="rounded-xl border border-slate-200 bg-white overflow-hidden"><a class="relative block h-36 overflow-hidden group" href="'+escapeHtml(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">'+renderEventHeader(e)+'</a><div class="p-4 space-y-2"><span class="text-xs font-medium text-slate-500">'+escapeHtml(e.town)+' · '+escapeHtml(e.category)+'</span><h3 class="font-extrabold text-sm text-slate-900">'+escapeHtml(e.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(e.desc)+'</p>'+driveHtml(e)+'<div class="flex flex-wrap items-center justify-between gap-2"><a class="text-xs font-semibold text-blue-700 underline" href="'+escapeHtml(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">Hours &amp; visitor information</a>'+directionsButton(e)+'</div><div class="text-[10px] text-slate-500" data-photo-credit>'+creditHtml(e.headerPhoto)+'</div></div></article>').join('')+'</div>':'<p class="text-xs text-slate-500">No experiences match this town or search.</p>')+
       (!currentUser&&places.length>shown.length?'<p class="text-xs text-slate-500">Sign in to view the full places catalogue.</p>':'');
     }
     // Map discovery: one pin per town, no event duplication or automatic address geocoding.
@@ -2062,7 +2088,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     }
     function renderDiscovery(items){
       if(discoveryView!=='map')return;
-      discoveryGroups=mapDiscoveryData(items,filteredExperiences(),discoveryKind,!!currentUser);
+      discoveryGroups=mapDiscoveryData(items,filteredExperiences(),state.showPlaces?discoveryKind:'events',!!currentUser);
       renderMapList();
       if(discoveryMap)syncDiscoveryMap();else if(!discoveryLibraryFailed)ensureDiscoveryMap();
     }
@@ -2079,7 +2105,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         document.getElementById(id).setAttribute('aria-pressed',String(discoveryView===view));
       document.getElementById('map-panel').hidden=!showMap;
       document.getElementById('events-container').hidden=showMap;
-      document.getElementById('experiences-panel').hidden=discoveryView!=='cards';
+      document.getElementById('experiences-panel').hidden=discoveryView!=='cards'||!state.showPlaces;
     }
     function initDiscovery(){
       document.getElementById('view-map').addEventListener('click',()=>setDiscoveryView('map'));
@@ -2170,9 +2196,8 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       return out;
     }
     function getFilteredEvents() {
-      const q = (state.filters.search || '').trim().toLowerCase();
-
-      const townScope=selectedTownScope();
+      const search=parseEventSearch();
+      const townScope=selectedTownScope(search);
       const allKnownTowns=AREA_GROUPS.flatMap(g=>g.towns);
       const allTownsEnabled=allKnownTowns.every(t=>state.enabledTowns[t]!==false);
       const eligible=(ev,ignorePreferences=false)=>{
@@ -2224,16 +2249,12 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
           }
         }
 
-        if (q) {
-          const hay = `${ev.title} ${ev.town} ${ev.area} ${ev.category} ${ev.desc}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
+        return matchesEventSearch(ev,search.terms);
       };
       const all=getAllEvents();
       let list=dedupeDisplay(all.filter(e=>eligible(e,false)));
       dailyFallback={available:0,used:false,town:townScope};
-      const onlyCityAndToday=!!townScope&&state.filters.when==='today'&&state.filters.who==='all'&&state.filters.freq==='all'&&!q&&!state.filters.schoolBreak;
+      const onlyCityAndToday=!!townScope&&state.filters.when==='today'&&state.filters.who==='all'&&state.filters.freq==='all'&&!search.terms.length&&!state.filters.schoolBreak;
       if(!list.length&&onlyCityAndToday){
         const available=dedupeDisplay(all.filter(e=>eligible(e,true)));
         dailyFallback.available=available.length;
@@ -2358,7 +2379,10 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     function renderEvents() {
       const container = document.getElementById('events-container');
       const items = getFilteredEvents();
-      renderExperiences(items.length);
+      document.getElementById('places-toggle').checked=state.showPlaces===true;
+      document.getElementById('map-kind-control').hidden=!state.showPlaces;
+      document.getElementById('map-kind').value=state.showPlaces?discoveryKind:'events';
+      document.getElementById('experiences-panel').hidden=discoveryView!=='cards'||!state.showPlaces;
       document.getElementById('results-count').textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
       document.getElementById('watchlist-count').textContent = state.watchlist.length;
       const fb=document.getElementById('daily-fallback-banner');
@@ -2374,6 +2398,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       if(sig!==lastPageSignature){eventPage=0;lastPageSignature=sig;}
       eventPage=Math.max(0,Math.min(eventPage,Math.max(0,Math.ceil(items.length/PAGE_SIZE)-1)));
       const uniqueItems = assignEventHeaders(currentUser?items.slice(eventPage*PAGE_SIZE,(eventPage+1)*PAGE_SIZE):items.slice(0,6));
+      renderExperiences(items.length,uniqueItems.map(e=>e.headerPhoto).filter(Boolean));
 
       if (!uniqueItems.length) {
         container.innerHTML = `
@@ -2773,7 +2798,6 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       syncLegalFromHash();
 
 
-      refreshCityOptions();
       document.getElementById('calendar-notice-toggle').checked=!!state.filters.includeNotices;
       document.getElementById('filter-when').value = state.filters.when;
       document.getElementById('filter-who').value = state.filters.who;
@@ -2977,16 +3001,18 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       }
 
       // Filter changes
-      ['when', 'city', 'who', 'freq', 'group', 'sort'].forEach(key => {
+      ['when', 'who', 'freq', 'group', 'sort'].forEach(key => {
         document.getElementById(`filter-${key}`).addEventListener('change', e => {
           state.filters[key] = e.target.value;
-          if(key==='when'||key==='city')state.filters.strictToday=false;
+          if(key==='when')state.filters.strictToday=false;
           saveState();
           renderEvents();
         });
       });
+      document.getElementById('places-toggle').addEventListener('change',e=>{state.showPlaces=e.target.checked===true;discoveryKind=state.showPlaces?'both':'events';saveState();renderEvents();});
       document.getElementById('search-input').addEventListener('input', e => {
         state.filters.search = e.target.value;
+        state.filters.strictToday=false;
         saveState();
         renderEvents();
       });
