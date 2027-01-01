@@ -1,0 +1,48 @@
+name: Publish PNW event pages
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Sync PNW Events to Supabase"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pnw-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/configure-pages@v5
+      - name: Generate public pages and preserve the app
+        run: |
+          mkdir -p _site
+          cp index.html CNAME robots.txt sitemap.xml social-preview.jpg _site/
+          node generate-event-pages.mjs _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to existing GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
