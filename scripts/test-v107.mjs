@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {COMMUNITY_SOURCES,parseCommunity} from './community-events.mjs';
+import {COMMUNITY_SOURCES,parseCommunity,parseDeltaCards} from './community-events.mjs';
 import {qualityReason} from './event-quality.mjs';
 const today='2026-12-31';
-const sources=Object.fromEntries(COMMUNITY_SOURCES.map(s=>[s.kind,s]));
+const sources=Object.fromEntries([...COMMUNITY_SOURCES].reverse().map(s=>[s.kind,s]));
 const examples=[
  ['schema','<script type="application/ld+json">{"@type":"Event","name":"New Year&#8217;s Eve at 75 West","eventStatus":"https://schema.org/EventScheduled","startDate":"2026-12-31T17:00:00-07:00","location":{"name":"75 West Coast Grill","address":"7571 Westminster Hwy, Richmond, BC"},"url":"https://www.visitrichmondbc.com/calendar-events/new-years-eve-at-75-west-2/"}</script>', 'https://www.tourismrichmond.com/events/','2026-12-31','17:00'],
  ['surrey','<h1>New Years Eve Family Disco</h1><span class="smart-date--date">December 31, 2026</span><span class="smart-date--time">6:30pm - 9:00pm</span><div class="icon-field icon-field--address"><div class="icon-field__item">Clayton Community Centre 7155 187A Street, Surrey BC</div></div>','https://www.surrey.ca/news-events/events/new-years-eve-family-disco','2026-12-31','18:30'],
@@ -15,6 +15,11 @@ const examples=[
 ];
 const imported=examples.map(([kind,html,url,date,time])=>{let s=sources[kind],r=parseCommunity(s,html,url,today);assert.equal(r.length,1,kind);assert.equal(r[0].event_date,date);assert.equal(r[0].time,time);assert.equal(r[0].town,s.town);assert.equal(r[0].external_id,parseCommunity(s,html,url,today)[0].external_id);return r[0]});
 assert.equal(new Set(imported.map(r=>r.external_id)).size,6);
+const deltaCards='<div class="m-card"><header class="m-card__header"><h2 class="m-card__title"><a href="https://admin.delta.ca/community-culture/happening-delta/city-events/polar-bear-swim">Polar Bear Swim</a></h2></header><p class="m-card__content">January 1, 2027 | Centennial Beach</p></div>';
+assert.equal(parseDeltaCards(sources.delta,deltaCards,today)[0].event_date,'2027-01-01');
+const rock=COMMUNITY_SOURCES.find(s=>s.id==='anacortes-rockfish'), rockLink='https://anacortesrockfish.com/events/the-lucky-dogs/';
+const rockHtml='<article class="mec-event-article"><a href="'+rockLink+'">The Lucky Dogs</a><span class="mec-start-time">6:30 pm</span></article><script type="application/ld+json">'+JSON.stringify({'@type':'Event',name:'The Lucky Dogs',startDate:'2026-12-31',url:rockLink,location:{name:'',address:''}})+'</script>';
+assert.equal(parseCommunity(rock,rockHtml,rock.url,today)[0].time,'18:30');
 const bad=[
  {title:'Public Safety Committee - CANCELLED',source_group:'Cities & Tourism'},
  {title:'Closing Early at 5pm',source_group:'Libraries'},
