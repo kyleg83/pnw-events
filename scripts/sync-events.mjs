@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { fetchExpandedEvents } from "./expanded-events.mjs";
 import { fetchCommunityEvents } from "./community-events.mjs";
 import { fetchDiscoveryEvents } from "./regional-discovery.mjs";
+import {fetchRecurringDiscovery,markPublishedWeekly} from './recurring-discovery.mjs';
+import {reportSource,writeHealthSummary} from './source-health.mjs';
 import { qualityReason } from "./event-quality.mjs";
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
@@ -456,21 +458,28 @@ function dedupeEvents(rows,existing=[]) {
   const raceKey=r=>{const u=eventSpecificUrl(r);return u?[normalizeIdentity(r.title),r.event_date,u].join("|"):"";};
   const add=r=>{const k=eventBase(r);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(r);const rk=raceKey(r);if(rk){if(!raceLinks.has(rk))raceLinks.set(rk,[]);raceLinks.get(rk).push(r);}};
   for(const e of existing)add(e);
-  const kept=new Map(),uids=new Map();
+  const kept=new Map(),uids=new Map(),seriesSlots=new Map();
+  const recurring=r=>String(r.external_id||'').startsWith('expanded-recurring-');
+  const kind=r=>(normalizeIdentity(r.title).match(/\b(trivia|karaoke|open mic|jam)\b/)||[])[0]||'';
+  const slot=r=>[normalizeIdentity(r.town),r.event_date,knownTime(r.time),kind(r)].join('|');
+  const venue=r=>normalizeIdentity(String(r._venue||'').split(',')[0]);
+  const sameSeries=(a,b)=>{const v=venue(a),w=venue(b);return !!kind(a)&&!!knownTime(a.time)&&v.length>=6&&w.length>=6&&(v===w||v.startsWith(w+' ')||w.startsWith(v+' '))};
+  const track=r=>{if(!kind(r)||!knownTime(r.time))return;const k=slot(r);if(!seriesSlots.has(k))seriesSlots.set(k,[]);seriesSlots.get(k).push(r)};
+  existing.forEach(track);
   for(const row of rows) {
     if(!row?.external_id||!row.title)continue;
     // Do not insert bad new records; retain exact existing ID for reversible status updates.
     if(qualityReason(row)&&!byId.has(row.external_id))continue;
     const exactExisting=byId.get(row.external_id);
-    if(exactExisting){kept.set(row.external_id,row);add(row);if(row._uid)uids.set([row._uid,row.event_date,knownTime(row.time)].join('|'),row.external_id);continue;}
+    if(exactExisting){kept.set(row.external_id,row);add(row);track(row);if(row._uid)uids.set([row._uid,row.event_date,knownTime(row.time)].join('|'),row.external_id);continue;}
     if(kept.has(row.external_id)){kept.set(row.external_id,row);continue;}
     const uidKey=row._uid?[row._uid,row.event_date,knownTime(row.time)].join('|'):'';
     if(uidKey&&uids.has(uidKey))continue;
     const rk=raceKey(row);
     const raceMatch=rk&&(raceLinks.get(rk)||[]).find(x=>isGBRC(row)||isGBRC(x));
-    const match=raceMatch||(buckets.get(eventBase(row))||[]).find(x=>sameEvent(row,x));
+    const match=raceMatch||(buckets.get(eventBase(row))||[]).find(x=>sameEvent(row,x))||(recurring(row)?(seriesSlots.get(slot(row))||[]).find(x=>sameSeries(row,x)):null);
     if(match)continue; // retain existing canonical row; do not create new cross-source ID.
-    kept.set(row.external_id,row);add(row);if(uidKey)uids.set(uidKey,row.external_id);
+    kept.set(row.external_id,row);add(row);track(row);if(uidKey)uids.set(uidKey,row.external_id);
   }
   return [...kept.values()].map(({_uid,_venue,...row})=>({...row,venue_location:typeof _venue==='string'&&_venue.trim()?_venue.trim().slice(0,350):null}));
 }
@@ -565,7 +574,7 @@ async function fetchOneIcalFeed(feed, today) {
   try {
     const res = await fetch(feed.url, { headers: { 'User-Agent': 'PNWEventsBot/1.0' }, signal: ctrl.signal });
     clearTimeout(timer);
-    if (!res.ok) return [];
+    if (!res.ok) {reportSource("iCalendar",feed,[],["HTTP "+res.status]);return [];}
     const raw = (await res.text()).replace(/\r?\n[ \t]/g, '');
     const blocks = raw.split('BEGIN:VEVENT').slice(1);
     const items = [];
@@ -618,9 +627,9 @@ async function fetchOneIcalFeed(feed, today) {
       });
       if (items.length >= 25) break; // cap per feed so Supabase stays snappy
     }
-    return items;
-  } catch {
-    clearTimeout(timer);
+    reportSource("iCalendar",feed,items);return items;
+  } catch (err) {
+    reportSource("iCalendar",feed,[],[err]);clearTimeout(timer);
     return [];
   }
 }
@@ -700,9 +709,10 @@ async function fetchGoogleEventsViaSerpApi() {
 async function fetchRssEvents() {
   const out = [];
   for (const feed of RSS_FEEDS) {
+    const before=out.length;
     try {
       const res = await fetch(feed.url, { headers: { 'User-Agent': 'PNWEventsBot/1.0' } });
-      if (!res.ok) continue;
+      if (!res.ok) {reportSource("RSS",feed,[],["HTTP "+res.status]);continue;}
       const xml = await res.text();
       const items = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
       for (const block of items.slice(0, 12)) {
@@ -737,7 +747,9 @@ async function fetchRssEvents() {
           description: desc.slice(0, 220)
         });
       }
+      reportSource("RSS",feed,out.slice(before));
     } catch (err) {
+      reportSource("RSS",feed,[],[err]);
       console.log(`RSS failed (${feed.id}): ${err.message}`);
     }
   }
@@ -817,9 +829,9 @@ async function fetchYelpEvents() {
 }
 
 async function upsertToSupabase(rows) {
-  if (!rows.length) { console.log('No rows to upsert.'); return; }
+  if (!rows.length) { console.log('No rows to upsert.'); await writeHealthSummary({success:true});return; }
   const existing = await existingUpcomingEvents();
-  const deduped = dedupeEvents(rows,existing);
+  const deduped = dedupeEvents(markPublishedWeekly(rows),existing);
   console.log('Deduplication: '+rows.length+' candidates, '+deduped.length+' upserts, '+(rows.length-deduped.length)+' suppressed.');
   const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/events?on_conflict=external_id`;
   const CHUNK = 200;
@@ -838,13 +850,15 @@ async function upsertToSupabase(rows) {
     if (!res.ok) throw new Error(`Supabase upsert failed: ${res.status} ${await res.text()}`);
   }
   console.log(`Synced ${deduped.length} events to Supabase.`);
+  await writeHealthSummary({candidates:rows.length,upserts:deduped.length,suppressed:rows.length-deduped.length,success:true});
 }
 
+try {
 if(process.env.PNW_EXPANDED_ONLY==="1"){
   console.log("Free expanded publisher calendars only; skipping paid/search API fetches.");
-  await upsertToSupabase((await Promise.all([fetchExpandedEvents(),fetchCommunityEvents(),fetchDiscoveryEvents()])).flat());
+  await upsertToSupabase((await Promise.all([fetchExpandedEvents(),fetchCommunityEvents(),fetchDiscoveryEvents(),fetchRecurringDiscovery()])).flat());
 } else {
-const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents, communityEvents, discoveryEvents] = await Promise.all([
+const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents, communityEvents, discoveryEvents, recurringDiscovery] = await Promise.all([
   fetchIcalEvents(),
   fetchRssEvents(),
   fetchGoogleEventsViaSerpApi(),
@@ -853,9 +867,11 @@ const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents
   fetchRegionalEvents(),
   fetchExpandedEvents(),
   fetchCommunityEvents(),
-  fetchDiscoveryEvents()
+  fetchDiscoveryEvents(),
+  fetchRecurringDiscovery()
 ]);
 const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents, ...communityEvents, ...discoveryEvents];
 const recurringEvents = recurringFallbackEvents(allEvents);
-await upsertToSupabase([...allEvents, ...recurringEvents]);
+await upsertToSupabase([...allEvents, ...recurringEvents, ...recurringDiscovery]);
 }
+} catch(error){await writeHealthSummary({success:false});throw error;}

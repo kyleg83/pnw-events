@@ -1,3 +1,4 @@
+import {reportSource} from './source-health.mjs';
 // Public publisher pages only; bounded fetches, no API credentials or subscriptions.
 import {createHash} from 'node:crypto';
 import {qualityReason} from './event-quality.mjs';
@@ -78,6 +79,6 @@ export function parseCommunity(s,h,base=s.url,today=localToday(s.region)){
 }
 async function get(url){let res=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public calendar sync)'},signal:AbortSignal.timeout(14000)});if(!res.ok)throw Error('HTTP '+res.status);return (await res.text()).slice(0,5_000_000)}
 async function pool(a,n,fn){let i=0,out=[];await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){let j=i++;try{out[j]=await fn(a[j])}catch(e){console.warn('Publisher detail skipped: '+e.message);out[j]=[]}}}));return out.flat()}
-export async function fetchCommunityEvents(){let rows=await pool(COMMUNITY_SOURCES,3,async s=>{let today=localToday(s.region),r=[];try{let html=await get(s.url);r=s.kind==='schema'?parseCommunity(s,html,s.url,today):await pool([...new Set([...(s.seeds||[]),...linksFor(s,html)])],3,async u=>parseCommunity(s,await get(u),u,today));}catch(e){console.warn('Publisher '+s.name+' skipped: '+e.message)}
- if(!r.length&&s.fallback)try{r=parseDeltaCards(s,await get(s.fallback),today)}catch(e){console.warn('Publisher '+s.name+' alternate listing skipped: '+e.message)}
- console.log('v10.7 '+s.name+': '+r.length+' verified-date candidates');return r});return [...new Map(rows.map(r=>[r.external_id,r])).values()]}
+export async function fetchCommunityEvents(){let rows=await pool(COMMUNITY_SOURCES,3,async s=>{let today=localToday(s.region),r=[],failures=[];try{let html=await get(s.url);r=s.kind==='schema'?parseCommunity(s,html,s.url,today):await pool([...new Set([...(s.seeds||[]),...linksFor(s,html)])],3,async u=>parseCommunity(s,await get(u),u,today));}catch(e){failures.push(e);console.warn('Publisher '+s.name+' skipped: '+e.message)}
+ if(!r.length&&s.fallback)try{r=parseDeltaCards(s,await get(s.fallback),today)}catch(e){failures.push(e);console.warn('Publisher '+s.name+' alternate listing skipped: '+e.message)}
+ reportSource('Community events',s,r,failures);console.log('v10.7 '+s.name+': '+r.length+' verified-date candidates');return r});return [...new Map(rows.map(r=>[r.external_id,r])).values()]}

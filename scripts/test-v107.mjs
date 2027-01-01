@@ -40,6 +40,11 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  const towns=run('towns');assert.equal(towns.length,35);assert.equal(new Set(towns).size,35);
  for(const [i,town] of towns.entries()){run('state.filters.city='+JSON.stringify(town));let rows=run('getFilteredEvents()');assert.equal(rows.length,1,agent+': '+town);assert.equal(rows[0].id,'cloud-test-'+i);assert.ok(run('dailyFallback.used'));assert.equal(run('state.minMatch'),100)}
  run('state.watchlist=["cloud-test-0-cancelled"];state.filters.city=towns[0]');assert.ok(run('getAllEvents().some(e=>state.watchlist.includes(e.id))'));assert.ok(!run('getFilteredEvents().some(e=>state.watchlist.includes(e.id))'));
+ assert.equal(run('EXPERIENCE_CATALOG.length'),35);
+ assert.equal(run('new Set(EXPERIENCE_CATALOG.map(e=>e.id)).size'),35);
+ assert.ok(run('EXPERIENCE_CATALOG.every(e=>!e.date&&e.frequency==="permanent"&&e.url.startsWith("https://"))'));
+ for(const town of towns){run('state.filters.city='+JSON.stringify(town));assert.equal(run('filteredExperiences().length'),1);assert.equal(run('filteredExperiences()[0].town'),town);}
+ assert.ok(run('getAllEvents().every(e=>!e.id.startsWith("experience-"))'));
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
@@ -50,3 +55,30 @@ assert.equal(c.dedupeEvents([e,newBad],[old]).length,0);
 assert.equal(c.dedupeEvents([e,e],[]).length,1);
 assert.equal(c.dedupeEvents([{...old,title:'Event - CANCELLED'}],[old])[0].external_id,old.external_id);
 console.log('PASS six source fixtures; quality classification; idempotent existing-ID and duplicate handling.');
+
+// v10.9 fixtures: exact published weekly recurrence, venue and DST-safe date records.
+const {parseWeeklyPublisher,markPublishedWeekly}=await import('./recurring-discovery.mjs');
+const {parseDiscoveryPage,DISCOVERY_SOURCES}=await import('./regional-discovery.mjs');
+const {reportSource,healthSnapshot}=await import('./source-health.mjs');
+const recurringHtml='<h1>Trivia at Stones Throw Brewery!</h1><div class="contentblock"><strong>Starts</strong>: December 31, 2026<br><br><div id="divRecDaily"><strong>Occurs</strong>: Every week on Thursday until January 14, 2027 </div><strong>Time</strong>: <span>7 - 9 p.m.</span><br><br><strong>Location: <span id="location1">Stones Throw Brewery</span></strong><br><span id="address11">1009 Larrabee Ave., </span><span id="city1">Bellingham, </span><span id="state1">WA </span></div>';
+const testSource={id:'test-trivia',url:'https://www.bellingham.org/eventdetail/31327/trivia-at-stones-throw-brewery',name:'Test source'};
+const weekly=parseWeeklyPublisher(testSource,recurringHtml,'2026-12-31');
+assert.deepEqual(weekly.map(x=>x.event_date),['2026-12-31','2027-01-07','2027-01-14']);
+assert.ok(weekly.every(r=>r.time==='19:00'&&r.frequency==='weekly'));
+assert.equal(parseWeeklyPublisher(testSource,recurringHtml,'2027-01-15').length,0);
+assert.equal(parseWeeklyPublisher(testSource,recurringHtml.replace('Every week on Thursday','Every week'),today).length,0);
+assert.equal(parseWeeklyPublisher(testSource,recurringHtml.replace('7 - 9 p.m.','11 - 1 p.m.'),today).length,0);
+const pub=weekly.map(r=>({...r,frequency:'one-time'}));markPublishedWeekly(pub);assert.ok(pub.every(r=>r.frequency==='weekly'));
+const canonical={...weekly[0],external_id:'existing-trivia',title:'Trivia Night',_venue:'Stones Throw Brewery, Bellingham'};
+assert.equal(c.dedupeEvents([weekly[0]],[canonical]).length,0);
+assert.equal(c.dedupeEvents([weekly[0]],[{...canonical,_venue:'Different Brewery, Bellingham'}]).length,1);
+const nv=DISCOVERY_SOURCES.find(s=>s.id==='north-van-rec'),nvHtml='<h1>Parent Participation Playtime</h1><div class="views-field views-field-nothing"><span>Date: </span><span>Jan 3, 2027</span></div><div class="views-field views-field-field-pm-location"><span>Location: </span><strong>Ron Andrews Community Recreation Centre</strong></div><table><tr><td class="views-field-field-pm-date-1">January 3</td><td class="views-field-field-pm-date-2">10:30am - 5:30pm</td></tr></table>';
+const nvDate=new Date();nvDate.setUTCDate(nvDate.getUTCDate()+3);const mo=new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(nvDate),long=new Intl.DateTimeFormat('en-US',{month:'long',timeZone:'UTC'}).format(nvDate),nvFuture=nvHtml.replace('Jan 3, 2027',mo+' '+nvDate.getUTCDate()+', '+nvDate.getUTCFullYear()).replace('January 3',long+' '+nvDate.getUTCDate());
+assert.equal(parseDiscoveryPage(nv,nvFuture,nv.seeds[0])[0].time,'10:30');
+const templateSource=DISCOVERY_SOURCES.find(s=>s.id==='white-rock-tourism'), dt=nvDate.toISOString().slice(0,10).replace(/-/g,'');
+const exportHtml='<a href="https://www.google.com/calendar/event?action=TEMPLATE&amp;dates='+dt+'T100000/'+dt+'T120000&amp;text=Concert&amp;location=Memorial%20Park%2C%20White%20Rock&amp;ctz=America%2FVancouver">Calendar</a>';
+assert.equal(parseDiscoveryPage(templateSource,exportHtml,'https://explorewhiterock.com/event/concert/')[0].time,'10:00');
+assert.equal(parseDiscoveryPage(templateSource,exportHtml.replace(dt+'T120000','20990101T120000'),'https://explorewhiterock.com/event/concert/').length,0);
+reportSource('Test',testSource,weekly);reportSource('Test',{id:'denied',name:'Denied'},[],['HTTP 403']);
+assert.equal(healthSnapshot().find(r=>r.id==='denied').status,'access-denied');
+console.log('PASS v10.9: 35 separate place records, recurrence expiry, stable dedupe, explicit program dates, exact calendar exports and health status.');

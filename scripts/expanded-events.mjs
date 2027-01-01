@@ -1,3 +1,4 @@
+import {reportSource} from './source-health.mjs';
 // Public publisher calendars; no paid API requests, credentials or dependencies.
 import { createHash } from 'node:crypto';
 const WHATCOM=['Lynden','Bellingham','Ferndale','Blaine','Everson','Nooksack','Sumas','Deming'];
@@ -178,4 +179,4 @@ async function fetchSource(s,today){const html=await get(s.feed||s.url);let rows
  else if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
  else {rows=parseExpanded(s,html,today);if(s.pagination){const extra=links(html,s.url,'/events/list/page/').filter(u=>/\/page\/[23]\//.test(u)).slice(0,2);rows.push(...await pool(extra,2,async u=>parseExpanded(s,await get(u),today,u)));}}
  console.log('Expanded '+s.name+' ['+s.id+']: '+rows.length+' candidates');return rows;}
-export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{return await fetchSource(s,today)}catch(e){console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}
+export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{const r=await fetchSource(s,today);reportSource('Expanded events',s,r);return r}catch(e){reportSource('Expanded events',s,[],[e]);console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}

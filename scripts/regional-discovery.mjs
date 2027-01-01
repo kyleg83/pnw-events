@@ -1,6 +1,7 @@
 // v10.8 source expansion. No APIs, credentials, fabricated occurrences, or paid services.
 // v10.8.1: conservative, publisher-specific public HTML extraction and source health.
 import { createHash } from 'node:crypto';
+import { reportSource } from './source-health.mjs';
 import { qualityReason } from './event-quality.mjs';
 const WHATCOM = ['Lynden','Bellingham','Ferndale','Blaine','Everson','Nooksack','Sumas','Deming'];
 const SKAGIT = ['Mount Vernon','Burlington','Anacortes','Sedro-Woolley','La Conner','Concrete','Hamilton','Lyman'];
@@ -19,8 +20,8 @@ export const DISCOVERY_SOURCES = [
   src('metro-yo','Yo! Vancouver Events','https://www.yovancouver.com/en/events','BC',BC,['/en/event/'],{listingPages:['vancouver','richmond','burnaby-new-westminster','surrey-white-rock','tri-cities','north-shore','delta-tsawwassen','langley','maple-ridge-pitt-meadows'].map(city=>'https://www.yovancouver.com/en/events/'+city)}),
   src('white-rock-tourism','Explore White Rock Events','https://explorewhiterock.com/featured-events/','BC',['White Rock'],['/event/','/events/'],{localVenue:true,listingPages:['https://explorewhiterock.com/events-calendar/']}),
   src('burnaby-city','City of Burnaby Events','https://www.burnaby.ca/recreation-and-arts/events','BC',['Burnaby'],['/recreation-and-arts/events/'],{localVenue:true,listingPages:['https://www.burnaby.ca/recreation-and-arts/events?page=1']}),
-  src('pitt-meadows-city','City of Pitt Meadows Events','https://www.pittmeadows.ca/events','BC',['Pitt Meadows','Maple Ridge'],['/our-community/events/community-calendar/','/events/']),
-  src('north-van-rec','North Vancouver Recreation & Culture','https://www.nvrc.ca/notices-events-blog/events-calendar','BC',['North Vancouver'],['/notices-events-blog/events/','/news-stories-events/'],{localVenue:true}),
+  src('pitt-meadows-city','City of Pitt Meadows Events','https://www.pittmeadows.ca/events','BC',['Pitt Meadows','Maple Ridge'],['/our-community/events/community-calendar/','/parks-recreation-and-culture/events/community-calendar/','/events/']),
+  src('north-van-rec','North Vancouver Recreation & Culture','https://www.nvrc.ca/notices-events-blog/events-calendar','BC',['North Vancouver'],['/notices-events-blog/events/','/news-stories-events/','/programs-memberships/find-program/'],{localVenue:true,seeds:['https://www.nvrc.ca/programs-memberships/find-program/2-parent-participation-playtime-0-5yrs-ron-andrews-sunday-1030am','https://www.nvrc.ca/programs-memberships/find-program/lane-swim-ron-andrews-saturday-300-400pm','https://www.nvrc.ca/programs-memberships/find-program/leisure-lane-ron-andrews-sunday-900am-130pm']}),
   src('ridge-community','Maple Ridge/Pitt Meadows Community Services','https://www.comservice.bc.ca/events/list/','BC',['Maple Ridge','Pitt Meadows'],['/event/','/events/']),
   src('maple-ridge-downtown','Downtown Maple Ridge Events','https://members.downtownmapleridge.ca/events-calendar','BC',['Maple Ridge','Pitt Meadows'],['/events-calendar/Details/']),
   src('west-van-events','West Vancouver Events','https://westvancouver.com/events/','BC',['West Vancouver','North Vancouver','Vancouver'],['/events/'])
@@ -159,6 +160,20 @@ function htmlNodes(source,html,base,listingSet){
       if(dt)out.push(cardNode(title,dt,venue,city,base,attr(image,'src'),''));
     }
   }
+  if(source.id==='north-van-rec'&&!listingSet.has(base)&&new URL(base).pathname.startsWith('/programs-memberships/find-program/')){
+    const title=tagText(html,'h1');
+    const label=classText(html,'views-field-nothing').match(/^Date:\s*([A-Za-z]{3}) (\d{1,2}), (20\d{2})$/);
+    const loc=classText(html,'views-field-field-pm-location').replace(/^Location:\s*/,'');
+    if(label&&loc&&title){
+      const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(label[1])+1;
+      const date=label[3]+'-'+String(mo).padStart(2,'0')+'-'+label[2].padStart(2,'0');
+      for(const [,tr] of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+        const d=classText(tr,'views-field-field-pm-date-1'),t=clock(classText(tr,'views-field-field-pm-date-2').split(/\s*[-–—]\s*/)[0]);
+        const actual=new Date(date+'T00:00Z'),expected=Number.isFinite(+actual)&&new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',timeZone:'UTC'}).format(actual);
+        if(mo&&expected===d&&t)out.push(cardNode(title,date+'T'+t,loc,'North Vancouver',base,'','Published recreation program date. Registration or fees may apply.'));
+      }
+    }
+  }
   if(source.id==='metro-active'&&listingSet.has(base)){
     // The public upcoming list prints weekday + month/day. Require weekday agreement
     // and a unique matching occurrence within the next 180 days, never a date range.
@@ -178,6 +193,23 @@ function htmlNodes(source,html,base,listingSet){
   }
   return out;
 }
+function calendarTemplateNodes(source,html,base,listingSet){
+  if(listingSet.has(base))return [];
+  const out=[];
+  for(const m of html.matchAll(/<a\b([^>]+)>/gi)){
+    let u;try{u=new URL(attr(m[1],'href').replace(/&amp;/gi,'&'),base)}catch{continue}
+    if(!['www.google.com','calendar.google.com'].includes(u.hostname)||!u.pathname.startsWith('/calendar/event')||u.searchParams.get('action')!=='TEMPLATE')continue;
+    const date=u.searchParams.get('dates')?.split('/'),name=u.searchParams.get('text'),venue=u.searchParams.get('location');
+    // Exact date-only or same-day timed entries. A continuous multi-day range is not a schedule.
+    if(!date||!name||!venue||date.length!==2||date.some(d=>!/^20\d{6}(?:T\d{6}Z?)?$/.test(d)))continue;
+    if(date[0].slice(0,8)!==date[1].slice(0,8))continue;
+    const raw=date[0],d=raw.slice(0,4)+'-'+raw.slice(4,6)+'-'+raw.slice(6,8)+(raw.includes('T')?'T'+raw.slice(9,11)+':'+raw.slice(11,13)+':'+raw.slice(13,15)+(raw.endsWith('Z')?'Z':''):'');
+    if(raw.includes('T')&&!raw.endsWith('Z')&&!/^(?:America\/(?:Vancouver|Los_Angeles)|US\/Pacific)$/.test(u.searchParams.get('ctz')||''))continue;
+    const city=cityToken(venue,source);
+    if(city)out.push(cardNode(name,d,venue,city,base,'','Publisher calendar export; confirm details at source.'));
+  }
+  return out;
+}
 export function parseDiscoveryPage(source,html,base=source.url){
   return parse(source,html,base,new Set([source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url))));
 }
@@ -192,7 +224,8 @@ function parse(source,html,base,listingSet){
   }
   if(!nodes.length)nodes.push(...htmlNodes(source,html,base,listingSet));
   if(source.chamber&&!nodes.length&&!listingSet.has(base)){const x=chamberNode(html,base);if(x)nodes.push(x)}
-  return nodes.map(x=>row(source,x,base,listingSet)).filter(Boolean);
+  const parsed=nodes.map(x=>row(source,x,base,listingSet)).filter(Boolean);
+  return parsed.length?parsed:calendarTemplateNodes(source,html,base,listingSet).map(x=>row(source,x,base,listingSet)).filter(Boolean);
 }
 function details(source,html,base,listingSet){
   const out=new Set();
@@ -217,13 +250,13 @@ async function get(url){
 async function pool(items,limit,fn){let i=0;const out=[];await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){console.warn('v10.8 publisher skipped: '+e.message);out[j]=[]}}}));return out.flat()}
 export async function fetchDiscoveryEvents(){
   const rows=await pool(DISCOVERY_SOURCES,3,async source=>{
-    const list=[source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url)),listingSet=new Set(list),links=new Set(),found=[],failures=[];let successful=0;
+    const list=[source.url,...(source.listingPages||[])].map(u=>absolute(u,source.url)),listingSet=new Set(list),links=new Set(source.seeds||[]),found=[],failures=[];let successful=0;
     for(const url of list){try{const html=await get(url);successful++;found.push(...parse(source,html,url,listingSet));details(source,html,url,listingSet).forEach(u=>links.add(u))}
       catch(e){failures.push(e.message);console.warn(source.name+' listing skipped: '+e.message);if(/HTTP (403|429)/.test(e.message))break}}
-    const additional=await pool((found.length&&['metro-yo','metro-active','whatcalendar'].includes(source.id)?[]:[...links].slice(0,20)),2,async url=>parse(source,await get(url),url,listingSet));
+    const additional=await pool((failures.some(x=>/HTTP (403|429)/.test(x))?[]:found.length&&['metro-yo','metro-active','whatcalendar'].includes(source.id)?[]:[...links].slice(0,20)),2,async url=>{try{return parse(source,await get(url),url,listingSet)}catch(e){failures.push(e.message);return []}});
     found.push(...additional);
     const count=new Set(found.map(r=>r.external_id)).size;
-    console.log('Source health '+JSON.stringify({id:source.id,name:source.name,status:count?'retrieving':successful?'no-eligible-events':failures.some(x=>/HTTP (403|429)/.test(x))?'access-denied':'unavailable',candidates:count,listingPages:successful,detailLinks:links.size,errors:failures}));
+    reportSource('Regional discovery',source,found,failures,{listingPages:successful,detailLinks:links.size});
     console.log('v10.8.1 '+source.name+': '+count+' structured candidates');
     return found;
   });
