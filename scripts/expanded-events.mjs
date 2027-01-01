@@ -8,6 +8,14 @@ const SPORTS='Races, Cycling & Sports', ARTS='Theater & Comedy';
 const RACE='Races & Running', THEATER='Theater & Performing Arts', COMEDY='Comedy & Improv', CYCLE='Cycling & Mountain Biking', SPORT='Community Sports', SCHOOL='School & College Performances';
 const src=(id,name,url,type,category,country,cities,extra={})=>({id,name,url,type,category,country,cities,group:[RACE,CYCLE,SPORT].includes(category)?SPORTS:category===SCHOOL?'Local Colleges':ARTS,...extra});
 export const EXPANDED_SOURCES=[
+ src('firehouse-arts','FireHouse Arts & Events Center','https://firehouse-aec.com/events','sqsp',THEATER,'US',['Bellingham'],{venue:'FireHouse Arts & Events Center, Bellingham, WA',fixedCategory:THEATER,filter:'theatre|theater|concert|jazz|music|dance|performance|ensemble'}),
+ src('gbrc-races','Greater Bellingham Running Club','https://www.gbrc.net/events-calendar/','gbrc',RACE,'US',WHATCOM,{fixedCategory:RACE}),
+ src('langley-minor-hockey','Langley Minor Hockey Association','https://www.langleyminorhockey.ca/calendar-1','sqsp',SPORT,'CA',['Langley'],{venue:'Langley, BC',fixedCategory:SPORT,filter:'tournament|Langley Cup',rangeOnly:true}),
+ src('chilliwack-minor-hockey','Chilliwack Minor Hockey Association','https://chilliwackminorhockey.msa4.rampinteractive.com/content/home-tournaments','hockey_ranges',SPORT,'CA',['Chilliwack'],{venue:'Chilliwack, BC',fixedCategory:SPORT}),
+ src('onstage-school-theatre','OnStage Direct – Secondary School Theatre','https://www.onstagedirect.com/buy/main-info.action','school_ticket',SCHOOL,'CA',BC,{group:'High Schools',fixedCategory:SCHOOL,pattern:'/buy/event_info.action'}),
+ src('lchs-performances','Lynden Christian High School','https://www.lyncs.org/calendar/','lchs_performances',SCHOOL,'US',['Lynden'],{group:'High Schools',fixedCategory:SCHOOL,venue:'Lynden Christian High School, Lynden, WA'}),
+ src('lincoln-theatre','Lincoln Theatre','https://lincolntheatre.org/calendar','lincoln_calendar',THEATER,'US',['Mount Vernon'],{venue:'Lincoln Theatre, Mount Vernon, WA',fixedCategory:THEATER}),
+ src('anacortes-community-theatre','Anacortes Community Theatre','https://acttheatre.com/current-shows/','act_runs',THEATER,'US',['Anacortes'],{venue:'Anacortes Community Theatre, Anacortes, WA',fixedCategory:THEATER}),
  src('skagit-race-calendar','Skagit Race Calendar','https://skagitracecalendar.com/','race_list',RACE,'US',US),
  src('runguides-vancouver','RunGuides Vancouver','https://www.runguides.com/vancouver/runs','schema',RACE,'CA',BC),
  src('bc-athletics-races','BC Athletics','https://www.bcathletics.org/CalendarResults/','bc_races',RACE,'CA',BC),
@@ -57,7 +65,7 @@ function row(source,e,today=pacific()) {
  const town=e.town||cityIn(e.location,source.cities)||(source.venue&&source.cities.length===1?source.cities[0]:'');
  if(!source.cities.includes(town))return null;
  const title=text(e.title), location=text(e.location||source.venue||'');
- const category=classify(title,e.description,source.category,source.classifyOnly);
+ const category=source.fixedCategory||classify(title,e.description,source.category,source.classifyOnly);
  if(!category)return null;
  const image=e.image?url(e.image,source.url):'';
  const price=e.price!==null&&e.price!==undefined&&e.price!==''&&Number.isFinite(+e.price)&&+e.price>=0?+e.price:0;
@@ -67,7 +75,7 @@ function row(source,e,today=pacific()) {
 }
 function htmlAttr(s,name) {return s.match(new RegExp('(?:^|\\s)'+name+'\\s*=\\s*["\']([^"\']*)["\']','i'))?.[1]||''}
 function tagByClass(s,cls,tag='(?:span|p|div|h[1-6]|a)') {const m=s.match(new RegExp('<('+tag+')\\b[^>]*class=["\'][^"\']*\\b'+cls+'\\b[^"\']*["\'][^>]*>([\\s\\S]*?)<\\/\\1>','i'));return m?text(m[2]):'';}
-function links(s,base,pattern) {const set=new Set();for(const m of s.matchAll(/<a\b([^>]*?)>/gi)){const v=url(text(htmlAttr(m[1],'href')),base);try{if(v&&new URL(v).hostname===new URL(base).hostname&&new URL(v).pathname.startsWith(pattern)&&new URL(v).pathname!==pattern){const u=new URL(v);u.hash='';set.add(u.href)}}catch{}}return [...set];}
+function links(s,base,pattern) {const set=new Set();for(const m of s.matchAll(/<a\b([^>]*?)>/gi)){const v=url(text(htmlAttr(m[1],'href')),base);try{if(v&&new URL(v).hostname===new URL(base).hostname&&new URL(v).pathname.startsWith(pattern)&&(new URL(v).pathname!==pattern||new URL(v).search)){const u=new URL(v);u.hash='';set.add(u.href)}}catch{}}return [...set];}
 function schemaNodes(html) {const out=[];function visit(v){if(!v||typeof v!=='object')return;if(Array.isArray(v)){v.forEach(visit);return;}const ts=[v['@type']].flat();if(ts.some(t=>typeof t==='string'&&/(?:^|\/)\w*Event$/i.test(t)))out.push(v); for(const [k,a] of Object.entries(v))if(!['location','organizer','offers','image'].includes(k))visit(a);}
  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{visit(JSON.parse(m[1]))}catch{}}return out;}
 function schemaRows(source,html,base,today) {return schemaNodes(html).map(x=>{
@@ -89,11 +97,85 @@ function galleryRows(source,html,today){const out=[];for(const m of html.matchAl
 function chilliwackRows(source,html,today){const out=[];for(const m of html.matchAll(/<h2\b[^>]*>\s*<a\b([^>]*href=["'][^"']*\/events\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>\s*<\/h2>\s*<p\b[^>]*>([\s\S]*?)<\/p>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)){const title=text(m[2]),venue=text(m[3]),dates=text(m[4]),date=humanDate(dates);if(!date)continue;out.push(row(source,{title,date,time:'Check link',location:venue+', Chilliwack Cultural Centre, Chilliwack, BC',url:url(text(htmlAttr(m[1],'href')),source.url),description:'Published dates: '+dates},today));}return out.filter(Boolean);}
 function mbtDetails(source,html,base,today){const title=tagByClass(html,'c-masthead__title'),stamp=tagByClass(html,'c-masthead__time');if(!title||!stamp)return [];const date=humanDate(stamp),time=timeText(stamp);if(!date)return [];const image=html.match(/<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1]||'';return [row(source,{title,date,time,location:source.venue,url:base,image},today)].filter(Boolean);}
 function icalRows(source,raw,today){if(!/^BEGIN:VCALENDAR/m.test(raw))throw Error('Not a calendar');const parsed=raw.replace(/\r?\n[ \t]/g,'');const out=[];for(const m of parsed.matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/g)){const values={};for(const ln of m[1].split(/\r?\n/)){const p=ln.indexOf(':');if(p<0)continue;const key=ln.slice(0,p).split(';')[0];values[key]=ln.slice(p+1).replace(/\\[nN]/g,' ').replace(/\\([,;\\])/g,'$1');}if(/CANCELLED/i.test(values.STATUS||''))continue;const dt=values.DTSTART?.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);if(!dt)continue;const stamp=dt[1]+'-'+dt[2]+'-'+dt[3]+(dt[4]?'T'+dt[4]+':'+dt[5]+':'+dt[6]+(dt[7]||''):'');const d=isoDate(stamp);if(!d)continue;out.push(row(source,{title:values.SUMMARY,...d,location:values.LOCATION,url:url(values.URL||source.url,source.url),description:values.DESCRIPTION},today));}return out.filter(Boolean);}
-export function parseExpanded(source,html,today=pacific(),base=source.url){switch(source.type){case 'schema':case 'details':return schemaRows(source,html,base,today);case 'race_list':return raceRows(source,html,today);case 'bc_races':return bcRaceRows(source,html,today);case 'sports_table':return tableRows(source,html,today);case 'wwu_theatre':return campusRows(source,html,today);case 'comedy_cards':return comedyRows(source,html,today);case 'gallery':return galleryRows(source,html,today);case 'chilliwack':return chilliwackRows(source,html,today);case 'mbt':return mbtDetails(source,html,base,today);case 'ics_export':return icalRows(source,html,today);default:return [];}}
+/* v10.5: only publisher-dated events and public showtimes; never extrapolate recurrence. */
+function rangedDate(value) {
+ const t=text(value).replace(/(\d)(st|nd|rd|th)\b/gi,'$1');
+ const start=t.match(/\b([A-Za-z]+)\s+(\d{1,2})\s*[-–—]\s*(?:[A-Za-z]+\s+)?\d{1,2},?\s+(20\d{2})\b/);
+ return start?humanDate(start[1]+' '+start[2]+', '+start[3]):humanDate(t);
+}
+function sqspRows(s,html,today){
+ const out=[];
+ for(const m of html.matchAll(/<article\b[^>]*class=["'][^"']*\beventlist-event--upcoming\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)){
+  const body=m[1], a=body.match(/<a\b([^>]*class=["'][^"']*\beventlist-title-link\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i);
+  if(!a)continue; const title=text(a[2]);if(s.filter&&!new RegExp(s.filter,'i').test(title))continue;
+  const times=[...body.matchAll(/<time\b([^>]*?)>([\s\S]*?)<\/time>/gi)];
+  const dt=times.find(x=>/\bevent-date\b/.test(htmlAttr(x[1],'class'))), tm=times.find(x=>/event-time-localized(?:-start)?\b/.test(htmlAttr(x[1],'class')));
+  const date=htmlAttr(dt?.[1]||'','datetime').slice(0,10); if(!isoDate(date))continue;
+  const t=timeText(text(tm?.[2]||''));const img=body.match(/<img\b([^>]*?)>/i)?.[1]||'';
+  const image=htmlAttr(img,'data-src')||htmlAttr(img,'src'); const description=s.rangeOnly?'Tournament opening; see publisher for venue, full schedule and spectator access.':'Published performance at FireHouse.';
+  const eventUrl=url(text(htmlAttr(a[1],'href')),s.url);
+  out.push(row(s,{title,date,time:s.rangeOnly?'Check link':t,location:s.venue,url:eventUrl,image:s.rangeOnly||/firehouse_icon|logo/i.test(image)?'':image,description},today));
+ }return out.filter(Boolean);
+}
+function gbrcRows(s,html,today){
+ const out=[];
+ for(const m of html.matchAll(/<div\b[^>]*class=["'][^"']*\bgbrc-event\b[^"']*["'][^>]*>([\s\S]*?)(?=<div\b[^>]*class=["'][^"']*\bgbrc-event\b|$)/gi)){
+  const b=m[1], l1=b.match(/<div\b[^>]*class=["'][^"']*\bevent-line1\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i), l2=tagByClass(b,'event-line2');
+  const a=l1?.[1].match(/<a\b([^>]*?)>([\s\S]*?)<\/a>/i), d=l2.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\s+at\s+(.+)/i);
+  if(!a||!d||!/^Race\b/i.test(l2))continue;
+  const loc=l2.split('·')[1]?.trim();if(!loc||/\d{1,2}\/\d{1,2}\//.test(loc))continue;
+  const explicit=loc.match(/(?:^|[ ,])([A-Za-z -]+),\s*WA\b/i)?.[1]||'';const town=[...s.cities].sort((a,b)=>b.length-a.length).find(c=>norm(explicit).endsWith(norm(c)))||cityIn(loc,s.cities);if(!town)continue;
+  const title=text(a[2]).replace(/^GBRC\s+/i,'').replace(/\s+is now a fundraiser for.*$/i,'');
+  out.push(row(s,{title,date:validDate(d[3],+d[1],+d[2]),time:timeText(d[4]),town,location:loc,url:url(text(htmlAttr(a[1],'href')),s.url),description:'Local running club race. See publisher for registration and charity details.'},today));
+ }return out.filter(Boolean);
+}
+function schoolTicketRows(s,html,base,today){
+ const x=schemaNodes(html).find(v=>v.name&&v.location?.name);if(!x||/cancel|postpon|reschedul/i.test(x.eventStatus||''))return [];
+ const l=x.location,a=l.address||{}, town=cityIn(a.addressLocality,s.cities);if(!town||!/(?:secondary school|high school|secondary\b)/i.test(l.name)||/middle school|elementary|junior high/i.test(l.name)||!/^BC$|British Columbia/i.test(a.addressRegion||''))return [];
+ const title=text(x.name), location=[l.name,a.streetAddress,a.addressLocality,a.addressRegion].filter(Boolean).join(', ');
+ const img=Array.isArray(x.image)?x.image[0]:x.image;
+ const out=[]; for(const m of text(html).matchAll(/\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+([A-Za-z]+\s+\d{1,2},\s+20\d{2})\s+at\s+(\d{1,2}:\d{2}\s*[AP]M)\b/gi)){
+  const date=humanDate(m[1]),time=timeText(m[2]);out.push(row(s,{title,date,time,town,location,url:base,image:typeof img==='string'?img:'',description:'Secondary school performance. See ticket page for seating and price.'},today));
+ }return [...new Map(out.filter(Boolean).map(r=>[r.external_id,r])).values()];
+}
+function lchsRows(s,html,base,today){
+ if(!/\bevent-cat-lynden-christian-high-school\b/.test(html)||!/\bevent-cat-performances\b/.test(html))return [];
+ const title=tagByClass(html,'post-title'),date=humanDate(tagByClass(html,'calendar-date')),time=timeText(tagByClass(html,'calendar-time'));
+ if(!title||!date||/\b(?:middle school|MS|[1-8](?:st|nd|rd|th) grade|5-12)\b/i.test(title))return [];
+ return [row(s,{title,date,time,location:s.venue,url:base,description:'High school performance; see school calendar for details.'},today)].filter(Boolean);
+}
+function lincolnRows(s,html,today){
+ const out=[];
+ for(const m of html.matchAll(/<td\b([^>]*\bdata-date=["'](20\d{2}-\d{2}-\d{2})["'][^>]*)>([\s\S]*?)<\/td>/gi)){
+  const date=m[2];if(!isoDate(date))continue;
+  for(const d of m[3].matchAll(/<div\b[^>]*class=["'][^"']*\bviews-field-title\b[^"']*["'][^>]*>[\s\S]*?<a\b([^>]*?)>([\s\S]*?)<\/a>[\s\S]*?<span\b[^>]*class=["'][^"']*\bdate-display-single\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)){
+   const title=text(d[2]);if(!/theatre|theater|concert|comedy|dance|opera|met live|stage|live in/i.test(title)||/^film:/i.test(title))continue;
+   out.push(row(s,{title,date,time:timeText(text(d[3])),location:s.venue,url:url(text(htmlAttr(d[1],'href')),s.url),description:'Published Lincoln Theatre performance or screening.'},today));
+  }
+ }return out.filter(Boolean);
+}
+function actRows(s,html,today){
+ const out=[];for(const m of html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>([\s\S]*?)(?=<h1\b|$)/gi)){
+  const range=text(m[1]),date=rangedDate(range),t=m[2].match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i);
+  if(!date||!t)continue;const title=text(t[1]).split(/\s+by\s+|\s+-\s+Book by/i)[0].trim();if(!title)continue;
+  out.push(row(s,{title,date,time:'Check link',location:s.venue,url:s.url,description:'Production run: '+range+'. Opening date only; check tickets for individual showtimes.'},today));
+ }return out.filter(Boolean);
+}
+function hockeyRangeRows(s,html,today){
+ const out=[];for(const m of html.matchAll(/<li\b[^>]*>\s*<strong\b[^>]*>([^<]+)<\/strong>\s*<ul\b[^>]*>\s*<li\b[^>]*>([\s\S]*?)<\/li>/gi)){
+  const title=text(m[1]),range=text(m[2]);if(!/^Date:/i.test(range))continue;const date=rangedDate(range);if(!date)continue;
+  out.push(row(s,{title,date,time:'Check link',location:s.venue,url:s.url,description:range+'. Tournament opening; confirm game schedule, venue and spectator access with organizer.'},today));
+ }return out.filter(Boolean);
+}
+
+export function parseExpanded(source,html,today=pacific(),base=source.url){switch(source.type){case 'sqsp':return sqspRows(source,html,today);case 'gbrc':return gbrcRows(source,html,today);case 'school_ticket':return schoolTicketRows(source,html,base,today);case 'lchs_performances':return lchsRows(source,html,base,today);case 'lincoln_calendar':return lincolnRows(source,html,today);case 'act_runs':return actRows(source,html,today);case 'hockey_ranges':return hockeyRangeRows(source,html,today);case 'schema':case 'details':return schemaRows(source,html,base,today);case 'race_list':return raceRows(source,html,today);case 'bc_races':return bcRaceRows(source,html,today);case 'sports_table':return tableRows(source,html,today);case 'wwu_theatre':return campusRows(source,html,today);case 'comedy_cards':return comedyRows(source,html,today);case 'gallery':return galleryRows(source,html,today);case 'chilliwack':return chilliwackRows(source,html,today);case 'mbt':return mbtDetails(source,html,base,today);case 'ics_export':return icalRows(source,html,today);default:return [];}}
 async function get(url){const r=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public event calendar sync)','Accept':'text/html,application/xhtml+xml,text/calendar,application/json;q=0.8'},signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error('HTTP '+r.status);return (await r.text()).slice(0,6_000_000);}
 async function pool(items,limit,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){out[j]=[];console.warn('Expanded calendar detail skipped: '+e.message)}}}));return out.flat();}
 async function fetchSource(s,today){const html=await get(s.feed||s.url);let rows=[];
- if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
+ if(s.type==='school_ticket'){const urls=links(html,s.url,s.pattern).filter(u=>/eventId=\d+$/.test(u)).slice(0,35);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
+ else if(s.type==='lchs_performances'){const urls=links(html,s.url,'/event/').filter(u=>/\/(?:hs-|all-hs-|9-12-)/.test(u)&&/musical|concert|performance|drama|play/.test(u)).slice(0,20);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
+ else if(s.type==='lincoln_calendar'){const [y,m]=today.split('-').map(Number);const urls=Array.from({length:3},(_,i)=>{const d=new Date(Date.UTC(y,m-1+i,1));return s.url+'?date='+d.toISOString().slice(0,7)});rows=await pool(urls,2,async u=>parseExpanded(s,await get(u),today,u));}
+ else if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
  else {rows=parseExpanded(s,html,today);if(s.pagination){const extra=links(html,s.url,'/events/list/page/').filter(u=>/\/page\/[23]\//.test(u)).slice(0,2);rows.push(...await pool(extra,2,async u=>parseExpanded(s,await get(u),today,u)));}}
  console.log('Expanded '+s.name+' ['+s.id+']: '+rows.length+' candidates');return rows;}
 export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{return await fetchSource(s,today)}catch(e){console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}
