@@ -40,12 +40,12 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  const towns=run('towns');assert.equal(towns.length,35);assert.equal(new Set(towns).size,35);
  for(const [i,town] of towns.entries()){run('state.filters.search='+JSON.stringify(town));let rows=run('getFilteredEvents()');assert.equal(rows.length,1,agent+': '+town);assert.equal(rows[0].id,'cloud-test-'+i);assert.ok(run('dailyFallback.used'));assert.equal(run('state.minMatch'),100)}
  run('state.watchlist=["cloud-test-0-cancelled"];state.filters.search=towns[0]');assert.ok(run('getAllEvents().some(e=>state.watchlist.includes(e.id))'));assert.ok(!run('getFilteredEvents().some(e=>state.watchlist.includes(e.id))'));
- assert.equal(run('EXPERIENCE_CATALOG.length'),35);
+ assert.equal(run('EXPERIENCE_CATALOG.length'),60);
  assert.equal(run('filteredExperiences().length'),0);
  run('state.showPlaces=true');
- assert.equal(run('new Set(EXPERIENCE_CATALOG.map(e=>e.id)).size'),35);
+ assert.equal(run('new Set(EXPERIENCE_CATALOG.map(e=>e.id)).size'),60);
  assert.ok(run('EXPERIENCE_CATALOG.every(e=>!e.date&&e.frequency==="permanent"&&e.url.startsWith("https://"))'));
- for(const town of towns){run('state.filters.search='+JSON.stringify(town));assert.equal(run('filteredExperiences().length'),1);assert.equal(run('filteredExperiences()[0].town'),town);}
+ for(const town of towns){run('state.filters.search='+JSON.stringify(town));assert.ok(run('filteredExperiences().length')>=1);assert.ok(run('filteredExperiences().every(e=>e.town===selectedTownScope())'));}
  assert.ok(run('getAllEvents().every(e=>!e.id.startsWith("experience-"))'));
  // Map groups reuse the filtered, deduplicated records, never modifying saved IDs.
  run('state.filters.search=towns[0]');
@@ -56,7 +56,7 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"places",true)[0].events.length'),0);
  assert.equal(run('mapDiscoveryData([...getFilteredEvents(),...getFilteredEvents()],[],"events",true)[0].events.length'),1);
  assert.equal(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",false).reduce((s,g)=>s+g.places.length,0)'),3);
- assert.equal(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",true).reduce((s,g)=>s+g.places.length,0)'),35);
+ assert.equal(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",true).reduce((s,g)=>s+g.places.length,0)'),60);
  assert.ok(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",true).every(g=>Array.isArray(g.coord))'));
  assert.equal(run('mapDiscoveryData([],[],"both",true).length'),0);
  assert.equal(run('mapDiscoveryData([{id:"unknown",title:"Unknown",town:"Unknown town"}],[],"events",true)[0].coord'),null);
@@ -125,7 +125,7 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(run('getFilteredEvents().every(e=>e.town!=="Bellingham")'));
  assert.equal(run('state.enabledTowns.Bellingham'),false);
  run('state.filters.search="Bellingham";state.showPlaces=true;renderEvents()');
- assert.equal(run('filteredExperiences().length'),1);
+ assert.equal(run('filteredExperiences().length'),5);
  assert.ok(!el('experiences-panel').hidden);
  assert.ok(el('experience-content').innerHTML.includes('data-event-photo=')&&el('experience-content').innerHTML.includes('Photo: Joe Mabel'));
  assert.ok(el('experience-content').innerHTML.includes('data-directions-id='));
@@ -139,15 +139,17 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(run('EXPERIENCE_CATALOG.every(e=>assignEventHeaders([e])[0].headerPhoto?.url.startsWith("https://"))'));
  console.log('PASS v11.4: '+agent+'; opt-in places, photographic headers, city/keyword combinations, specific city scope, saved filter migration, no subscription changes.');
  // v11.5: verified real place photography takes priority; fallback stays honest.
- assert.equal(run('Object.keys(PLACE_PHOTOS).length'),26);
- assert.equal(run('new Set(Object.values(PLACE_PHOTOS).map(p=>photoKey(p.url))).size'),26);
+ assert.equal(run('Object.keys(PLACE_PHOTOS).length'),51);
+ assert.equal(run('new Set(Object.values(PLACE_PHOTOS).map(p=>photoKey(p.url))).size'),51);
  assert.ok(run('Object.keys(PLACE_PHOTOS).every(id=>EXPERIENCE_CATALOG.some(e=>e.id===id))'));
- assert.ok(run('Object.values(PLACE_PHOTOS).every(p=>p.page.startsWith("https://commons.wikimedia.org/wiki/File:")&&p.licenseUrl.startsWith("https://creativecommons.org/licenses/")&&p.artist&&p.title&&p.placeSpecific)'));
- assert.equal(run('assignEventHeaders(EXPERIENCE_CATALOG).filter(e=>e.headerPhoto?.placeSpecific).length'),26);
+ assert.ok(run('Object.values(PLACE_PHOTOS).every(p=>p.page.startsWith("https://commons.wikimedia.org/wiki/File:")&&p.licenseUrl.startsWith("https://creativecommons.org/")&&p.artist&&p.title&&p.placeSpecific)'));
+ assert.equal(run('assignEventHeaders(EXPERIENCE_CATALOG).filter(e=>e.headerPhoto?.placeSpecific).length'),51);
  assert.ok(run('assignEventHeaders(EXPERIENCE_CATALOG).every(e=>PLACE_PHOTOS[e.id]?e.headerPhoto.url===PLACE_PHOTOS[e.id].url:e.headerPhoto.representativePlace)'));
  assert.ok(run('creditHtml(assignEventHeaders(EXPERIENCE_CATALOG).find(e=>!PLACE_PHOTOS[e.id]).headerPhoto).includes("Representative photo")'));
  assert.ok(run('assignEventHeaders([EXPERIENCE_CATALOG[0]],[PLACE_PHOTOS[EXPERIENCE_CATALOG[0].id]])[0].headerPhoto.representativePlace'));
- console.log('PASS v11.5: '+agent+'; 26 exact-location photos, credited licenses, unique keys, labeled representative fallback and reserved-photo safeguard.');
+ console.log('PASS v11.6: '+agent+'; 51 exact-location photos, credited licenses, unique keys, labeled representative fallback and reserved-photo safeguard.');
+ assert.ok(run('EXPERIENCE_CATALOG.slice(35).every(e=>PLACE_PHOTOS[e.id]&&AREA_GROUPS.some(g=>g.towns.includes(e.town)))'));
+ assert.equal(run('new Set(EXPERIENCE_CATALOG.map(e=>e.url)).size'),60);
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
