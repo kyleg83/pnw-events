@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v11.2</title>
+  <title>PNW Events &amp; Activities v11.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -74,7 +74,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.2</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.3</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -244,10 +244,11 @@
     </section>
 
     <section id="daily-fallback-banner" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap gap-2 items-center justify-between text-xs text-blue-900"><span id="daily-fallback-text"></span><button type="button" id="daily-fallback-toggle" class="font-bold underline text-blue-700"></button></section>
-    <section aria-label="Discovery view" class="flex items-center justify-between gap-3">
+    <section aria-label="Discovery view" class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-sm font-bold text-slate-700">Explore the area</span>
       <div class="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Result view">
         <button id="view-cards" type="button" aria-pressed="true" class="pnw-view-button rounded-lg border border-transparent px-4 py-2 text-xs font-bold text-slate-700">Cards</button>
+        <button id="view-recommended" type="button" aria-pressed="false" class="pnw-view-button rounded-lg border border-transparent px-3 sm:px-4 py-2 text-xs font-bold text-slate-700">For You</button>
         <button id="view-map" type="button" aria-pressed="false" class="pnw-view-button rounded-lg border border-transparent px-4 py-2 text-xs font-bold text-slate-700">Map</button>
       </div>
     </section>
@@ -276,7 +277,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.3 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -1394,6 +1395,7 @@
       cacheState();accountEpoch++;accountReady=false;accountLoad=null;
       stateOwner=owner;currentUser=user||null;state=loadState(owner);
       profileSettings=normalizeProfile({});profileLoadedFor='';tourUser='';firstSetup=false;
+      if(discoveryView==='recommended'){discoveryView='cards';updateDiscoveryControls();}
       eventPage=0;lastPageSignature='';
       closeAllOverlays();
       // Clear previous account's hidden DOM and sensitive form fields.
@@ -2066,18 +2068,23 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     }
     function setDiscoveryView(view){
       if(view==='map'&&discoveryView!=='map'&&discoveryLibraryFailed){discoveryLoad=null;discoveryLibraryFailed=false;}
-      discoveryView=view==='map'?'map':'cards';
-      const show=discoveryView==='map';
-      document.getElementById('view-cards').setAttribute('aria-pressed',String(!show));
-      document.getElementById('view-map').setAttribute('aria-pressed',String(show));
-      document.getElementById('map-panel').hidden=!show;
-      document.getElementById('events-container').hidden=show;
-      document.getElementById('experiences-panel').hidden=show;
+      if(view==='recommended'&&!requireAuth('Sign in free for personalized event recommendations.'))return;
+      discoveryView=['map','recommended'].includes(view)?view:'cards';
+      updateDiscoveryControls();
       renderEvents();
+    }
+    function updateDiscoveryControls(){
+      const showMap=discoveryView==='map';
+      for(const [id,view] of [['view-cards','cards'],['view-map','map'],['view-recommended','recommended']])
+        document.getElementById(id).setAttribute('aria-pressed',String(discoveryView===view));
+      document.getElementById('map-panel').hidden=!showMap;
+      document.getElementById('events-container').hidden=showMap;
+      document.getElementById('experiences-panel').hidden=discoveryView!=='cards';
     }
     function initDiscovery(){
       document.getElementById('view-map').addEventListener('click',()=>setDiscoveryView('map'));
       document.getElementById('view-cards').addEventListener('click',()=>setDiscoveryView('cards'));
+      document.getElementById('view-recommended').addEventListener('click',()=>setDiscoveryView('recommended'));
       document.getElementById('map-kind').addEventListener('change',e=>{discoveryKind=e.target.value;discoveryTown='';discoveryPage=0;renderEvents();});
       document.getElementById('map-town').addEventListener('change',e=>{discoveryTown=e.target.value;discoveryPage=0;renderMapList();if(discoveryMap){syncDiscoveryMap();const g=discoveryGroups.find(g=>g.town===discoveryTown);if(g?.coord)discoveryMap.setView(g.coord,12);else fitDiscoveryMap();}});
       document.getElementById('map-reset').addEventListener('click',()=>{discoveryTown='';discoveryPage=0;renderMapList();syncDiscoveryMap();fitDiscoveryMap();});
@@ -2250,8 +2257,65 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       return cap >= 500 ? list : list.slice(0, cap);
     }
 
+    // Local-only recommendations over the existing filtered and deduplicated event set.
+    // No network requests, new personal data, database writes or paid ranking service.
+    function recommendedEvents(items,limit=8){
+      if(!currentUser||!accountReady||!limit)return [];
+      const savedIds=new Set(state.watchlist),savedGroups=new Set(),savedCats=new Map(),savedTowns=new Map();
+      const bump=(map,key)=>{if(key)map.set(key,(map.get(key)||0)+1);};
+      for(const ev of getAllEvents()){
+        if(!savedIds.has(ev.id))continue;
+        const key=ev.browseKey&&!ev.browseKey.startsWith('row:')?ev.browseKey:ev.id;
+        if(savedGroups.has(key))continue;
+        savedGroups.add(key);bump(savedCats,ev.category);bump(savedTowns,ev.town);
+      }
+      const slider=cat=>Number.isFinite(state.categorySliders[cat])?state.categorySliders[cat]:100;
+      const values=Object.values(state.categorySliders).filter(v=>Number.isFinite(v)&&v>0);
+      const top=values.length?Math.max(...values):100,low=values.length?Math.min(...values):100;
+      const audiences=state.preferredAudiences||[],seen=new Set(),ranked=[];
+      for(const ev of items){
+        if(calendarNotice(ev)||!ev.date)continue;
+        const key=ev.browseKey&&!ev.browseKey.startsWith('row:')?ev.browseKey:ev.id;
+        if(seen.has(key))continue;seen.add(key);
+        const saved=savedIds.has(ev.id)||savedGroups.has(key);
+        const cat=Math.min(slider(ev.category),slider(EXPANDED_CATEGORY_PARENTS[ev.category]),slider(ev.originalCategory));
+        const reasons=[];
+        // A category is a top interest only if the member has actually differentiated weights.
+        let score=Math.max(0,cat)*0.24;
+        if(top>low&&cat===top)reasons.push('Matches a top interest');
+        if(savedCats.has(ev.category)){
+          score+=Math.min(22,12+savedCats.get(ev.category)*2);
+          reasons.push('Similar category to saved events');
+        }
+        if(savedTowns.has(ev.town)){score+=Math.min(12,7+savedTowns.get(ev.town));reasons.push('Town you have saved events in');}
+        if(audiences.length&&audiences.some(a=>getEventAudiences(ev).has(a))){score+=8;reasons.push('Matches your selected audience');}
+        const drive=driveEstimate(ev);
+        if(drive!==null){score+=Math.max(0,18-drive/5);if(drive<=30)reasons.push('Within ~'+drive+' min by city estimate'+routeWaitNote(ev));}
+        const days=Math.round((Date.parse(ev.date+'T00:00:00Z')-Date.parse(todayISO(eventRegion(ev))+'T00:00:00Z'))/86400000);
+        if(Number.isFinite(days)&&days>=0){score+=Math.max(0,18-days*1.3);if(days<=7)reasons.push(days===0?'Happening today':'Coming up this week');}
+        // Only positively identified free admission earns a nudge; unknown prices are neutral.
+        if(Number(ev.price)===0&&/\b(?:free admission|free to attend|no admission charge|admission is free)\b/i.test(ev.desc||'')&&!/^Price: Check publisher|\b(?:no|not) free admission\b/i.test(ev.desc||'')){score+=4;reasons.push('Free admission');}
+        if(saved)score-=100; // prioritize new discoveries; saved events remain eligible if few match
+        ranked.push({ev,score,saved,reasons: saved?['Already saved',...reasons]:reasons.length?reasons:['Matches your current filters']});
+      }
+      ranked.sort((a,b)=>b.score-a.score||a.ev.date.localeCompare(b.ev.date)||String(a.ev.time||'').localeCompare(String(b.ev.time||''))||String(a.ev.id).localeCompare(String(b.ev.id)));
+      const chosen=[],categories=new Map(),towns=new Map(),chosenKeys=new Set();
+      const take=r=>{chosen.push(r);chosenKeys.add(r.ev.id);bump(categories,r.ev.category);bump(towns,r.ev.town);};
+      // Keep variety without artificially expanding the member's filters.
+      for(const r of ranked){if(chosen.length>=limit)break;if(!r.saved&&(categories.get(r.ev.category)||0)<2&&(towns.get(r.ev.town)||0)<3)take(r);}
+      for(const r of ranked){if(chosen.length>=limit)break;if(!chosenKeys.has(r.ev.id))take(r);}
+      return chosen;
+    }
+    function renderRecommendations(items,container){
+      const picks=recommendedEvents(items);
+      const reasons=new Map(picks.map(r=>[r.ev.id,r.reasons]));
+      const cards=assignEventHeaders(picks.map(r=>r.ev));
+      container.innerHTML='<section class="space-y-3" aria-label="Personalized recommendations"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold text-slate-900">Recommended for You</h2><p class="text-xs text-slate-600">Based on your current filters, interests, saved events and starting city. No extra tracking.</p></div><button type="button" data-all-event-cards class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-blue-700">See all events</button></div>'+
+        (cards.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">'+cards.map(ev=>buildCardHtml(ev,reasons.get(ev.id))).join('')+'</div>':'<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No suggested activities match your current filters. Switch to Cards to see all matching listings, or change your filters.</div>')+'</section>';
+    }
+
     // Render Card HTML (all dynamic fields escaped)
-    function buildCardHtml(ev) {
+    function buildCardHtml(ev,recommendationReasons=[]) {
       const savedId = savedAliasId(ev);
       const saved = state.watchlist.includes(savedId);
       const priceLabel = ev.price > 0 ? `${ev.price}` : /^Price: Check publisher./i.test(ev.desc||'') ? 'Check price' : 'Free';
@@ -2280,6 +2344,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
             </div>
             <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(eventDateLabel(ev.date))} ${ev.time ? '&bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}</p>
               ${driveHtml(ev)}
+            ${Array.isArray(recommendationReasons)&&recommendationReasons.length?`<p class="text-[11px] font-semibold bg-blue-50 text-blue-900 rounded-lg px-2.5 py-1.5">${escapeHtml(recommendationReasons.slice(0,2).join(' · '))}</p>`:''}
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
@@ -2300,6 +2365,10 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       if(fb){fb.classList.toggle('hidden',!dailyFallback.available);document.getElementById('daily-fallback-text').textContent=dailyFallback.used?'No results matched your usual preferences. Showing '+dailyFallback.available+' available activities in '+dailyFallback.town+' today; saved preferences are unchanged.':'Other activities are available in '+dailyFallback.town+' today, outside your saved preferences.';document.getElementById('daily-fallback-toggle').textContent=dailyFallback.used?'Use my preferences only':'Show available activities';}
 
       if(discoveryView==='map'){renderDiscovery(items);return;}
+      if(discoveryView==='recommended'){
+        if(currentUser){renderRecommendations(items,container);return;}
+        discoveryView='cards';updateDiscoveryControls();
+      }
 
       const sig=JSON.stringify(state.filters)+'|'+items.length+'|'+(items[0]?.id||'')+'|'+(items.at(-1)?.id||'');
       if(sig!==lastPageSignature){eventPage=0;lastPageSignature=sig;}
@@ -2723,6 +2792,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       });
       // Delegated events grid clicks (auth gate, star & social modal)
       const onEventResultClick = e => {
+        if(e.target.closest('[data-all-event-cards]')){setDiscoveryView('cards');return;}
         if (e.target.closest('[data-open-auth]')) {
           requireAuth('');
           return;
