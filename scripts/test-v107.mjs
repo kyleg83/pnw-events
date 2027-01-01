@@ -127,7 +127,7 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  run('state.filters.search="Bellingham";state.showPlaces=true;renderEvents()');
  assert.equal(run('filteredExperiences().length'),1);
  assert.ok(!el('experiences-panel').hidden);
- assert.ok(el('experience-content').innerHTML.includes('data-event-photo=')&&el('experience-content').innerHTML.includes('Representative photo'));
+ assert.ok(el('experience-content').innerHTML.includes('data-event-photo=')&&el('experience-content').innerHTML.includes('Photo: Joe Mabel'));
  assert.ok(el('experience-content').innerHTML.includes('data-directions-id='));
  run('state.showPlaces=false;renderEvents()');
  assert.ok(el('experiences-panel').hidden&&el('map-kind-control').hidden);
@@ -138,6 +138,16 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(!html.includes('id="filter-city"'));
  assert.ok(run('EXPERIENCE_CATALOG.every(e=>assignEventHeaders([e])[0].headerPhoto?.url.startsWith("https://"))'));
  console.log('PASS v11.4: '+agent+'; opt-in places, photographic headers, city/keyword combinations, specific city scope, saved filter migration, no subscription changes.');
+ // v11.5: verified real place photography takes priority; fallback stays honest.
+ assert.equal(run('Object.keys(PLACE_PHOTOS).length'),26);
+ assert.equal(run('new Set(Object.values(PLACE_PHOTOS).map(p=>photoKey(p.url))).size'),26);
+ assert.ok(run('Object.keys(PLACE_PHOTOS).every(id=>EXPERIENCE_CATALOG.some(e=>e.id===id))'));
+ assert.ok(run('Object.values(PLACE_PHOTOS).every(p=>p.page.startsWith("https://commons.wikimedia.org/wiki/File:")&&p.licenseUrl.startsWith("https://creativecommons.org/licenses/")&&p.artist&&p.title&&p.placeSpecific)'));
+ assert.equal(run('assignEventHeaders(EXPERIENCE_CATALOG).filter(e=>e.headerPhoto?.placeSpecific).length'),26);
+ assert.ok(run('assignEventHeaders(EXPERIENCE_CATALOG).every(e=>PLACE_PHOTOS[e.id]?e.headerPhoto.url===PLACE_PHOTOS[e.id].url:e.headerPhoto.representativePlace)'));
+ assert.ok(run('creditHtml(assignEventHeaders(EXPERIENCE_CATALOG).find(e=>!PLACE_PHOTOS[e.id]).headerPhoto).includes("Representative photo")'));
+ assert.ok(run('assignEventHeaders([EXPERIENCE_CATALOG[0]],[PLACE_PHOTOS[EXPERIENCE_CATALOG[0].id]])[0].headerPhoto.representativePlace'));
+ console.log('PASS v11.5: '+agent+'; 26 exact-location photos, credited licenses, unique keys, labeled representative fallback and reserved-photo safeguard.');
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
