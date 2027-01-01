@@ -82,3 +82,25 @@ assert.equal(parseDiscoveryPage(templateSource,exportHtml.replace(dt+'T120000','
 reportSource('Test',testSource,weekly);reportSource('Test',{id:'denied',name:'Denied'},[],['HTTP 403']);
 assert.equal(healthSnapshot().find(r=>r.id==='denied').status,'access-denied');
 console.log('PASS v10.9: 35 separate place records, recurrence expiry, stable dedupe, explicit program dates, exact calendar exports and health status.');
+
+// v11.0 Phase 1: dated venue listings, exact individual cinema showtimes, regional health.
+const {EXPANDED_SOURCES,parseExpanded}=await import('./expanded-events.mjs');
+const concrete=EXPANDED_SOURCES.find(s=>s.id==='concrete-theatre');
+const concreteHtml='<h2>Movie A</h2><h3>Showtimes</h3><p><strong>December 25–27, 2026</strong><br>Friday, December 25 at 5 p.m.<br>Saturday, December 26 at 5 p.m.</p><p><strong>Held over: January 1–3, 2027</strong><br>Friday, January 1 at 5 p.m.<br><strong>Saturday, January 2 at 7:30 p.m. only</strong><br>Sunday, January 3 at 2 p.m.</p><h2>Movie B</h2><h3>January 2027 showtimes</h3><ul><li>Friday, January 22 at 5 p.m.</li><li>Saturday, January 23 at 2 p.m. and 5 p.m.</li><li>Sunday, January 24 at 2 p.m.</li><li>Monday, January 24 at 7 p.m.</li></ul>';
+const movies=parseExpanded(concrete,concreteHtml,today);
+assert.equal(movies.length,7);
+assert.equal(movies.filter(r=>r.event_date==='2027-01-23').length,2);
+assert.equal(c.dedupeEvents(movies,[]).length,7);
+assert.equal(c.dedupeEvents(movies.map(r=>({...r,external_id:r.external_id+'-repeat'})),movies).length,0);
+const mona=EXPANDED_SOURCES.find(s=>s.id==='mona-museum');
+const museumHtml='<article class="eventlist-event eventlist-event--upcoming"><h1><a href="/events/workshop" class="eventlist-title-link">Art Workshop</a></h1><time class="event-date" datetime="2027-01-06">Wednesday January 6, 2027</time><time class="event-time-localized-start" datetime="2027-01-06">10:30 AM</time><a href="http://maps.google.com?q=121%201st%20Street%20La%20Conner%2C%20WA" class="eventlist-meta-address-maplink">(map)</a></article>';
+assert.equal(parseExpanded(mona,museumHtml,today)[0].town,'La Conner');
+assert.equal(parseExpanded(mona,museumHtml.replace('La%20Conner','Seattle'),today).length,0);
+assert.equal(parseExpanded(mona,museumHtml.replace('2027-01-06','2026-01-06'),today).length,0);
+const ferndale=DISCOVERY_SOURCES.find(s=>s.id==='ferndale-chamber');
+assert.equal(ferndale.url,'https://business.ferndalewachamber.com/events/');
+assert.equal(ferndale.name,'Ferndale Chamber of Commerce');
+assert.ok(COMMUNITY_SOURCES.find(s=>s.id==='mission-city').listingPages[0].includes('clarke-theatre'));
+const partial=reportSource('Test',{id:'part',name:'Partial'},movies,['HTTP 503','HTTP 503','TIMEOUT']);
+assert.equal(partial.status,'partial');assert.equal(partial.failedRequests,3);assert.equal(partial.errors.length,2);
+console.log('PASS v11.0 Phase 1: seven explicitly published movie showtimes, same-day distinct performances, verified museum location, duplicate safety, updated links and partial-source health.');

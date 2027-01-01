@@ -7,7 +7,7 @@ export const COMMUNITY_SOURCES=[
  {id:'surrey-city',name:'City of Surrey Events',url:'https://www.surrey.ca/news-events/events',kind:'surrey',path:'/news-events/events/',town:'Surrey',region:'BC'},
  {id:'anacortes-chamber',name:'Anacortes Chamber of Commerce',url:'https://business.anacortes.org/events/',kind:'anacortes',path:'/events/details/',town:'Anacortes',region:'US'},
  {id:'delta-city',name:'City of Delta',url:'https://www.delta.ca/community-culture/happening-delta/events-calendar',fallback:'https://www.delta.ca/community-culture/happening-delta/city-events',kind:'delta',path:'/community-culture/happening-delta/events-calendar/',town:'Delta',region:'BC'},
- {id:'mission-city',name:'City of Mission',url:'https://www.mission.ca/community-environment/community-events',kind:'mission',path:'/community-environment/community-events/',town:'Mission',region:'BC',seeds:['https://www.mission.ca/community-environment/community-events/vancouver-international-mountain-film-festival-0','https://www.mission.ca/community-environment/community-events/paddling-film-fest']},
+ {id:'mission-city',name:'City of Mission',url:'https://www.mission.ca/community-environment/community-events',kind:'mission',path:'/community-environment/community-events/',town:'Mission',region:'BC',listingPages:['https://www.mission.ca/clarke-theatre/events-clarke-theatre'],seeds:['https://www.mission.ca/community-environment/community-events/alien-panto','https://www.mission.ca/community-environment/community-events/mss-presents-vocal-showcase-night','https://www.mission.ca/community-environment/community-events/hysteria-def-leppard-w-special-guests-blackout','https://www.mission.ca/community-environment/community-events/vancouver-international-mountain-film-festival-0','https://www.mission.ca/community-environment/community-events/paddling-film-fest']},
  {id:'anacortes-rockfish',name:'Anacortes Rockfish Grill',url:'https://anacortesrockfish.com/events/',kind:'schema',venue:'Rockfish Grill, Anacortes, WA',town:'Anacortes',region:'US'},
  {id:'langley-tourism',name:'Tourism Langley',url:'https://www.tourism-langley.ca/events/',kind:'langley',path:'/event/',town:'Langley',region:'BC'},
 ];
@@ -79,6 +79,18 @@ export function parseCommunity(s,h,base=s.url,today=localToday(s.region)){
 }
 async function get(url){let res=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public calendar sync)'},signal:AbortSignal.timeout(14000)});if(!res.ok)throw Error('HTTP '+res.status);return (await res.text()).slice(0,5_000_000)}
 async function pool(a,n,fn){let i=0,out=[];await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){let j=i++;try{out[j]=await fn(a[j])}catch(e){console.warn('Publisher detail skipped: '+e.message);out[j]=[]}}}));return out.flat()}
-export async function fetchCommunityEvents(){let rows=await pool(COMMUNITY_SOURCES,3,async s=>{let today=localToday(s.region),r=[],failures=[];try{let html=await get(s.url);r=s.kind==='schema'?parseCommunity(s,html,s.url,today):await pool([...new Set([...(s.seeds||[]),...linksFor(s,html)])],3,async u=>parseCommunity(s,await get(u),u,today));}catch(e){failures.push(e);console.warn('Publisher '+s.name+' skipped: '+e.message)}
- if(!r.length&&s.fallback)try{r=parseDeltaCards(s,await get(s.fallback),today)}catch(e){failures.push(e);console.warn('Publisher '+s.name+' alternate listing skipped: '+e.message)}
- reportSource('Community events',s,r,failures);console.log('v10.7 '+s.name+': '+r.length+' verified-date candidates');return r});return [...new Map(rows.map(r=>[r.external_id,r])).values()]}
+export async function fetchCommunityEvents(){
+ let rows=await pool(COMMUNITY_SOURCES,3,async s=>{
+  let today=localToday(s.region),r=[],failures=[],links=new Set(s.seeds||[]);
+  for(const listing of [s.url,...(s.listingPages||[])]){
+   try{const html=await get(listing);if(s.kind==='schema')r.push(...parseCommunity(s,html,listing,today));else linksFor(s,html).forEach(u=>links.add(u));}
+   catch(e){failures.push(e);console.warn('Publisher '+s.name+' skipped: '+e.message);if(/HTTP (403|429)/.test(e.message))break;}
+  }
+  if(s.kind!=='schema'&&!failures.some(e=>/HTTP (403|429)/.test(e.message)))r.push(...await pool([...links].slice(0,30),3,async u=>{
+    try{return parseCommunity(s,await get(u),u,today)}catch(e){failures.push(e);return []}
+  }));
+  if(!r.length&&s.fallback&&!failures.some(e=>/HTTP (403|429)/.test(e.message)))try{r=parseDeltaCards(s,await get(s.fallback),today)}catch(e){failures.push(e);console.warn('Publisher '+s.name+' alternate listing skipped: '+e.message)}
+  reportSource('Community events',s,r,failures);console.log('v11.0 '+s.name+': '+r.length+' verified-date candidates');return r
+ });
+ return [...new Map(rows.map(r=>[r.external_id,r])).values()]
+}

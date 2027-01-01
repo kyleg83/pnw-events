@@ -9,8 +9,9 @@ const BC = ['Abbotsford','Aldergrove','Langley','Chilliwack','Mission','Surrey',
 const src=(id,name,url,region,cities,detailPaths=[],extra={})=>({id,name,url,region,cities,detailPaths,...extra});
 export const DISCOVERY_SOURCES = [
   src('whatcalendar','WhatCALENDAR (Whatcom Chambers)','https://whatcalendar.com/','US',WHATCOM,['/events/','/event/']),
+  src('placemake-arts','Placemake Arts Northwest','https://placemakearts.org/events/','US',WHATCOM,['/event/']),
   src('whatcom-house','Whatcom House Events','https://whatcomhouse.com/events/','US',WHATCOM,['/events/','/event/']),
-  src('ferndale-chamber','Ferndale Chamber of Commerce','https://business.ferndale-chamber.com/events/calendar/','US',WHATCOM,['/events/details/'],{chamber:true}),
+  src('ferndale-chamber','Ferndale Chamber of Commerce','https://business.ferndalewachamber.com/events/','US',WHATCOM,['/events/details/'],{chamber:true}),
   src('skagit-chamber','Skagit Valley Chamber of Commerce','https://business.skagitvalleychamber.com/events','US',SKAGIT,['/events/details/'],{chamber:true}),
   src('skagit-community-foundation','Skagit Community Foundation Calendar','https://www.skagitcf.org/calendar.html','US',SKAGIT,['/calendar/','/event/','/events/']),
   src('fraser-valley-events','Your Valley Community Events','https://yourvalley.ca/events/','BC',BC,['/events/'],{listingPages:['https://yourvalley.ca/events/this-weekend/']}),
@@ -77,6 +78,7 @@ const nonActivity=/\b(?:board of directors meeting|council meeting|committee mee
 function row(source,x,base,listingSet){
   if(/cancel|postpon|reschedul/i.test(String(x.eventStatus||''))||/OnlineEventAttendanceMode/i.test(String(x.eventAttendanceMode||'')))return null;
   const title=strip(x.name),d=dateTime(x.startDate,source.region),location=locationOf(x);
+  if(source.id==='placemake-arts'&&x.endDate&&String(x.startDate).slice(0,10)!==String(x.endDate).slice(0,10))return null;
   if(!title||nonActivity.test(title)||!d||d.date<today(source.region))return null;
   const country=norm(typeof location.addressCountry==='object'?location.addressCountry.name:location.addressCountry),province=norm(location.addressRegion);
   if(source.region==='BC'&&(/^(us|usa|united states)$/.test(country)||/^(wa|washington)$/.test(province)))return null;

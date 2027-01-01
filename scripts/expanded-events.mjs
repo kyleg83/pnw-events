@@ -9,6 +9,8 @@ const SPORTS='Races, Cycling & Sports', ARTS='Theater & Comedy';
 const RACE='Races & Running', THEATER='Theater & Performing Arts', COMEDY='Comedy & Improv', CYCLE='Cycling & Mountain Biking', SPORT='Community Sports', SCHOOL='School & College Performances';
 const src=(id,name,url,type,category,country,cities,extra={})=>({id,name,url,type,category,country,cities,group:[RACE,CYCLE,SPORT].includes(category)?SPORTS:category===SCHOOL?'Local Colleges':ARTS,...extra});
 export const EXPANDED_SOURCES=[
+ src('mona-museum','Museum of Northwest Art Events','https://www.monamuseum.org/events','sqsp','Music & Arts','US',['La Conner'],{venue:'Museum of Northwest Art, 121 1st Street, La Conner, WA',fixedCategory:'Music & Arts',group:'Cities & Tourism',physicalVenue:true}),
+ src('concrete-theatre','Concrete Theatre','https://concrete-theatre.com/movies','concrete',THEATER,'US',['Concrete'],{venue:'Historic Concrete Theatre, 45920 Main Street, Concrete, WA',fixedCategory:THEATER}),
  src('firehouse-arts','FireHouse Arts & Events Center','https://firehouse-aec.com/events','sqsp',THEATER,'US',['Bellingham'],{venue:'FireHouse Arts & Events Center, Bellingham, WA',fixedCategory:THEATER,filter:'theatre|theater|concert|jazz|music|dance|performance|ensemble'}),
  src('gbrc-races','Greater Bellingham Running Club','https://www.gbrc.net/events-calendar/','gbrc',RACE,'US',WHATCOM,{fixedCategory:RACE}),
  src('langley-minor-hockey','Langley Minor Hockey Association','https://www.langleyminorhockey.ca/calendar-1','sqsp',SPORT,'CA',['Langley'],{venue:'Langley, BC',fixedCategory:SPORT,filter:'tournament|Langley Cup',rangeOnly:true}),
@@ -113,7 +115,13 @@ function sqspRows(s,html,today){
   const dt=times.find(x=>/\bevent-date\b/.test(htmlAttr(x[1],'class'))), tm=times.find(x=>/event-time-localized(?:-start)?\b/.test(htmlAttr(x[1],'class')));
   const date=htmlAttr(dt?.[1]||'','datetime').slice(0,10); if(!isoDate(date))continue;
   const t=timeText(text(tm?.[2]||''));const img=body.match(/<img\b([^>]*?)>/i)?.[1]||'';
-  const image=htmlAttr(img,'data-src')||htmlAttr(img,'src'); const description=s.rangeOnly?'Tournament opening; see publisher for venue, full schedule and spectator access.':'Published performance at FireHouse.';
+  const image=htmlAttr(img,'data-src')||htmlAttr(img,'src'); const description=s.rangeOnly?'Tournament opening; see publisher for venue, full schedule and spectator access.':'Published event at '+s.name+'.';
+  // Museum also hosts events elsewhere. Require the publisher's physical map address.
+  if(s.physicalVenue){
+   const mapLink=[...body.matchAll(/<a\b([^>]+)>/gi)].find(a=>/eventlist-meta-address-maplink/.test(htmlAttr(a[1],'class')));
+   let address='';try{address=new URL(text(htmlAttr(mapLink?.[1]||'','href')),s.url).searchParams.get('q')||''}catch{}
+   if(!/\bLa Conner\b/i.test(address)||!/(?:121.*(?:1st|first)|Museum of Northwest Art)/i.test(address))continue;
+  }
   const eventUrl=url(text(htmlAttr(a[1],'href')),s.url);
   out.push(row(s,{title,date,time:s.rangeOnly?'Check link':t,location:s.venue,url:eventUrl,image:s.rangeOnly||/firehouse_icon|logo/i.test(image)?'':image,description},today));
  }return out.filter(Boolean);
@@ -169,14 +177,44 @@ function hockeyRangeRows(s,html,today){
  }return out.filter(Boolean);
 }
 
-export function parseExpanded(source,html,today=pacific(),base=source.url){switch(source.type){case 'sqsp':return sqspRows(source,html,today);case 'gbrc':return gbrcRows(source,html,today);case 'school_ticket':return schoolTicketRows(source,html,base,today);case 'lchs_performances':return lchsRows(source,html,base,today);case 'lincoln_calendar':return lincolnRows(source,html,today);case 'act_runs':return actRows(source,html,today);case 'hockey_ranges':return hockeyRangeRows(source,html,today);case 'schema':case 'details':return schemaRows(source,html,base,today);case 'race_list':return raceRows(source,html,today);case 'bc_races':return bcRaceRows(source,html,today);case 'sports_table':return tableRows(source,html,today);case 'wwu_theatre':return campusRows(source,html,today);case 'comedy_cards':return comedyRows(source,html,today);case 'gallery':return galleryRows(source,html,today);case 'chilliwack':return chilliwackRows(source,html,today);case 'mbt':return mbtDetails(source,html,base,today);case 'ics_export':return icalRows(source,html,today);default:return [];}}
+// Concrete Theatre publishes separate dated showtimes in a WordPress movie listing.
+// Parse only lines with an explicit weekday and date; never synthesize days from a range.
+export function concreteMovieRows(s,html,today){
+ const out=[],heads=[...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)];
+ const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ for(let i=0;i<heads.length;i++){
+  const title=text(heads[i][1]),section=html.slice(heads[i].index+heads[i][0].length,heads[i+1]?.index??html.length);
+  const show=section.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i);
+  if(!show||!/showtimes/i.test(text(show[1])))continue;
+  let year=+(text(show[1]).match(/\b(20\d{2})\b/)||[])[1]||0;
+  const imageTag=[...html.matchAll(/<img\b([^>]*?)>/gi)].find(m=>norm(htmlAttr(m[1],'alt')).startsWith(norm(title)+' '));
+  const image=htmlAttr(imageTag?.[1]||'','data-src')||htmlAttr(imageTag?.[1]||'','src');
+  for(const raw of section.slice(show.index+show[0].length).split(/<br\s*\/?\s*>|<\/?(?:p|li|ul|h3)\b[^>]*>/gi)){
+   const line=text(raw);
+   const period=line.match(/^(?:Held over:\s*)?(?:[A-Za-z]+\s+\d{1,2}\s*[-–—]\s*\d{1,2},?\s+)(20\d{2})$/i);
+   if(period){year=+period[1];continue;}
+   const dateLine=line.match(/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),\s+([A-Za-z]+)\s+(\d{1,2})(?:,\s*(20\d{2}))?\s+at\s+(.+)$/i);
+   if(!dateLine||!(year||dateLine[4]))continue;
+   const date=validDate(dateLine[4]||year,months.indexOf(dateLine[2].slice(0,3).toLowerCase())+1,+dateLine[3]);
+   if(!date||days[new Date(date+'T00:00:00Z').getUTCDay()].toLowerCase()!==dateLine[1].toLowerCase())continue;
+   for(const match of dateLine[5].matchAll(/\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\.?(?!\w)/gi)){
+    if(+match[1]<1||+match[1]>12)continue;
+    const time=(+match[1])+':'+(match[2]||'00')+' '+match[3].toUpperCase()+'M';
+    out.push(row(s,{title,date,time,location:s.venue,url:s.url,image,description:'Published movie showtime; check theatre for admission.'},today));
+   }
+  }
+ }
+ return out.filter(Boolean);
+}
+
+export function parseExpanded(source,html,today=pacific(),base=source.url){switch(source.type){case 'concrete':return concreteMovieRows(source,html,today);case 'sqsp':return sqspRows(source,html,today);case 'gbrc':return gbrcRows(source,html,today);case 'school_ticket':return schoolTicketRows(source,html,base,today);case 'lchs_performances':return lchsRows(source,html,base,today);case 'lincoln_calendar':return lincolnRows(source,html,today);case 'act_runs':return actRows(source,html,today);case 'hockey_ranges':return hockeyRangeRows(source,html,today);case 'schema':case 'details':return schemaRows(source,html,base,today);case 'race_list':return raceRows(source,html,today);case 'bc_races':return bcRaceRows(source,html,today);case 'sports_table':return tableRows(source,html,today);case 'wwu_theatre':return campusRows(source,html,today);case 'comedy_cards':return comedyRows(source,html,today);case 'gallery':return galleryRows(source,html,today);case 'chilliwack':return chilliwackRows(source,html,today);case 'mbt':return mbtDetails(source,html,base,today);case 'ics_export':return icalRows(source,html,today);default:return [];}}
 async function get(url){const r=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public event calendar sync)','Accept':'text/html,application/xhtml+xml,text/calendar,application/json;q=0.8'},signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error('HTTP '+r.status);return (await r.text()).slice(0,6_000_000);}
-async function pool(items,limit,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){out[j]=[];console.warn('Expanded calendar detail skipped: '+e.message)}}}));return out.flat();}
-async function fetchSource(s,today){const html=await get(s.feed||s.url);let rows=[];
- if(s.type==='school_ticket'){const urls=links(html,s.url,s.pattern).filter(u=>/eventId=\d+$/.test(u)).slice(0,35);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
- else if(s.type==='lchs_performances'){const urls=links(html,s.url,'/event/').filter(u=>/\/(?:hs-|all-hs-|9-12-)/.test(u)&&/musical|concert|performance|drama|play/.test(u)).slice(0,20);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
- else if(s.type==='lincoln_calendar'){const [y,m]=today.split('-').map(Number);const urls=Array.from({length:3},(_,i)=>{const d=new Date(Date.UTC(y,m-1+i,1));return s.url+'?date='+d.toISOString().slice(0,7)});rows=await pool(urls,2,async u=>parseExpanded(s,await get(u),today,u));}
- else if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
- else {rows=parseExpanded(s,html,today);if(s.pagination){const extra=links(html,s.url,'/events/list/page/').filter(u=>/\/page\/[23]\//.test(u)).slice(0,2);rows.push(...await pool(extra,2,async u=>parseExpanded(s,await get(u),today,u)));}}
+async function pool(items,limit,fn,failures){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){out[j]=[];if(failures)failures.push(e);console.warn('Expanded calendar detail skipped: '+e.message)}}}));return out.flat();}
+async function fetchSource(s,today,failures){const html=await get(s.feed||s.url);let rows=[];
+ if(s.type==='school_ticket'){const urls=links(html,s.url,s.pattern).filter(u=>/eventId=\d+$/.test(u)).slice(0,35);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u),failures);}
+ else if(s.type==='lchs_performances'){const urls=links(html,s.url,'/event/').filter(u=>/\/(?:hs-|all-hs-|9-12-)/.test(u)&&/musical|concert|performance|drama|play/.test(u)).slice(0,20);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u),failures);}
+ else if(s.type==='lincoln_calendar'){const [y,m]=today.split('-').map(Number);const urls=Array.from({length:3},(_,i)=>{const d=new Date(Date.UTC(y,m-1+i,1));return s.url+'?date='+d.toISOString().slice(0,7)});rows=await pool(urls,2,async u=>parseExpanded(s,await get(u),today,u),failures);}
+ else if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u),failures);}
+ else {rows=parseExpanded(s,html,today);if(s.pagination){const extra=links(html,s.url,'/events/list/page/').filter(u=>/\/page\/[23]\//.test(u)).slice(0,2);rows.push(...await pool(extra,2,async u=>parseExpanded(s,await get(u),today,u),failures));}}
  console.log('Expanded '+s.name+' ['+s.id+']: '+rows.length+' candidates');return rows;}
-export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{const r=await fetchSource(s,today);reportSource('Expanded events',s,r);return r}catch(e){reportSource('Expanded events',s,[],[e]);console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}
+export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{const failures=[];const r=await fetchSource(s,today,failures);reportSource('Expanded events',s,r,failures);return r}catch(e){reportSource('Expanded events',s,[],[e]);console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}
