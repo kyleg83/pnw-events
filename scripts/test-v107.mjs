@@ -122,3 +122,27 @@ assert.ok(COMMUNITY_SOURCES.find(s=>s.id==='mission-city').listingPages[0].inclu
 const partial=reportSource('Test',{id:'part',name:'Partial'},movies,['HTTP 503','HTTP 503','TIMEOUT']);
 assert.equal(partial.status,'partial');assert.equal(partial.failedRequests,3);assert.equal(partial.errors.length,2);
 console.log('PASS v11.0 Phase 1: seven explicitly published movie showtimes, same-day distinct performances, verified museum location, duplicate safety, updated links and partial-source health.');
+
+// v11.2: four theatre sources, published local showtimes, no road-service calls.
+const {mbtCards,galleryPerformances,claireSeason,chilliwackPublicRows}=await import('./expanded-events.mjs');
+const theatreSource=id=>EXPANDED_SOURCES.find(x=>x.id===id);
+const claire=theatreSource('claire-theatre'),mtb=theatreSource('mount-baker-theatre'),g7=theatreSource('gallery7-theatre'),ccc=theatreSource('chilliwack-cultural-centre');
+const showSlots='<div class="show_item" data-show-id="42"><h2 class="show_item_title">Test musical</h2><div class="showtimes_item" data-past-date="0" data-on-off="0"><div class="desktop_copy">Saturday, March 13, 2027 2:00 PM</div></div><div class="showtimes_item" data-past-date="0" data-on-off="0"><div class="desktop_copy">Saturday, March 13, 2027 7:00 PM</div></div></div>';
+const twoShows=parseExpanded(claire,showSlots,'2027-01-01');
+assert.equal(twoShows.length,2);assert.equal(new Set(twoShows.map(e=>e.external_id)).size,2);
+assert.equal(c.dedupeEvents([...twoShows,...twoShows],[]).length,2);
+assert.equal(c.dedupeEvents(twoShows,twoShows).length,2);
+assert.equal(claireSeason(claire,'<h4>On Stage in Season 2026-2027</h4><h2>Feb 25 - Mar 14</h2><p><em>Willy Wonka Jr.</em></p>','2027-01-01')[0].event_date,'2027-02-25');
+const mbtHtml='<a class="c-col-card__link" href="/events-tickets/test-play/"><span>Test Play</span></a><p class="c-col-card__time">January 13 &ndash; 14, 2027</p>';
+assert.equal(mbtCards(mtb,mbtHtml,'2027-01-01')[0].event_date,'2027-01-13');
+const mbtExact='<span class="c-masthead__time">Wednesday, January 13, 2027 - 7:00 PM – Thursday, January 14, 2027 - 7:00 PM</span><h1 class="c-masthead__title">Test Play</h1>';
+assert.equal(parseExpanded(mtb,mbtExact,'2027-01-01').length,2);
+const g7Performances='<section><h1>Test Play</h1><p>Mar 12 - 27, 2027</p><p>Abbotsford Arts Centre</p></section><script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:{performanceData:{show:{performances:[{start:'2027-03-13T03:30:00.000Z'},{start:'2027-03-13T22:00:00.000Z'},{start:'2027-03-14T03:30:00.000Z'}]}}}}})+'</script>';
+assert.deepEqual(galleryPerformances(g7,g7Performances,g7.url,'2027-01-01').map(e=>[e.event_date,e.time]),[['2027-03-12','7:30 PM'],['2027-03-13','2:00 PM'],['2027-03-13','7:30 PM']]);
+const catalogue=[{id:'1',name:'Test Play',attribute_WebsiteLocation:'Whats On'},{id:'2',name:'Private class',attribute_WebsiteLocation:'Art Classes'}];
+const instances=[{event:{id:'1'},start:'2027-01-14T19:00:00',startUtc:'2027-01-15T03:00:00',isOnSale:true},{event:{id:'1'},start:'2027-01-15T19:00:00',cancelled:true,isOnSale:true},{event:{id:'2'},start:'2027-01-15T19:00:00',isOnSale:true}];
+assert.deepEqual(chilliwackPublicRows(ccc,catalogue,instances,'2027-01-01').map(e=>[e.event_date,e.time]),[['2027-01-14','7:00 PM']]);
+const ui112=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.ok(!/check road time|Geoapify|data-road-id|functions\.invoke\(['"]drive-time/i.test(ui112));
+assert.ok(ui112.includes('function directionsUrl')&&ui112.includes('function driveEstimate')&&ui112.includes('expanded-claire-theatre'));
+console.log('PASS v11.2: theater schedules, separate matinee/evening times, cancelled and non-public event exclusion, Pacific local times, unchanged duplicate safeguards and directions; removed road-time calls.');
