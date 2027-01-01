@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Regression tests (35 communities, quality and duplicate protections)
+        run: node scripts/test-v107.mjs
       - name: Fetch Ticketmaster & RSS events and upsert to Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
