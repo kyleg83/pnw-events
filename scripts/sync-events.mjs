@@ -829,6 +829,10 @@ async function upsertToSupabase(rows) {
   console.log(`Synced ${deduped.length} events to Supabase.`);
 }
 
+if(process.env.PNW_EXPANDED_ONLY==="1"){
+  console.log("Free expanded publisher calendars only; skipping paid/search API fetches.");
+  await upsertToSupabase(await fetchExpandedEvents());
+} else {
 const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents] = await Promise.all([
   fetchIcalEvents(),
   fetchRssEvents(),
@@ -841,3 +845,4 @@ const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents
 const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents];
 const recurringEvents = recurringFallbackEvents(allEvents);
 await upsertToSupabase([...allEvents, ...recurringEvents]);
+}
