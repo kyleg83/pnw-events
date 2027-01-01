@@ -447,8 +447,11 @@ async function existingUpcomingEvents() {
 }
 function dedupeEvents(rows,existing=[]) {
   const byId=new Map(existing.map(r=>[r.external_id,r]));
-  const buckets=new Map();
-  const add=r=>{const k=eventBase(r);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(r);};
+  const buckets=new Map(), raceLinks=new Map();
+  // GBRC publishes one race per event URL and day; another calendar may give a different town label or outdated start time.
+  const isGBRC=r=>String(r.external_id||"").startsWith("expanded-gbrc-races-");
+  const raceKey=r=>{const u=eventSpecificUrl(r);return u?[normalizeIdentity(r.title),r.event_date,u].join("|"):"";};
+  const add=r=>{const k=eventBase(r);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(r);const rk=raceKey(r);if(rk){if(!raceLinks.has(rk))raceLinks.set(rk,[]);raceLinks.get(rk).push(r);}};
   for(const e of existing)add(e);
   const kept=new Map(),uids=new Map();
   for(const row of rows) {
@@ -458,7 +461,9 @@ function dedupeEvents(rows,existing=[]) {
     if(kept.has(row.external_id)){kept.set(row.external_id,row);continue;}
     const uidKey=row._uid?[row._uid,row.event_date,knownTime(row.time)].join('|'):'';
     if(uidKey&&uids.has(uidKey))continue;
-    const match=(buckets.get(eventBase(row))||[]).find(x=>sameEvent(row,x));
+    const rk=raceKey(row);
+    const raceMatch=rk&&(raceLinks.get(rk)||[]).find(x=>isGBRC(row)||isGBRC(x));
+    const match=raceMatch||(buckets.get(eventBase(row))||[]).find(x=>sameEvent(row,x));
     if(match)continue; // retain existing canonical row; do not create new cross-source ID.
     kept.set(row.external_id,row);add(row);if(uidKey)uids.set(uidKey,row.external_id);
   }
