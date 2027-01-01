@@ -1,5 +1,6 @@
 // scripts/sync-events.mjs
 import { createHash } from "node:crypto";
+import { fetchExpandedEvents } from "./expanded-events.mjs";
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
 const TICKETMASTER_API_KEY = process.env.TICKETMASTER_API_KEY;
@@ -417,6 +418,9 @@ function sameEvent(a,b) {
   if(au&&au===bu)return true;
   const av=normalizeIdentity(a._venue),bv=normalizeIdentity(b._venue);
   const ad=normalizeIdentity(a.description),bd=normalizeIdentity(b.description);
+  // New source aliases: same dated/timed event at the same named venue, even if one source adds a street address.
+  const vp=v=>normalizeIdentity(String(v||"").split(/[,\n]/)[0]);
+  if((String(a.external_id).startsWith("expanded-")||String(b.external_id).startsWith("expanded-"))&&at&&at===bt&&vp(a._venue).length>=6&&vp(a._venue)===vp(b._venue))return true;
   if (av && av.length>8 && bd.includes(av)) return true;
   if (bv && bv.length>8 && ad.includes(bv)) return true;
   if(av&&bv&&av!==bv&&!av.includes(bv)&&!bv.includes(av))return false;
@@ -432,11 +436,11 @@ async function existingUpcomingEvents() {
   const out=[];const pageSize=1000;
   const base=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/events';
   for(let offset=0;;offset+=pageSize) {
-    const q=new URLSearchParams({select:'external_id,title,town,event_date,time,url,source,description',event_date:'gte.'+todayISO(),order:'external_id.asc',limit:String(pageSize),offset:String(offset)});
+    const q=new URLSearchParams({select:'external_id,title,town,event_date,time,url,source,description,venue_location',event_date:'gte.'+todayISO(),order:'external_id.asc',limit:String(pageSize),offset:String(offset)});
     const res=await fetch(base+'?'+q,{headers:{apikey:SUPABASE_SECRET_KEY,Authorization:'Bearer '+SUPABASE_SECRET_KEY},signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw Error('Cannot verify existing events before sync (HTTP '+res.status+'); no events written');
     const rows=await res.json();if(!Array.isArray(rows))throw Error('Invalid existing event response');
-    out.push(...rows);
+    out.push(...rows.map(r=>({...r,_venue:r.venue_location||""})));
     if(rows.length<pageSize)break;
   }
   return out;
@@ -825,14 +829,15 @@ async function upsertToSupabase(rows) {
   console.log(`Synced ${deduped.length} events to Supabase.`);
 }
 
-const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents] = await Promise.all([
+const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents] = await Promise.all([
   fetchIcalEvents(),
   fetchRssEvents(),
   fetchGoogleEventsViaSerpApi(),
   fetchTicketmasterEvents(),
   fetchYelpEvents(),
-  fetchRegionalEvents()
+  fetchRegionalEvents(),
+  fetchExpandedEvents()
 ]);
-const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents];
+const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents];
 const recurringEvents = recurringFallbackEvents(allEvents);
 await upsertToSupabase([...allEvents, ...recurringEvents]);
