@@ -1,0 +1,97 @@
+// Public publisher calendars; no paid API requests, credentials or dependencies.
+import { createHash } from 'node:crypto';
+const WHATCOM=['Lynden','Bellingham','Ferndale','Blaine','Everson','Nooksack','Sumas','Deming'];
+const SKAGIT=['Mount Vernon','Burlington','Anacortes','Sedro-Woolley','La Conner','Concrete','Hamilton','Lyman'];
+const BC=['Abbotsford','Aldergrove','Langley','Chilliwack','Mission','Surrey','White Rock','Delta','Richmond','New Westminster','Burnaby','Coquitlam','Port Coquitlam','Port Moody','Maple Ridge','Pitt Meadows','Vancouver','North Vancouver','West Vancouver'];
+const US=[...WHATCOM,...SKAGIT];
+const SPORTS='Races, Cycling & Sports', ARTS='Theater & Comedy';
+const RACE='Races & Running', THEATER='Theater & Performing Arts', COMEDY='Comedy & Improv', CYCLE='Cycling & Mountain Biking', SPORT='Community Sports', SCHOOL='School & College Performances';
+const src=(id,name,url,type,category,country,cities,extra={})=>({id,name,url,type,category,country,cities,group:[RACE,CYCLE,SPORT].includes(category)?SPORTS:category===SCHOOL?'Local Colleges':ARTS,...extra});
+export const EXPANDED_SOURCES=[
+ src('skagit-race-calendar','Skagit Race Calendar','https://skagitracecalendar.com/','race_list',RACE,'US',US),
+ src('runguides-vancouver','RunGuides Vancouver','https://www.runguides.com/vancouver/runs','schema',RACE,'CA',BC),
+ src('mount-baker-theatre','Mount Baker Theatre','https://www.mountbakertheatre.com/events-tickets/','mbt',THEATER,'US',['Bellingham'],{venue:'Mount Baker Theatre, 104 N Commercial St, Bellingham, WA'}),
+ src('whatcomtalk-arts','WhatcomTalk Events','https://www.whatcomtalk.com/bellingham-events/list/','schema',THEATER,'US',US,{classifyOnly:true,group:'Cities & Tourism'}),
+ src('upfront-theatre','The Upfront Theatre','https://www.theupfront.com/tickets','details',COMEDY,'US',['Bellingham'],{pattern:'/event-details/',venue:'The Upfront Theatre, Bellingham, WA'}),
+ src('cycling-bc','Cycling BC','https://cyclingbc.net/events/list/','schema',CYCLE,'CA',BC,{pagination:true}),
+ src('massey-theatre','Massey Theatre','https://www.masseytheatre.com/venue/massey-theatre/','ics_export',THEATER,'CA',BC,{feed:'https://www.masseytheatre.com/venue/massey-theatre/?ical=1&tribe_display='}),
+ src('chilliwack-cultural-centre','Chilliwack Cultural Centre','https://chilliwackculturalcentre.ca/whats-on','chilliwack',THEATER,'CA',['Chilliwack'],{venue:'Chilliwack Cultural Centre, 9201 Corbould Street, Chilliwack, BC'}),
+ src('gallery7-theatre','Gallery 7 Theatre','https://www.gallery7theatre.com/2026-2027-theatre-season','gallery',THEATER,'CA',['Abbotsford'],{venue:'Gallery 7 Theatre, Abbotsford, BC'}),
+ src('vancouver-comedy-calendar','NextSet Vancouver Comedy Calendar','https://comedycalendar.ca/vancouver/','comedy_cards',COMEDY,'CA',['Vancouver']),
+ src('wwu-theatre','WWU Theatre Performances','https://cfpa.wwu.edu/theatre/performances','wwu_theatre',SCHOOL,'US',['Bellingham'],{venue:'Western Washington University, Bellingham, WA'}),
+ src('wwu-men-basketball','WWU Vikings Athletics','https://wwuvikings.com/sports/mens-basketball/schedule/2026-27?grid=true','sports_table',SPORT,'US',['Bellingham'],{sport:"Men's Basketball"}),
+ src('wwu-women-basketball','WWU Vikings Athletics','https://wwuvikings.com/sports/womens-basketball/schedule/2026-27?grid=true','sports_table',SPORT,'US',['Bellingham'],{sport:"Women's Basketball"}),
+ src('whatcom-mtb','Whatcom Mountain Bike Coalition','https://www.wmbcmtb.org/events','details',CYCLE,'US',WHATCOM,{pattern:'/event-details/'}),
+ src('fraser-valley-mtb','Fraser Valley Mountain Bike Association','https://fvmba.com/events/','schema',CYCLE,'CA',BC),
+];
+const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const pad=n=>String(n).padStart(2,'0');
+const text=s=>String(s??'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&(?:amp|#38);/gi,'&').replace(/&(?:quot|#34);/gi,'"').replace(/&(?:apos|#39|#039|rsquo);/gi,"'").replace(/&nbsp;|&#160;/gi,' ').replace(/&#x([\da-f]+);|&#(\d+);/gi,(_,h,d)=>{try{return String.fromCodePoint(h?parseInt(h,16):Number(d))}catch{return ''}}).replace(/\s+/g,' ').trim();
+const url=(x,base)=>{try{const u=new URL(String(x||''),base);return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}};
+const hash=(...p)=>createHash('sha256').update(p.join('|')).digest('hex').slice(0,32);
+const norm=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const pacific=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function timeText(s) {const m=String(s||'').match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?!\w)/i); if(!m)return 'Check link';return Number(m[1])+':'+(m[2]||'00')+' '+m[3][0].toUpperCase()+'M'}
+function validDate(y,m,d) {const dt=y+'-'+pad(m)+'-'+pad(d), x=new Date(dt+'T00:00:00Z');return !Number.isNaN(+x)&&x.toISOString().slice(0,10)===dt?dt:'';}
+function humanDate(s) {const m=String(s||'').match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember|t)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:\s*[-–—]\s*\d{1,2})?,?\s+(20\d{2})\b/i);return m?validDate(m[3],months.indexOf(m[1].slice(0,3).toLowerCase())+1,+m[2]):'';}
+function isoDate(s) {
+ const m=String(s||'').match(/^(20\d{2})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::\d{2})?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/);
+ if(!m)return null;const date=validDate(m[1],+m[2],+m[3]);if(!date)return null;
+ if(m[4]===undefined)return {date,time:'Check link'};
+ if(+m[4]>23||+m[5]>59)return null;
+ if(m[6]) {const d=new Date(s);if(!Number.isFinite(+d))return null;const ds=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return {date:ds,time:new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',hour12:true}).format(d)};}
+ return {date,time:(+m[4]%12||12)+':'+m[5]+' '+(+m[4]<12?'AM':'PM')};
+}
+function cityIn(s,cities) {let n=' '+norm(s)+' ';return [...cities].sort((a,b)=>b.length-a.length).find(c=>n.includes(' '+norm(c)+' '))||'';}
+function classify(title,description,base,strict=false) {const t=norm(title+' '+description);
+ if(/\b(comedy|comedian|stand up|improv|improvised|comic showcase)\b/.test(t))return COMEDY;
+ if(/\b(mountain bik(?:e|ing)|cycling|cyclocross|gravel ride|bike race|bmx|criterium|bicycle|group ride|granfondo)\b/.test(t))return CYCLE;
+ if(/\b(5k|10k|15k|25k|marathon|half marathon|trail run|running race|fun run|foot race|road run|polar dip|run walk)\b/.test(t))return RACE;
+ if(/\b(basketball|baseball|softball|soccer|hockey|lacrosse|volleyball|wrestling|football|athletic tournament)\b/.test(t))return SPORT;
+ if(/\b(playwright|theatre|theater|musical|stage play|stage production|ballet|opera|drama|performing arts|stage reading|stage performance|live performance)\b/.test(t))return base===SCHOOL?SCHOOL:THEATER;
+ return strict?'':base;
+}
+function row(source,e,today=pacific()) {
+ if(!e?.date||e.date<today||!e.title||!e.url||/\bcancell?ed\b/i.test(e.title)||/\b(?:online only|virtual only)\b/i.test(e.location||''))return null;
+ const town=e.town||cityIn(e.location,source.cities)||(source.venue&&source.cities.length===1?source.cities[0]:'');
+ if(!source.cities.includes(town))return null;
+ const title=text(e.title), location=text(e.location||source.venue||'');
+ const category=classify(title,e.description,source.category,source.classifyOnly);
+ if(!category)return null;
+ const image=e.image?url(e.image,source.url):'';
+ const price=e.price!==null&&e.price!==undefined&&e.price!==''&&Number.isFinite(+e.price)&&+e.price>=0?+e.price:0;
+ const note=e.price===null||e.price===undefined||e.price===''?'Price: Check publisher. ': '';
+ return {external_id:'expanded-'+source.id+'-'+hash(norm(title),town,e.date,e.time||'Check link',norm(location)),
+ title,town,area:source.country==='CA'?'BC (~90 min)':WHATCOM.includes(town)?'Whatcom County':'Skagit County',region:source.country==='CA'?'BC':'US',event_date:e.date,time:e.time||'Check link',category,who:/\b21\+|\b19\+|\b18\+/.test(title)?'Adults':'All Ages',frequency:'one-time',price,drive_min:town==='Lynden'?5:25,match_score:90,source:source.name,source_group:source.group,social_platform:'',url:e.url,image_url:image,description:text(note+location+'. '+(e.description||'')).slice(0,220),_venue:location};
+}
+function htmlAttr(s,name) {return s.match(new RegExp('(?:^|\\s)'+name+'\\s*=\\s*["\']([^"\']*)["\']','i'))?.[1]||''}
+function tagByClass(s,cls,tag='(?:span|p|div|h[1-6]|a)') {const m=s.match(new RegExp('<('+tag+')\\b[^>]*class=["\'][^"\']*\\b'+cls+'\\b[^"\']*["\'][^>]*>([\\s\\S]*?)<\\/\\1>','i'));return m?text(m[2]):'';}
+function links(s,base,pattern) {const set=new Set();for(const m of s.matchAll(/<a\b([^>]*?)>/gi)){const v=url(text(htmlAttr(m[1],'href')),base);try{if(v&&new URL(v).hostname===new URL(base).hostname&&new URL(v).pathname.startsWith(pattern)&&new URL(v).pathname!==pattern){const u=new URL(v);u.hash='';set.add(u.href)}}catch{}}return [...set];}
+function schemaNodes(html) {const out=[];function visit(v){if(!v||typeof v!=='object')return;if(Array.isArray(v)){v.forEach(visit);return;}const ts=[v['@type']].flat();if(ts.some(t=>typeof t==='string'&&/(?:^|\/)\w*Event$/i.test(t)))out.push(v); for(const [k,a] of Object.entries(v))if(!['location','organizer','offers','image'].includes(k))visit(a);}
+ for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{visit(JSON.parse(m[1]))}catch{}}return out;}
+function schemaRows(source,html,base,today) {return schemaNodes(html).map(x=>{
+ if(/cancel|postpon|reschedul/i.test(x.eventStatus||'')||/OnlineEventAttendanceMode/i.test(x.eventAttendanceMode||''))return null;
+ const dt=isoDate(x.startDate);if(!dt||!x.name)return null;const l=Array.isArray(x.location)?x.location[0]:x.location||{},a=l.address||{},addr=typeof a==='string'?a:[a.streetAddress,a.addressLocality,a.addressRegion,a.postalCode,a.addressCountry].filter(Boolean).join(', ');
+ if(source.country==='CA'&&/\b(?:United States|USA|Washington)\b/i.test(addr)||source.country==='US'&&/\b(?:Canada|British Columbia)\b/i.test(addr))return null;
+ const location=[l.name,addr].filter(Boolean).join(', ');const stated=typeof a==='object'?a.addressLocality:'';const town=stated?cityIn(stated,source.cities):cityIn(location,source.cities);if(stated&&!town)return null;
+ if(source.cities.length>1&&!town)return null;
+ const i=Array.isArray(x.image)?x.image[0]:x.image, im=typeof i==='string'?i:i?.url;
+ const o=Array.isArray(x.offers)?x.offers[0]:x.offers;const price=o?.lowPrice??o?.price;
+ return row(source,{title:x.name,...dt,town,location,description:text(x.description),url:url(x.url||base,base),image:im,price},today);
+ }).filter(Boolean);}
+function raceRows(source,html,today) {return [...html.matchAll(/<div\b[^>]*class=["'][^"']*\braceentry\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)].map(m=>{const s=m[1],title=tagByClass(s,'racename'),town=cityIn(tagByClass(s,'racecity'),source.cities),date=humanDate(tagByClass(s,'racedate')),time=timeText(tagByClass(s,'starttime')),href=htmlAttr(s.match(/<a\b([^>]*?)>/i)?.[1]||'','href');return row(source,{title,town,date,time,location:[tagByClass(s,'racelocation'),town,'WA'].filter(Boolean).join(', '),description:tagByClass(s,'distance'),url:url(href,source.url)},today)}).filter(Boolean);}
+function tableRows(source,html,today){const out=[];for(const m of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){const c=[...m[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(x=>text(x[1]));if(c.length<5||!/^home$/i.test(c[2])||!c[4].includes('Bellingham'))continue;const title='WWU '+source.sport+' vs '+c[3],date=humanDate(c[0]),time=timeText(c[1]);out.push(row(source,{title,date,time,town:'Bellingham',location:c[4],url:source.url,description:'Western Washington University home game'},today));}return out.filter(Boolean);}
+function campusRows(source,html,today){const out=[];for(const m of html.matchAll(/<div\s+class=["']card["'][^>]*>([\s\S]*?)(?=<div\s+class=["']card["']|$)/gi)){const s=m[1],a=s.match(/<a\b([^>]*href=["'][^"']*\/event\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>/i);if(!a)continue;const title=text(a[2]),link=url(text(htmlAttr(a[1],'href')),source.url),image=htmlAttr(s.match(/<img\b([^>]*?)>/i)?.[1]||'','src');for(const d of s.matchAll(/<div\b[^>]*class=["'][^"']*\bviews-row\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)){const line=text(d[1]),date=humanDate(line),time=timeText(line);if(time==='Check link')continue;out.push(row(source,{title,date,time,location:source.venue,url:link,image},today));}}return out.filter(Boolean);}
+function comedyRows(source,html,today){const out=[];for(const m of html.matchAll(/<a\b([^>]*class=["'][^"']*\bnextset-card-link\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)){const link=url(text(htmlAttr(m[1],'href')),source.url),s=m[2],title=tagByClass(s,'nextset-card-title'),d=link.match(/(20\d{2}-\d{2}-\d{2})(?:-|\/)/),venue=tagByClass(s,'nextset-card-venue');if(!d||!venue)continue;const image=htmlAttr(s.match(/<img\b([^>]*?)>/i)?.[1]||'','src');for(const t of s.matchAll(/<span\b[^>]*class=["'][^"']*\bnextset-card-time\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)){const time=timeText(text(t[1]));out.push(row(source,{title,date:d[1],time,town:'Vancouver',location:venue+', Vancouver, BC',url:link,image},today));}}return out.filter(Boolean);}
+function galleryRows(source,html,today){const out=[];for(const m of html.matchAll(/<a\b([^>]*href=["'][^"']*\/shows-training\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>\s*<p\b[^>]*>([\s\S]*?)<\/p>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)){const title=text(m[2]),dates=text(m[3]),venue=text(m[4]);if(!title||!venue)continue;const date=humanDate(dates);out.push(row(source,{title,date,time:'Check link',location:venue+', Abbotsford, BC',url:url(text(htmlAttr(m[1],'href')),source.url),description:'Published run dates: '+dates},today));}return out.filter(Boolean);}
+function chilliwackRows(source,html,today){const out=[];for(const m of html.matchAll(/<h2\b[^>]*>\s*<a\b([^>]*href=["'][^"']*\/events\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>\s*<\/h2>\s*<p\b[^>]*>([\s\S]*?)<\/p>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)){const title=text(m[2]),venue=text(m[3]),dates=text(m[4]),date=humanDate(dates);if(!date)continue;out.push(row(source,{title,date,time:'Check link',location:venue+', Chilliwack Cultural Centre, Chilliwack, BC',url:url(text(htmlAttr(m[1],'href')),source.url),description:'Published dates: '+dates},today));}return out.filter(Boolean);}
+function mbtDetails(source,html,base,today){const title=tagByClass(html,'c-masthead__title'),stamp=tagByClass(html,'c-masthead__time');if(!title||!stamp)return [];const date=humanDate(stamp),time=timeText(stamp);if(!date)return [];const image=html.match(/<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1]||'';return [row(source,{title,date,time,location:source.venue,url:base,image},today)].filter(Boolean);}
+function icalRows(source,raw,today){if(!/^BEGIN:VCALENDAR/m.test(raw))throw Error('Not a calendar');const parsed=raw.replace(/\r?\n[ \t]/g,'');const out=[];for(const m of parsed.matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/g)){const values={};for(const ln of m[1].split(/\r?\n/)){const p=ln.indexOf(':');if(p<0)continue;const key=ln.slice(0,p).split(';')[0];values[key]=ln.slice(p+1).replace(/\\[nN]/g,' ').replace(/\\([,;\\])/g,'$1');}if(/CANCELLED/i.test(values.STATUS||''))continue;const dt=values.DTSTART?.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);if(!dt)continue;const stamp=dt[1]+'-'+dt[2]+'-'+dt[3]+(dt[4]?'T'+dt[4]+':'+dt[5]+':'+dt[6]+(dt[7]||''):'');const d=isoDate(stamp);if(!d)continue;out.push(row(source,{title:values.SUMMARY,...d,location:values.LOCATION,url:url(values.URL||source.url,source.url),description:values.DESCRIPTION},today));}return out.filter(Boolean);}
+export function parseExpanded(source,html,today=pacific(),base=source.url){switch(source.type){case 'schema':case 'details':return schemaRows(source,html,base,today);case 'race_list':return raceRows(source,html,today);case 'sports_table':return tableRows(source,html,today);case 'wwu_theatre':return campusRows(source,html,today);case 'comedy_cards':return comedyRows(source,html,today);case 'gallery':return galleryRows(source,html,today);case 'chilliwack':return chilliwackRows(source,html,today);case 'mbt':return mbtDetails(source,html,base,today);case 'ics_export':return icalRows(source,html,today);default:return [];}}
+async function get(url){const r=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public event calendar sync)','Accept':'text/html,application/xhtml+xml,text/calendar,application/json;q=0.8'},signal:AbortSignal.timeout(16000)});if(!r.ok)throw Error('HTTP '+r.status);return (await r.text()).slice(0,6_000_000);}
+async function pool(items,limit,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(i<items.length){const j=i++;try{out[j]=await fn(items[j])}catch(e){out[j]=[];console.warn('Expanded calendar detail skipped: '+e.message)}}}));return out.flat();}
+async function fetchSource(s,today){const html=await get(s.feed||s.url);let rows=[];
+ if(s.type==='mbt'||s.type==='details'){const pattern=s.type==='mbt'?'/events-tickets/':s.pattern;const urls=links(html,s.url,pattern).slice(0,24);rows=await pool(urls,3,async u=>parseExpanded(s,await get(u),today,u));}
+ else {rows=parseExpanded(s,html,today);if(s.pagination){const extra=links(html,s.url,'/events/list/page/').filter(u=>/\/page\/[23]\//.test(u)).slice(0,2);rows.push(...await pool(extra,2,async u=>parseExpanded(s,await get(u),today,u)));}}
+ console.log('Expanded '+s.name+' ['+s.id+']: '+rows.length+' candidates');return rows;}
+export async function fetchExpandedEvents(){const today=pacific();const rows=await pool(EXPANDED_SOURCES,4,async s=>{try{return await fetchSource(s,today)}catch(e){console.warn('Expanded '+s.name+' skipped: '+e.message);return [];}});return [...new Map(rows.map(r=>[r.external_id,r])).values()];}
