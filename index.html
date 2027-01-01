@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v10.8</title>
+  <title>PNW Events &amp; Activities v10.9</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -65,7 +65,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.8</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.9</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -235,6 +235,10 @@
     </section>
 
     <section id="daily-fallback-banner" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap gap-2 items-center justify-between text-xs text-blue-900"><span id="daily-fallback-text"></span><button type="button" id="daily-fallback-toggle" class="font-bold underline text-blue-700"></button></section>
+    <details id="experiences-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <summary class="cursor-pointer px-4 py-3 text-sm font-extrabold text-slate-800">Places &amp; Experiences <span id="experience-count" class="ml-2 text-xs font-semibold text-slate-500"></span></summary>
+      <div id="experience-content" class="px-4 pb-4 space-y-3"></div>
+    </details>
     <!-- Events Grid Container -->
     <section id="events-container" class="space-y-6"></section>
 
@@ -242,7 +246,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v10.8 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.9 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -1227,9 +1231,9 @@
       document.querySelectorAll('[data-pref-open]').forEach(b=>b.addEventListener('click',()=>{if(!requireAuth('Sign in to customize preferences.'))return;closeMenu();renderAudienceToggles();renderAreaToggles();renderFeedsModal();showPrefsTab(b.dataset.prefOpen);openModal('feeds-modal')}));
       document.addEventListener('click', e=>{
         const road=e.target.closest('[data-road-id]');
-        if(road){e.preventDefault();e.stopPropagation();const ev=getAllEvents().find(v=>String(v.id)===road.dataset.roadId);if(ev)checkRoadTime(ev,road);return;}
+        if(road){e.preventDefault();e.stopPropagation();const ev=[...getAllEvents(),...EXPERIENCE_CATALOG].find(v=>String(v.id)===road.dataset.roadId);if(ev)checkRoadTime(ev,road);return;}
         const d=e.target.closest('[data-directions-id]');
-        if(d){e.preventDefault();e.stopPropagation();if(!requireAuth('Sign in to access directions.'))return;const ev=getAllEvents().find(v=>String(v.id)===d.dataset.directionsId);if(ev)window.open(directionsUrl(ev),'_blank','noopener,noreferrer');return;}
+        if(d){e.preventDefault();e.stopPropagation();if(!requireAuth('Sign in to access directions.'))return;const ev=[...getAllEvents(),...EXPERIENCE_CATALOG].find(v=>String(v.id)===d.dataset.directionsId);if(ev)window.open(directionsUrl(ev),'_blank','noopener,noreferrer');return;}
         const page=e.target.closest('[data-event-page]');if(page){eventPage=Number(page.dataset.eventPage)||0;renderEvents();document.getElementById('filter-section').scrollIntoView({block:'start',behavior:'smooth'});}
       });
     }
@@ -1932,6 +1936,32 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     }
 
     // Event filtering & sorting
+    // v10.9 permanent places catalogue: stable IDs; never materialized as dated events.
+    const EXPERIENCE_CATALOG = [["lynden-pioneer-museum","Lynden Pioneer Museum","Lynden","Music & Arts","Explore local history and heritage exhibits.","https://www.lyndenheritagemuseum.org/visit"],["whatcom-museum","Whatcom Museum","Bellingham","Music & Arts","Regional history and art exhibitions.","https://www.whatcommuseum.org/visit/plan-your-visit/"],["hovander-park","Hovander Homestead Park","Ferndale","Outdoors","Explore historic farm grounds and walking paths.","https://www.whatcomcounty.us/3541/Hovander-Homestead-Park"],["peace-arch-park","Peace Arch Historical State Park","Blaine","Outdoors","Border landmark, gardens and park grounds.","https://parks.wa.gov/find-parks/state-parks/peace-arch-historical-state-park"],["everson-riverside","Everson Riverside Park","Everson","Outdoors","A riverside community park and ball fields.","https://whatcomhouse.com/whatcom-county-parks/everson-riverside-park/"],["nooksack-city-park","Nooksack City Park","Nooksack","Family","Neighborhood playground and park.","https://whatcomhouse.com/whatcom-county-parks/nooksack-city-park/"],["sumas-city-park","Sumas City Park","Sumas","Family","Playground and seasonal splash pad.","https://whatcomhouse.com/whatcom-county-parks/sumas-city-park/"],["deming-eagle-park","Deming Homestead Eagle Park","Deming","Outdoors","Riverside nature walks and seasonal birdwatching.","https://www.whatcomcounty.us/3613/Deming-Homestead-Eagle-Park"],["little-mountain","Little Mountain Park","Mount Vernon","Outdoors","Wooded trails and viewpoints.","https://www.mountvernonwa.gov/Facilities/Facility/Details/Little-Mountain-Park-15"],["skagit-river-park","Skagit River Park","Burlington","Outdoors","Community park and outdoor recreation.","https://www.burlingtonwa.gov/Facilities/Facility/Details/Skagit-River-Park-9"],["washington-park","Washington Park","Anacortes","Outdoors","Coastal park with walking paths and scenic views.","https://www.anacorteswa.gov/Facilities/Facility/Details/Washington-Park-1"],["sedro-riverfront","Riverfront Park","Sedro-Woolley","Outdoors","Enjoy outdoor recreation beside the Skagit River.","https://www.visitskagitvalley.com/discover/riverfront-park/"],["mona","Museum of Northwest Art","La Conner","Music & Arts","Explore art from the Pacific Northwest.","https://www.monamuseum.org/visiting-mona"],["concrete-museum","Concrete Heritage Museum","Concrete","Music & Arts","Local history exhibits; check seasonal opening before visiting.","https://www.concreteheritagemuseum.org/"],["hamilton-park","Hamilton Town Park","Hamilton","Outdoors","Town park with a picnic shelter; check local conditions.","https://www.concreteheritagemuseum.org/uploads/2/2/3/4/22348866/travel_guide_2020.pdf#page=11"],["lyman-town-park","Lyman Town Park","Lyman","Outdoors","Community picnic area near the Cascade Trail.","https://img1.wsimg.com/blobby/go/d75ffdce-8fab-4204-9eea-5cc85c07e521/Town%20of%20Lyman%202025%20Comprehensive%20Plan-767e2d5.pdf#page=92"],["mill-lake","Mill Lake Park","Abbotsford","Outdoors","Lakeside paths, picnic areas and playgrounds.","https://tourismabbotsford.ca/listing/mill-lake/"],["aldergrove-regional","Aldergrove Regional Park","Aldergrove","Outdoors","Explore regional nature trails and open spaces.","https://www.vancouvertrails.com/trails/aldergrove-regional-park/"],["fort-langley","Fort Langley National Historic Site","Langley","Music & Arts","Discover the history of the trading post and its exhibits.","https://parks.canada.ca/lhn-nhs/bc/langley/visit"],["vedder-rotary","Vedder Rotary Trail","Chilliwack","Outdoors","Riverside walking and cycling.","https://www.chilliwack.com/main/page.cfm?amenity=53&dowhat=locationView&id=1754&plID=144"],["fraser-heritage","Fraser River Heritage Park","Mission","Outdoors","Historic park grounds and walking paths.","https://www.mission.ca/parks-recreation/parks-trails/fraser-river-heritage-park"],["bear-creek","Bear Creek Park","Surrey","Family","Park grounds, gardens and family recreation.","https://www.surrey.ca/parks-recreation/parks/bear-creek-park"],["white-rock-pier","White Rock Pier & Promenade","White Rock","Outdoors","Waterfront walking and views along the promenade.","https://www.whiterockcity.ca/401/Pier-Promenade"],["boundary-bay","Boundary Bay Regional Park","Delta","Outdoors","Coastal walking and birdwatching.","https://www.delta.ca/parks-recreation/parks-trails/park-and-amenity-search/boundary-bay-regional-park"],["gulf-cannery","Gulf of Georgia Cannery","Richmond","Music & Arts","Historic fishing and cannery exhibits in Steveston.","https://gulfofgeorgiacannery.org/visit/hours-admissions/"],["queens-park","Queen’s Park","New Westminster","Family","A large community park with gardens and play areas.","https://www.newwestcity.ca/parks-recreation/parks/queens-park"],["burnaby-village","Burnaby Village Museum","Burnaby","Music & Arts","Historic village exhibits; check seasonal opening dates.","https://www.burnabyvillagemuseum.ca/EN/main/visit/hours-rates.html"],["mundy-park","Mundy Park","Coquitlam","Outdoors","Forested walking routes and recreation areas.","https://coquitlam.ca/Facilities/Facility/Details/Mundy-Park-59"],["traboulay","Traboulay PoCo Trail","Port Coquitlam","Outdoors","Multi-use walking and cycling trail.","https://www.portcoquitlam.ca/recreation-parks/parks-trails/traboulay-poco-trail"],["rocky-point","Rocky Point Park","Port Moody","Outdoors","Waterfront park and pathways.","https://www.portmoody.ca/parks-recreation-and-environment/parks/rocky-point-park/"],["kanaka-creek","Kanaka Creek Regional Park","Maple Ridge","Outdoors","Forested paths along the creek.","https://www.mapleridge.ca/art-parks-rec/recreation-facilities/kanaka-creek-regional-park?mobile=ON"],["pitt-greenway","Harris Landing – Pitt River Greenway","Pitt Meadows","Outdoors","Riverfront greenway for walking and cycling.","https://www.pittmeadows.ca/parks-recreation/parks-fields-facilities/parks-list/harris-landing-pitt-river-greenway"],["stanley-park","Stanley Park","Vancouver","Outdoors","Seawall, wooded paths and waterfront views.","https://vancouver.ca/parks-recreation-culture/stanley-park.aspx"],["lynn-canyon","Lynn Canyon Park","North Vancouver","Outdoors","Forest walks and ecology centre; check trail and bridge conditions.","https://ecologycentre.ca/plan-your-visit/"],["lighthouse-park","Lighthouse Park","West Vancouver","Outdoors","Wooded trails and coastal viewpoints.","https://www.westvancouver.ca/parks-recreation/parks-trails/lighthouse-park"]].map(([id,title,town,category,desc,url])=>{
+      const g=AREA_GROUPS.find(g=>g.towns.includes(town));
+      return {id:'experience-'+id,title,town,category,desc,url,venue:title,date:'',time:'',frequency:'permanent',region:g?.region||'US',area:g?.label||'',source:'Places & Experiences',sourceGroup:'Places & Experiences',match:90,who:'All Ages',price:null};
+    });
+    function filteredExperiences(){
+      const town=selectedTownScope(),q=(state.filters.search||'').trim().toLowerCase();
+      const list=EXPERIENCE_CATALOG.filter(e=>{
+        if(town?e.town!==town:state.enabledTowns[e.town]===false)return false;
+        if(state.categorySliders[e.category]<=0)return false;
+        if(state.filters.schoolBreak&&!['Family','Outdoors','Community'].includes(e.category))return false;
+        return !q||[e.title,e.town,e.category,e.desc].join(' ').toLowerCase().includes(q);
+      });
+      if(state.filters.sort==='drive')list.sort((a,b)=>(driveEstimate(a)??9999)-(driveEstimate(b)??9999));
+      return list;
+    }
+    function renderExperiences(eventCount){
+      const panel=document.getElementById('experiences-panel'),body=document.getElementById('experience-content'),count=document.getElementById('experience-count');
+      if(!panel||!body||!count)return;
+      const places=filteredExperiences(),shown=currentUser?places:places.slice(0,3);
+      count.textContent=places.length+' places';
+      if(!eventCount&&places.length&&selectedTownScope())panel.open=true;
+      body.innerHTML='<p class="text-xs text-slate-600">Places to visit, separate from scheduled events. Check the official listing for current hours, seasonal closures, admission and access. Date and event-frequency filters do not apply.</p>'+
+      (shown.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">'+shown.map(e=>'<article class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2"><span class="text-xs font-medium text-slate-500">'+escapeHtml(e.town)+' · '+escapeHtml(e.category)+'</span><h3 class="font-extrabold text-sm text-slate-900">'+escapeHtml(e.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(e.desc)+'</p>'+driveHtml(e)+'<div class="flex flex-wrap items-center justify-between gap-2"><a class="text-xs font-semibold text-blue-700 underline" href="'+escapeHtml(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">Hours &amp; visitor information</a>'+directionsButton(e)+'</div></article>').join('')+'</div>':'<p class="text-xs text-slate-500">No experiences match this town or search.</p>')+
+      (!currentUser&&places.length>shown.length?'<p class="text-xs text-slate-500">Sign in to view the full places catalogue.</p>':'');
+    }
     function getAllEvents() {
       return [...cloudEvents, ...state.customEvents, ...state.scannedEvents, ...BUILT_IN_EVENTS.filter(ev=>state.watchlist.includes(ev.id))];
     }
@@ -2141,6 +2171,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     function renderEvents() {
       const container = document.getElementById('events-container');
       const items = getFilteredEvents();
+      renderExperiences(items.length);
       document.getElementById('results-count').textContent = `${items.length} event${items.length === 1 ? '' : 's'}`;
       document.getElementById('watchlist-count').textContent = state.watchlist.length;
       const fb=document.getElementById('daily-fallback-banner');
@@ -2563,6 +2594,9 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       document.getElementById('max-events-slider').value = state.maxEvents;
       document.getElementById('max-events-value').textContent = state.maxEvents >= 500 ? 'All' : state.maxEvents;
 
+      document.getElementById('experience-content').addEventListener('click', e => {
+        if(e.target.closest('a[href]')&&!currentUser){e.preventDefault();requireAuth('Sign in free to view visitor information.');}
+      });
       // Delegated events grid clicks (auth gate, star & social modal)
       document.getElementById('events-container').addEventListener('click', e => {
         if (e.target.closest('[data-open-auth]')) {
