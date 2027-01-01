@@ -63,6 +63,45 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(!run('mapResultRow(filteredExperiences()[0],true).includes("data-star-id")'));
  console.log('PASS map data: '+agent+'; city/day filters, separate permanent places, guest scope, stable saved IDs, no duplicate rows, unmapped fallback.');
 
+ // v11.3: recommendations use the existing filtered pool and saved aliases, never
+ // write preferences, or disclose recommendations to signed-out users.
+ run(`state=getDefaultState();state.filters.city=towns[0];state.filters.when='today';cloudEvents=[
+ fixture(towns[0],'liked',{title:'Saved concert',category:'Music',originalCategory:'Music'}),
+ fixture(towns[0],'same',{title:'Upcoming concert',category:'Music',originalCategory:'Music'}),
+ fixture(towns[0],'art',{title:'Art workshop',price:0,category:'Arts & Culture',originalCategory:'Arts & Culture',desc:'Price: Check publisher. Free event parking available.'}),
+ fixture(towns[0],'free',{title:'Community fair',price:0,desc:'Free admission.'}),
+ fixture(towns[1],'other',{title:'Elsewhere concert',category:'Music'}),
+ fixture(towns[0],'future',{date:'2099-01-01'}),
+ fixture(towns[0],'cancel',{title:'Concert - CANCELLED'})
+ ];state.watchlist=['cloud-test-liked'];state.categorySliders['Music']=100;state.categorySliders['Arts & Culture']=40;
+ profileSettings={...normalizeProfile({}),city:towns[0]};currentUser=null;accountReady=false;`);
+ assert.equal(run('recommendedEvents(getFilteredEvents()).length'),0);
+ run('currentUser={id:"fixture-user"};accountReady=true');
+ const before=run('JSON.stringify(state)'), recommendations=run('recommendedEvents(getFilteredEvents())');
+ assert.equal(recommendations.length,4);
+ assert.equal(recommendations[0].ev.id,'cloud-test-same');
+ assert.ok(recommendations[0].reasons.includes('Similar category to saved events'));
+ assert.equal(recommendations.at(-1).saved,true);
+ assert.ok(recommendations.find(r=>r.ev.id==='cloud-test-free').reasons.includes('Free admission'));
+ assert.ok(!recommendations.find(r=>r.ev.id==='cloud-test-art').reasons.includes('Free admission'));
+ assert.equal(run('JSON.stringify(state)'),before);
+ assert.equal(run('JSON.stringify(recommendedEvents(getFilteredEvents()))'),JSON.stringify(recommendations));
+ assert.equal(run('recommendedEvents([...getFilteredEvents(),...getFilteredEvents()]).length'),4);
+ assert.ok(run('recommendedEvents(getFilteredEvents()).every(r=>r.ev.town===towns[0]&&r.ev.date===todayISO("US"))'));
+ run('renderRecommendations(getFilteredEvents(),document.getElementById("events-container"))');
+ assert.ok(el('events-container').innerHTML.includes('Recommended for You'));
+ assert.ok(el('events-container').innerHTML.includes('data-directions-id=')&&el('events-container').innerHTML.includes('data-star-id='));
+ run('setDiscoveryView("recommended")');
+ assert.ok(el('experiences-panel').hidden&&!el('events-container').hidden);
+ run('setDiscoveryView("cards")');
+ assert.ok(!el('experiences-panel').hidden&&!el('events-container').hidden);
+ run('state.categorySliders["Music"]=0');
+ assert.ok(run('recommendedEvents(getFilteredEvents()).every(r=>r.ev.category!=="Music")'));
+ run('currentUser=null;accountReady=false;discoveryView="recommended";renderEvents()');
+ assert.equal(run('discoveryView'),'cards');
+ assert.ok(!el('events-container').innerHTML.includes('Recommended for You'));
+ console.log('PASS v11.3 recommendations: '+agent+'; personalized ranking, filter scope, explicit free admission, saved references, duplicate protection, stable order, account access and Cards restoration.');
+
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
