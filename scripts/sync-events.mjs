@@ -1,6 +1,8 @@
 // scripts/sync-events.mjs
 import { createHash } from "node:crypto";
 import { fetchExpandedEvents } from "./expanded-events.mjs";
+import { fetchCommunityEvents } from "./community-events.mjs";
+import { qualityReason } from "./event-quality.mjs";
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
 const TICKETMASTER_API_KEY = process.env.TICKETMASTER_API_KEY;
@@ -456,6 +458,8 @@ function dedupeEvents(rows,existing=[]) {
   const kept=new Map(),uids=new Map();
   for(const row of rows) {
     if(!row?.external_id||!row.title)continue;
+    // Do not insert bad new records; retain exact existing ID for reversible status updates.
+    if(qualityReason(row)&&!byId.has(row.external_id))continue;
     const exactExisting=byId.get(row.external_id);
     if(exactExisting){kept.set(row.external_id,row);add(row);if(row._uid)uids.set([row._uid,row.event_date,knownTime(row.time)].join('|'),row.external_id);continue;}
     if(kept.has(row.external_id)){kept.set(row.external_id,row);continue;}
@@ -575,7 +579,8 @@ async function fetchOneIcalFeed(feed, today) {
       const tzid=block.match(/^DTSTART;[^:\r\n]*TZID="?([^;:"\r\n]+)"?/im)?.[1]||'';
       const dt = icalDateWithZone(dtRaw,feed.region,tzid);
       const priorDt=icalDateWithZone(dtRaw); // retain IDs assigned by v9.2
-      if (/^(cancelled|canceled)$/i.test(get('STATUS'))) continue;
+      // Retain cancellation evidence on exact existing IDs; new cancelled records are skipped by quality gate.
+      const cancelled=/^(cancelled|canceled)$/i.test(get('STATUS'));
       if (feed.school && /\b(elementary|kindergarten|preschool|grade[s]?\s*(?:[kK]|[1-7])(?![0-9])|block rotation|non-instructional day|no school|staff meeting|professional development|early dismissal)\b/i.test(title)) continue;
       if (feed.mixedGrades && !/\b(high school|secondary|senior|grade[s]?\s*(?:8|9|10|11|12)|varsity|graduat|grad\b|theatre|theater|concert|musical|sports|athletic|tournament)\b/i.test(title)) continue;
       if (!title || !dt.date || dt.date < todayISO(feed.region)) continue;
@@ -591,7 +596,7 @@ async function fetchOneIcalFeed(feed, today) {
       items.push({
         external_id: feed.newFeed ? 'ical-'+feed.id+'-'+eventHash(uid,priorDt.date,priorDt.time) : `ical-${feed.id}-${uid}-${legacyDt.date}`.slice(0,120),
         _uid: get('UID'), _venue: location,
-        title,
+        title: cancelled && !/\bcancell?ed\b/i.test(title) ? title+' - CANCELLED' : title,
         town,
         area: feed.area,
         region: feed.region,
@@ -836,18 +841,19 @@ async function upsertToSupabase(rows) {
 
 if(process.env.PNW_EXPANDED_ONLY==="1"){
   console.log("Free expanded publisher calendars only; skipping paid/search API fetches.");
-  await upsertToSupabase(await fetchExpandedEvents());
+  await upsertToSupabase((await Promise.all([fetchExpandedEvents(),fetchCommunityEvents()])).flat());
 } else {
-const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents] = await Promise.all([
+const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents, communityEvents] = await Promise.all([
   fetchIcalEvents(),
   fetchRssEvents(),
   fetchGoogleEventsViaSerpApi(),
   fetchTicketmasterEvents(),
   fetchYelpEvents(),
   fetchRegionalEvents(),
-  fetchExpandedEvents()
+  fetchExpandedEvents(),
+  fetchCommunityEvents()
 ]);
-const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents];
+const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents, ...communityEvents];
 const recurringEvents = recurringFallbackEvents(allEvents);
 await upsertToSupabase([...allEvents, ...recurringEvents]);
 }
