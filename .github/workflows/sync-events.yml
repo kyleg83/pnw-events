@@ -4,7 +4,12 @@ on:
   schedule:
     # Runs every 6 hours at :17 past the hour (avoids top-of-hour congestion)
     - cron: '17 */6 * * *'
-  workflow_dispatch: # Lets you click "Run workflow" manually anytime
+  workflow_dispatch:
+    inputs:
+      expanded_only:
+        description: "Sync only the free expanded publisher calendars (no search API calls)"
+        type: boolean
+        default: false
 
 concurrency:
   group: sync-pnw-events
@@ -23,5 +28,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          PNW_EXPANDED_ONLY: ${{ inputs.expanded_only && '1' || '0' }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: node scripts/sync-events.mjs
