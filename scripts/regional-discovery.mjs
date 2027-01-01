@@ -137,7 +137,7 @@ function htmlNodes(source,html,base,listingSet){
       if(!ym||!attr(attrs,'class').includes('mec-event-article'))continue;
       const day=classText(a,'mec-start-date-label').match(/^(\d{1,2})\s+([A-Za-z]{3})$/);
       if(!day||['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+ym[2]-1]!==day[2])continue;
-      const title=tagText(a,'h3'), loc=classText(a,'mec-venue-details'), address=tagText(a,'address'), city=cityToken(loc,source)||cityToken(title,source);
+      const title=tagText(a,'h3'), loc=classText(a,'mec-venue-details'), address=tagText(a,'address'), city=cityToken(loc,source)||(/\bKarate Church\b/i.test(loc)&&/519 E Maple St/i.test(address)&&/\bBellingham\b/i.test(title)?'Bellingham':'');
       const venue=loc.replace(address,'').trim(), time=clock(classText(a,'mec-start-time')), url=attr(opening(a,'a'),'href');
       if(!city||!venue||!time||!url)continue;
       const i=opening(a,'img');
@@ -184,6 +184,12 @@ export function parseDiscoveryPage(source,html,base=source.url){
 
 function parse(source,html,base,listingSet){
   const nodes=schemaNodes(html);
+  if(source.id==='whatcalendar'){
+    // MEC's JSON-LD does not carry the city or exact start time for many events.
+    // Prefer verified visible occurrences for this publisher, with schema as fallback.
+    const visible=htmlNodes(source,html,base,listingSet);
+    if(visible.length)return visible.map(x=>row(source,x,base,listingSet)).filter(Boolean);
+  }
   if(!nodes.length)nodes.push(...htmlNodes(source,html,base,listingSet));
   if(source.chamber&&!nodes.length&&!listingSet.has(base)){const x=chamberNode(html,base);if(x)nodes.push(x)}
   return nodes.map(x=>row(source,x,base,listingSet)).filter(Boolean);
