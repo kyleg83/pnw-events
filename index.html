@@ -98,7 +98,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.7</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.8</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -295,7 +295,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.7 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.8 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -806,6 +806,19 @@
     let syncPrefsTimer = null;
     let recoveryMode=false,recoveryBusy=false;
     let cloudEvents = [];
+    let publicEventPages = Object.create(null);
+    fetch('/event-pages.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null).then(data=>{
+      if(!data || typeof data!=='object' || Array.isArray(data))return;
+      publicEventPages=Object.assign(Object.create(null),data);
+      if(cloudEvents.length)renderEvents();
+    }).catch(()=>{ /* Public links are optional; the original app remains functional. */ });
+    function publicEventLink(ev){
+      if(!ev || !String(ev.id).startsWith('cloud-'))return '';
+      const path=publicEventPages[ev.id];
+      return typeof path==='string' && /^\/events\/[a-f0-9]{24}\/$/.test(path)
+        ? '<a class="font-semibold text-blue-700 whitespace-nowrap hover:underline" href="'+escapeHtml(path)+'" target="_blank" rel="noopener noreferrer" title="Open a shareable event page">Share event</a>' : '';
+    }
+
 
     // Do not reuse the legacy unowned browser cache: it may mix several accounts.
     // Keep the old key intact as a backup; cloud data and per-user route settings are unchanged.
@@ -2856,6 +2869,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
+              ${publicEventLink(ev)}
               ${directionsButton(ev)}
             </div>
           </div>
