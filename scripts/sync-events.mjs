@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { fetchExpandedEvents } from "./expanded-events.mjs";
 import { fetchCommunityEvents } from "./community-events.mjs";
+import { fetchDiscoveryEvents } from "./regional-discovery.mjs";
 import { qualityReason } from "./event-quality.mjs";
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
@@ -841,9 +842,9 @@ async function upsertToSupabase(rows) {
 
 if(process.env.PNW_EXPANDED_ONLY==="1"){
   console.log("Free expanded publisher calendars only; skipping paid/search API fetches.");
-  await upsertToSupabase((await Promise.all([fetchExpandedEvents(),fetchCommunityEvents()])).flat());
+  await upsertToSupabase((await Promise.all([fetchExpandedEvents(),fetchCommunityEvents(),fetchDiscoveryEvents()])).flat());
 } else {
-const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents, communityEvents] = await Promise.all([
+const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents, expandedEvents, communityEvents, discoveryEvents] = await Promise.all([
   fetchIcalEvents(),
   fetchRssEvents(),
   fetchGoogleEventsViaSerpApi(),
@@ -851,9 +852,10 @@ const [icalEvents, rssEvents, googleEvents, tmEvents, yelpEvents, regionalEvents
   fetchYelpEvents(),
   fetchRegionalEvents(),
   fetchExpandedEvents(),
-  fetchCommunityEvents()
+  fetchCommunityEvents(),
+  fetchDiscoveryEvents()
 ]);
-const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents, ...communityEvents];
+const allEvents = [...icalEvents, ...rssEvents, ...googleEvents, ...tmEvents, ...yelpEvents, ...regionalEvents, ...expandedEvents, ...communityEvents, ...discoveryEvents];
 const recurringEvents = recurringFallbackEvents(allEvents);
 await upsertToSupabase([...allEvents, ...recurringEvents]);
 }
