@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v11.4</title>
+  <title>PNW Events &amp; Activities v11.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -74,7 +74,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.4</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.5</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -273,7 +273,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.4 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.5 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -976,6 +976,244 @@
         photoCatalog=next;renderEvents();
       }catch{console.warn('Photo catalog unavailable; using photographic fallback');}
     }
+    // Exact-location, openly licensed photographs, curated by stable experience ID.
+    const PLACE_PHOTOS = {
+  "experience-lynden-pioneer-museum": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Lynden%2C_Washington_-_Lynden_Pioneer_Museum_01.jpg/960px-Lynden%2C_Washington_-_Lynden_Pioneer_Museum_01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lynden,_Washington_-_Lynden_Pioneer_Museum_01.jpg",
+    "title": "Lynden Pioneer Museum",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-whatcom-museum": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Whatcom_Museum_-_Old_City_Hall_from_roof_of_Lightcatcher_Building_02.jpg/960px-Whatcom_Museum_-_Old_City_Hall_from_roof_of_Lightcatcher_Building_02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Whatcom_Museum_-_Old_City_Hall_from_roof_of_Lightcatcher_Building_02.jpg",
+    "title": "Whatcom Museum, Old City Hall",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-hovander-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Hovander_Homestead_Park_-_house_01.jpg/960px-Hovander_Homestead_Park_-_house_01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hovander_Homestead_Park_-_house_01.jpg",
+    "title": "Hovander Homestead Park farmhouse",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-peace-arch-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Peace_Arch_Park_24_-_340475035.jpg/960px-Peace_Arch_Park_24_-_340475035.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Peace_Arch_Park_24_-_340475035.jpg",
+    "title": "Peace Arch Park",
+    "artist": "Chase N.",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "placeSpecific": true
+  },
+  "experience-deming-eagle-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Deming_Homestead_Eagle_Park_01.jpg/960px-Deming_Homestead_Eagle_Park_01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Deming_Homestead_Eagle_Park_01.jpg",
+    "title": "Deming Homestead Eagle Park",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-little-mountain": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Mount_Vernon%2C_WA_-_Little_Mountain_Park_-_view_from_Pickering_Viewpoint.jpg/960px-Mount_Vernon%2C_WA_-_Little_Mountain_Park_-_view_from_Pickering_Viewpoint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mount_Vernon,_WA_-_Little_Mountain_Park_-_view_from_Pickering_Viewpoint.jpg",
+    "title": "View from Little Mountain Park",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-washington-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/View_from_Washington_Park%2C_Anacortes%2C_WA.jpg/960px-View_from_Washington_Park%2C_Anacortes%2C_WA.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_from_Washington_Park,_Anacortes,_WA.jpg",
+    "title": "View from Washington Park, Anacortes",
+    "artist": "Ron Clausen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-concrete-museum": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Concrete%2C_WA_-_Concrete_Heritage_Museum_01.jpg/960px-Concrete%2C_WA_-_Concrete_Heritage_Museum_01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Concrete,_WA_-_Concrete_Heritage_Museum_01.jpg",
+    "title": "Concrete Heritage Museum",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-mill-lake": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Mill_lake_panorama_abbotsford.jpg/960px-Mill_lake_panorama_abbotsford.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mill_lake_panorama_abbotsford.jpg",
+    "title": "Mill Lake, Abbotsford",
+    "artist": "Koopertrooper",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-aldergrove-regional": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Aldergrove_20210411_120557_%2851111632477%29.jpg/960px-Aldergrove_20210411_120557_%2851111632477%29.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aldergrove_20210411_120557_(51111632477).jpg",
+    "title": "Aldergrove Regional Park",
+    "artist": "waferboard",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-fort-langley": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Ft._Langley_01.JPG/960px-Ft._Langley_01.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ft._Langley_01.JPG",
+    "title": "Fort Langley National Historic Site",
+    "artist": "Xiao23",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-fraser-heritage": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Heritage_Park_20200822_152852_%2850280804036%29.jpg/960px-Heritage_Park_20200822_152852_%2850280804036%29.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Heritage_Park_20200822_152852_(50280804036).jpg",
+    "title": "Fraser River Heritage Park",
+    "artist": "waferboard",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-bear-creek": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Bear_Creek_131216-68_%2811693495963%29.jpg/960px-Bear_Creek_131216-68_%2811693495963%29.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bear_Creek_131216-68_(11693495963).jpg",
+    "title": "Bear Creek Park, Surrey",
+    "artist": "waferboard",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-white-rock-pier": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/White_Rock_Pier_from_the_east_01.jpg/960px-White_Rock_Pier_from_the_east_01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:White_Rock_Pier_from_the_east_01.jpg",
+    "title": "White Rock Pier",
+    "artist": "Joe Mabel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-boundary-bay": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Boundary_Bay_Regional_Park_in_Tsawwassen.jpg/960px-Boundary_Bay_Regional_Park_in_Tsawwassen.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Boundary_Bay_Regional_Park_in_Tsawwassen.jpg",
+    "title": "Boundary Bay Regional Park",
+    "artist": "GoToVan",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-gulf-cannery": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Gulf_of_Georgia_Cannery_general_view.jpg/960px-Gulf_of_Georgia_Cannery_general_view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gulf_of_Georgia_Cannery_general_view.jpg",
+    "title": "Gulf of Georgia Cannery",
+    "artist": "Ymblanter",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-queens-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Queens_Park_Rose_Garden%2C_New_Westminster_-_panoramio.jpg/960px-Queens_Park_Rose_Garden%2C_New_Westminster_-_panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Queens_Park_Rose_Garden,_New_Westminster_-_panoramio.jpg",
+    "title": "Queen’s Park Rose Garden",
+    "artist": "Weixi Zeng",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-burnaby-village": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Ice_Cream_Parlour%2C_Burnaby_Village_Museum_%287869090034%29.jpg/960px-Ice_Cream_Parlour%2C_Burnaby_Village_Museum_%287869090034%29.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ice_Cream_Parlour,_Burnaby_Village_Museum_(7869090034).jpg",
+    "title": "Burnaby Village Museum ice cream parlour",
+    "artist": "Ruth Hartnup",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-traboulay": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Another_trail_through_the_wetlands_along_west_side_of_Pitt_River_%287735900616%29.jpg/960px-Another_trail_through_the_wetlands_along_west_side_of_Pitt_River_%287735900616%29.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Another_trail_through_the_wetlands_along_west_side_of_Pitt_River_(7735900616).jpg",
+    "title": "Wetland trail along Traboulay PoCo Trail",
+    "artist": "Robert Ashworth",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-rocky-point": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Rocky_Point_Park_01.JPG/960px-Rocky_Point_Park_01.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Rocky_Point_Park_01.JPG",
+    "title": "Rocky Point Park",
+    "artist": "Eviatar Bach",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-kanaka-creek": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/View_of_the_Fraser_River_from_Kanaka_Creek_Park_-_panoramio.jpg/960px-View_of_the_Fraser_River_from_Kanaka_Creek_Park_-_panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_the_Fraser_River_from_Kanaka_Creek_Park_-_panoramio.jpg",
+    "title": "View from Kanaka Creek Regional Park",
+    "artist": "Kiwibirdman",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "placeSpecific": true
+  },
+  "experience-stanley-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Stanley_Park_-_Vancouver_BC_-_Canada.jpg/960px-Stanley_Park_-_Vancouver_BC_-_Canada.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stanley_Park_-_Vancouver_BC_-_Canada.jpg",
+    "title": "Stanley Park, Vancouver",
+    "artist": "Adam Jones, Ph.D.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-lynn-canyon": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Lynn_canyon_park_lynn_creek.jpg/500px-Lynn_canyon_park_lynn_creek.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lynn_canyon_park_lynn_creek.jpg",
+    "title": "Lynn Creek in Lynn Canyon Park",
+    "artist": "Michael Scheltgen",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  },
+  "experience-lighthouse-park": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Lighthouse_Lighthouse_Park.JPG/960px-Lighthouse_Lighthouse_Park.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+    "title": "Lighthouse Park, West Vancouver",
+    "artist": "Clayoquot",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "placeSpecific": true
+  },
+  "experience-mona": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Deception_Pass_Collection_Surge_2018.jpg/960px-Deception_Pass_Collection_Surge_2018.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Deception_Pass_Collection_Surge_2018.jpg",
+    "title": "2018 exhibition at Museum of Northwest Art",
+    "artist": "Justin Connelly",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "placeSpecific": true
+  },
+  "experience-sedro-riverfront": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Sedro-Woolley_Pride_2024-05.jpg/960px-Sedro-Woolley_Pride_2024-05.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sedro-Woolley_Pride_2024-05.jpg",
+    "title": "2024 Pride festival at Riverfront Park",
+    "artist": "Robert Ashworth",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "placeSpecific": true
+  }
+}
+;
     function assignEventHeaders(items,reserved=[]){
       const claimed=new Set(),fingerprints=[],known=new Map(),assignments=new Map();
       const usable=(p,fp)=>{const key=photoKey(p.url);return key&&!claimed.has(key)&&(!fp||!fingerprints.some(v=>similarImage(v,fp)))};
@@ -984,6 +1222,11 @@
       for(const ev of items){if(ev.imageVisual&&ev.image&&!known.has(ev.image)){const fp=verifiedImage(ev);if(fp)known.set(ev.image,fp);}}
       // Reserve original publisher images before choosing stock photography.
       for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title,fp};if(fp&&sourceImageKey(ev.image)&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
+      // Claim exact place photos before any representative photo can take their slot.
+      for(const ev of items){
+        const p=ev.frequency==='permanent'&&PLACE_PHOTOS[ev.id];
+        if(p&&!assignments.has(ev.id)&&usable(p,p.fp)){claim(p,p.fp);assignments.set(ev.id,p);}
+      }
       return items.map(ev=>{
         const permanent=ev.frequency==='permanent',topic=permanent?(ev.category==='Music & Arts'?'art':'outdoor'):eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
         const rotate=list=>list.length?[...list.slice(seed%list.length),...list.slice(0,seed%list.length)]:[];
@@ -993,16 +1236,19 @@
         const topicSeeds=rotate(seedPhotos(topic)).filter(p=>!matching.some(v=>photoKey(v.url)===photoKey(p.url)));
         const candidates=[...matching,...topicSeeds,...keys.slice(1).flatMap(k=>rotate(photoCatalog[k]||[])),...keys.slice(1).flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community')),...Object.values(photoCatalog).flatMap(rotate)];
         const catalogByKey=new Map(Object.values(photoCatalog).flat().map(p=>[photoKey(p.url),p]));
-        const pool=permanent?[...matching,...topicSeeds]:candidates;
-        const backup=[...new Map(pool.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),catalogByKey.get(photoKey(p.url))||p])).values()];
+        const pool=permanent?[...matching,...topicSeeds].map(p=>({...p,representativePlace:true})):candidates;
+        const backup=[...new Map(pool.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),permanent?p:(catalogByKey.get(photoKey(p.url))||p)])).values()];
         let photo=assignments.get(ev.id);
         if(!photo){photo=backup.find(p=>usable(p,p.fp))||backup[0];if(photo)claim(photo,photo.fp)}
         return {...ev,headerPhoto:photo||null,photoBackups:backup.filter(p=>p.url!==photo?.url).slice(0,8)};
       });
     }
     function creditHtml(photo){
+      if(photo?.placeSpecific){
+        return '<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml(photo.title)+'">Photo: '+escapeHtml(photo.artist)+'</a> · <a href="'+escapeHtml(photo.licenseUrl)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link">'+escapeHtml(photo.license)+'</a> · '+escapeHtml(photo.title)+' (displayed cropped)';
+      }
       if(!photo?.stock)return '';
-      const credit=photo.page&&photoKey(photo.page)?'<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml((photo.artist||'')+' · '+(photo.license||''))+'">Photo credit</a>':'<span class="photo-credit-link">Representative photo</span>';
+      const credit=photo.page&&photoKey(photo.page)?'<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml((photo.artist||'')+' · '+(photo.license||''))+'">'+(photo.representativePlace?'Representative photo · Photo credit':'Photo credit')+'</a>':'<span class="photo-credit-link">Representative photo</span>';
       return credit;
     }
     function recoverEventPhoto(img){
@@ -1010,13 +1256,13 @@
       const used=new Set([...document.querySelectorAll('#events-container img[data-event-photo], #experience-content img[data-event-photo]')].filter(x=>x!==img).map(x=>photoKey(x.src)));
       let next=list.find(p=>!used.has(photoKey(p.url)))||list[0];
       if(!next){img.onerror=null;return}
-      img.dataset.backups=JSON.stringify(list.filter(p=>p.url!==next.url));img.src=next.url;img.alt=next.stock?'Representative '+next.title:'Event photo';
+      img.dataset.backups=JSON.stringify(list.filter(p=>p.url!==next.url));img.src=next.url;img.alt=next.placeSpecific?next.title:next.stock?'Representative '+next.title:'Event photo';
       const credit=img.closest('article')?.querySelector('[data-photo-credit]');if(credit)credit.innerHTML=creditHtml(next);
     }
     function renderEventHeader(ev){
       const p=ev.headerPhoto;if(!p)return '';
-      const backups=ev.photoBackups.map(x=>({url:x.url,page:x.page,title:x.title,artist:x.artist,license:x.license,stock:x.stock}));
-      return '<img data-event-photo="true" data-backups="'+escapeHtml(JSON.stringify(backups))+'" src="'+escapeHtml(p.url)+'" alt="'+escapeHtml(p.stock?'Representative photo: '+(p.title||eventHeaderTopic(ev)[3]):ev.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="recoverEventPhoto(this)" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />';
+      const backups=ev.photoBackups.map(x=>({url:x.url,page:x.page,title:x.title,artist:x.artist,license:x.license,licenseUrl:x.licenseUrl,stock:x.stock,placeSpecific:x.placeSpecific,representativePlace:x.representativePlace}));
+      return '<img data-event-photo="true" data-backups="'+escapeHtml(JSON.stringify(backups))+'" src="'+escapeHtml(p.url)+'" alt="'+escapeHtml(p.placeSpecific?p.title:p.stock?'Representative photo: '+(p.title||eventHeaderTopic(ev)[3]):ev.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="recoverEventPhoto(this)" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />';
     }
 
     function extractRssImageUrl(item) {
