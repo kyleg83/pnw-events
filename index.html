@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v10.3</title>
+  <title>PNW Events &amp; Activities v10.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -65,7 +65,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.3</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v10.4</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -236,7 +236,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v10.3 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v10.4 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -760,7 +760,7 @@
     const GOOGLE_SIGN_IN_READY = true; // Enable only after OAuth has been configured and verified.
     let stateOwner='', accountEpoch=0, accountReady=false, accountLoad=null, authEventCount=0;
     function stateKey(owner){return ACCOUNT_STORAGE_PREFIX+encodeURIComponent(owner||'guest');}
-    const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports'];
+    const CATEGORIES = ['Community', 'Family', 'Outdoors', 'Music & Arts', 'Food & Markets', 'Schools & Colleges', 'Sports', 'Races & Running', 'Theater & Performing Arts', 'Comedy & Improv', 'Cycling & Mountain Biking', 'Community Sports', 'School & College Performances'];
     const AUDIENCE_GROUPS = ['Kids', 'Teens', 'Young Adults', 'Couples', 'Family', 'Older Folks'];
     // Optional: Paste your deployed Cloudflare Worker URL here (e.g. 'https://pnw-rss-proxy.yourname.workers.dev')
     const CUSTOM_RSS_PROXY_URL = '';
@@ -1233,6 +1233,24 @@
     // Migrate old per-feed preferences to one provider control; keep every endpoint.
     const sourceNameKey = v => String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
     function endpointKey(v) { try {const u=new URL(v);u.hash='';u.searchParams.sort();return u.href;}catch{return String(v||'').trim();} }
+    const EXPANDED_CATEGORY_PARENTS = {"Races & Running":"Sports","Theater & Performing Arts":"Music & Arts","Comedy & Improv":"Music & Arts","Cycling & Mountain Biking":"Sports","Community Sports":"Sports","School & College Performances":"Schools & Colleges"};
+    const EXPANDED_SOURCE_REGISTRY = [{"id":"expanded-skagit-race-calendar","name":"Skagit Race Calendar","url":"https://skagitracecalendar.com/","group":"Races, Cycling & Sports","town":"Regional","cloudOnly":true,"parent":null},{"id":"expanded-runguides-vancouver","name":"RunGuides Vancouver","url":"https://www.runguides.com/vancouver/runs","group":"Races, Cycling & Sports","town":"Regional","cloudOnly":true,"parent":null},{"id":"expanded-mount-baker-theatre","name":"Mount Baker Theatre","url":"https://www.mountbakertheatre.com/events-tickets/","group":"Theater & Comedy","town":"Bellingham","cloudOnly":true,"parent":null},{"id":"expanded-whatcomtalk-arts","name":"WhatcomTalk Events","url":"https://www.whatcomtalk.com/bellingham-events/list/","group":"Cities & Tourism","town":"Regional","cloudOnly":true,"parent":"whatcomtalk"},{"id":"expanded-upfront-theatre","name":"The Upfront Theatre","url":"https://www.theupfront.com/tickets","group":"Theater & Comedy","town":"Bellingham","cloudOnly":true,"parent":null},{"id":"expanded-cycling-bc","name":"Cycling BC","url":"https://cyclingbc.net/events/list/","group":"Races, Cycling & Sports","town":"Regional","cloudOnly":true,"parent":null},{"id":"expanded-massey-theatre","name":"Massey Theatre","url":"https://www.masseytheatre.com/venue/massey-theatre/?ical=1&tribe_display=","group":"Theater & Comedy","town":"Regional","cloudOnly":true,"parent":null},{"id":"expanded-chilliwack-cultural-centre","name":"Chilliwack Cultural Centre","url":"https://chilliwackculturalcentre.ca/whats-on","group":"Theater & Comedy","town":"Chilliwack","cloudOnly":true,"parent":null},{"id":"expanded-gallery7-theatre","name":"Gallery 7 Theatre","url":"https://www.gallery7theatre.com/2026-2027-theatre-season","group":"Theater & Comedy","town":"Abbotsford","cloudOnly":true,"parent":null},{"id":"expanded-vancouver-comedy-calendar","name":"NextSet Vancouver Comedy Calendar","url":"https://comedycalendar.ca/vancouver/","group":"Theater & Comedy","town":"Vancouver","cloudOnly":true,"parent":null},{"id":"expanded-wwu-theatre","name":"WWU Theatre Performances","url":"https://cfpa.wwu.edu/theatre/performances","group":"Local Colleges","town":"Bellingham","cloudOnly":true,"parent":"wwu"},{"id":"expanded-wwu-men-basketball","name":"WWU Vikings Athletics","url":"https://wwuvikings.com/sports/mens-basketball/schedule/2026-27?grid=true","group":"Races, Cycling & Sports","town":"Bellingham","cloudOnly":true,"parent":"wwu"},{"id":"expanded-wwu-women-basketball","name":"WWU Vikings Athletics","url":"https://wwuvikings.com/sports/womens-basketball/schedule/2026-27?grid=true","group":"Races, Cycling & Sports","town":"Bellingham","cloudOnly":true,"parent":"wwu"},{"id":"expanded-whatcom-mtb","name":"Whatcom Mountain Bike Coalition","url":"https://www.wmbcmtb.org/events","group":"Races, Cycling & Sports","town":"Regional","cloudOnly":true,"parent":null},{"id":"expanded-fraser-valley-mtb","name":"Fraser Valley Mountain Bike Association","url":"https://fvmba.com/events/","group":"Races, Cycling & Sports","town":"Regional","cloudOnly":true,"parent":null}];
+    for (const x of EXPANDED_SOURCE_REGISTRY) {
+      const sub={id:x.id,name:x.name,url:x.url,town:x.town,group:x.group,cloudOnly:true};
+      const existing=DEFAULT_FEEDS.find(p=>p.id===x.parent||p.id===x.id||p.aliases?.includes(x.id));
+      if(existing){if(!existing.subscriptions.some(s=>s.id===sub.id))existing.subscriptions.push(sub);if(!existing.aliases.includes(x.id))existing.aliases.push(x.id);if(!existing.sourceNames.includes(x.name))existing.sourceNames.push(x.name);}
+      else DEFAULT_FEEDS.push({...sub,enabled:true,subscriptions:[sub],sourceNames:[x.name],aliases:[x.id],existingControl:false});
+    }
+    function expandedCategory(base,title,group) {
+      if (EXPANDED_CATEGORY_PARENTS[base]) return base;
+      const s=String(title||'').toLowerCase(), school=/High Schools|Local Colleges|Schools & Colleges/.test(group||'');
+      if (/\b(stand[- ]up|comedy|comedian|improv)\b/.test(s)) return 'Comedy & Improv';
+      if (/\b(cycling|mountain bik(?:e|ing)|bike race|bmx|cyclocross|criterium|granfondo|gravel ride)\b/.test(s)) return 'Cycling & Mountain Biking';
+      if (/\b(5k|10k|15k|25k|marathon|trail run|fun run|foot race|running race|road race)\b/.test(s)) return 'Races & Running';
+      if (/\b(theatre|theater|musical|ballet|opera|drama|stage play|stage production|performing arts)\b/.test(s)) return school?'School & College Performances':'Theater & Performing Arts';
+      if (base==='Sports') return 'Community Sports';
+      return base||'Community';
+    }
     function copyProvider(f) {return {...f,subscriptions:(f.subscriptions||[]).map(x=>({...x})),sourceNames:[...(f.sourceNames||[f.name])],aliases:[...(f.aliases||[f.id])]};}
     function mergeFeedPreferences(saved) {
       const defaults=DEFAULT_FEEDS.map(copyProvider);
@@ -1459,7 +1477,8 @@
             region: row.region || 'US',
             date: row.event_date || '',
             time: row.time || 'Check link',
-            category: row.category || 'Community',
+            category: expandedCategory(row.category || 'Community',row.title,row.source_group),
+            originalCategory: row.category || 'Community',
             who: row.who || 'All Ages',
             frequency: row.frequency || 'one-time',
             price: Number(row.price) || 0,
@@ -1933,6 +1952,9 @@
         if (!ev.date || ev.date < today) return false;
         if (ev.town && state.enabledTowns[ev.town] === false) return false;
         if ((ev.match || 0) < state.minMatch) return false;
+        const parentCategory=EXPANDED_CATEGORY_PARENTS[ev.category];
+        if (parentCategory && typeof state.categorySliders[parentCategory]==='number' && state.categorySliders[parentCategory]<=0) return false;
+        if (ev.originalCategory && ev.originalCategory!==ev.category && typeof state.categorySliders[ev.originalCategory]==='number' && state.categorySliders[ev.originalCategory]<=0) return false;
         const catVal = state.categorySliders[ev.category];
         if (typeof catVal === 'number' && catVal <= 0) return false;
 
@@ -1994,7 +2016,7 @@
     // Render Card HTML (all dynamic fields escaped)
     function buildCardHtml(ev) {
       const saved = state.watchlist.includes(ev.id);
-      const priceLabel = ev.price > 0 ? `$${ev.price}` : 'Free';
+      const priceLabel = ev.price > 0 ? `${ev.price}` : /^Price: Check publisher./i.test(ev.desc||'') ? 'Check price' : 'Free';
       const targetUrl = safeUrl(ev.url);
       const desc = escapeHtml(formatTwoSentenceDescription(ev));
       const title = escapeHtml(ev.title);
@@ -2164,7 +2186,7 @@
     function renderFeedsModal(searchQuery = '') {
       const container = document.getElementById('feeds-list-container');
       const q = (searchQuery || (document.getElementById('feeds-search-input')?.value || '')).trim().toLowerCase();
-      const groupOrder = ['Cities & Tourism', 'Parks & Outdoors', 'Libraries', 'High Schools', 'Local Colleges', 'Custom Sources'];
+      const groupOrder = ['Cities & Tourism', 'Parks & Outdoors', 'Theater & Comedy', 'Races, Cycling & Sports', 'Libraries', 'High Schools', 'Local Colleges', 'Custom Sources'];
       const groups = {};
       state.feeds.forEach(f => {
         const g = f.group || 'Custom Sources';
