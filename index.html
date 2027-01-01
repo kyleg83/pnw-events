@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PNW Events &amp; Activities v11.0</title>
+  <title>PNW Events &amp; Activities v11.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -27,6 +27,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    #discovery-map{height:clamp(280px,44vh,470px);isolation:isolate;background:#e9eff3;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden}
+    #discovery-map .leaflet-control-attribution{font-size:10px;max-width:100%;white-space:normal}
+    .pnw-map-bubble{background:#1d4ed8;border:2px solid white;color:white;box-shadow:0 2px 7px #0f172a55;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;min-width:32px;min-height:32px}
+    .pnw-map-bubble.places-only{background:#047857}
+    .pnw-map-bubble.selected{outline:3px solid #0f172a}
+    .pnw-view-button[aria-pressed=true]{background:#1d4ed8;color:white;border-color:#1d4ed8}
+    #map-panel[hidden],#events-container[hidden],#experiences-panel[hidden]{display:none!important}
+    #map-results [data-star-id]{min-width:40px;min-height:40px}
+
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -65,7 +74,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.0</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.1</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -235,6 +244,27 @@
     </section>
 
     <section id="daily-fallback-banner" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap gap-2 items-center justify-between text-xs text-blue-900"><span id="daily-fallback-text"></span><button type="button" id="daily-fallback-toggle" class="font-bold underline text-blue-700"></button></section>
+    <section aria-label="Discovery view" class="flex items-center justify-between gap-3">
+      <span class="text-sm font-bold text-slate-700">Explore the area</span>
+      <div class="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Result view">
+        <button id="view-cards" type="button" aria-pressed="true" class="pnw-view-button rounded-lg border border-transparent px-4 py-2 text-xs font-bold text-slate-700">Cards</button>
+        <button id="view-map" type="button" aria-pressed="false" class="pnw-view-button rounded-lg border border-transparent px-4 py-2 text-xs font-bold text-slate-700">Map</button>
+      </div>
+    </section>
+    <section id="map-panel" hidden class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3" aria-label="Map discovery">
+      <div class="flex flex-wrap gap-3 items-end justify-between">
+        <div class="flex flex-wrap gap-2 items-end">
+          <div><label for="map-kind" class="block text-xs font-semibold text-slate-600 mb-1">Show</label><select id="map-kind" class="border rounded-lg border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><option value="both">Events &amp; places</option><option value="events">Events</option><option value="places">Places &amp; experiences</option></select></div>
+          <div><label for="map-town" class="block text-xs font-semibold text-slate-600 mb-1">Explore town</label><select id="map-town" class="border rounded-lg border-slate-300 bg-white px-3 py-2 text-xs font-semibold"><option value="">All matching towns</option></select></div>
+        </div>
+        <button type="button" id="map-reset" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">Fit to results</button>
+      </div>
+      <p class="text-xs text-slate-600">Pins represent approximate town centers; numbers show matching activities. Select a town to see its events and places, with venue details and directions.</p>
+      <div id="discovery-map" role="region" aria-label="Interactive regional map"></div>
+      <p id="map-status" role="status" class="text-xs text-slate-600">Loading map…</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"><span><i class="inline-block w-3 h-3 rounded-full bg-blue-700 mr-1"></i>Events or mixed</span><span><i class="inline-block w-3 h-3 rounded-full bg-emerald-700 mr-1"></i>Places only</span><span>Places are not date-filtered.</span></div>
+      <div id="map-results" class="space-y-2" aria-label="Map results"></div>
+    </section>
     <details id="experiences-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
       <summary class="cursor-pointer px-4 py-3 text-sm font-extrabold text-slate-800">Places &amp; Experiences <span id="experience-count" class="ml-2 text-xs font-semibold text-slate-500"></span></summary>
       <div id="experience-content" class="px-4 pb-4 space-y-3"></div>
@@ -246,7 +276,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -589,6 +619,7 @@
             <li><strong>Supabase:</strong> Provides user authentication and database storage for your profile, preferences, watchlist, custom events, and notes.</li>
             <li><strong>Stripe:</strong> Handles subscription billing and payment processing for paid memberships.</li>
             <li><strong>Google / Facebook (Optional OAuth):</strong> If you choose to sign in with Google or Facebook, those providers verify your identity and share your basic profile/email with us per your privacy settings.</li>
+            <li><strong>Map discovery:</strong> The optional map loads map tiles from OpenStreetMap and the Leaflet library from unpkg only when you open it. Pins use existing approximate town centers. Your saved street address is not used to load this map. OpenStreetMap may receive normal browser connection information. See <a class="text-blue-700 underline" href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap privacy policy</a>.</li>
             <li><strong>Geoapify and OpenStreetMap:</strong> Optional road-time estimates use Geoapify and OpenStreetMap data. See <a class="text-blue-700 underline" href="https://www.geoapify.com/privacy-policy/" target="_blank" rel="noopener noreferrer">Geoapify privacy policy</a>. No address is automatically submitted.</li>
             <li><strong>External Event &amp; Condition Feeds:</strong> Event links, weather (Open-Meteo), and tide data (NOAA) come from third-party sources. Clicking an external event link (including Facebook or Instagram event pages) takes you off our Service, where that site&rsquo;s own privacy policy applies.</li>
           </ul>
@@ -1962,6 +1993,129 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       (shown.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">'+shown.map(e=>'<article class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2"><span class="text-xs font-medium text-slate-500">'+escapeHtml(e.town)+' · '+escapeHtml(e.category)+'</span><h3 class="font-extrabold text-sm text-slate-900">'+escapeHtml(e.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(e.desc)+'</p>'+driveHtml(e)+'<div class="flex flex-wrap items-center justify-between gap-2"><a class="text-xs font-semibold text-blue-700 underline" href="'+escapeHtml(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">Hours &amp; visitor information</a>'+directionsButton(e)+'</div></article>').join('')+'</div>':'<p class="text-xs text-slate-500">No experiences match this town or search.</p>')+
       (!currentUser&&places.length>shown.length?'<p class="text-xs text-slate-500">Sign in to view the full places catalogue.</p>':'');
     }
+    // Map discovery: one pin per town, no event duplication or automatic address geocoding.
+    let discoveryView='cards',discoveryKind='both',discoveryTown='',discoveryPage=0;
+    let discoveryMap=null,discoveryMarkers=null,discoveryLoad=null,discoveryGroups=[],discoveryFitKey='',discoveryTileError=false,discoveryLibraryFailed=false;
+    const DISCOVERY_PAGE_SIZE=20;
+    function mapDiscoveryData(events,places,kind='both',signedIn=false){
+      const grouped=new Map(),seen=new Set();
+      function add(ev,type){
+        if(!ev?.id||seen.has(String(ev.id)))return;
+        seen.add(String(ev.id));
+        const town=branchTown(ev)||ev.town||'Regional / location unlisted';
+        const coord=Object.hasOwn(CITY_COORDS,town)?CITY_COORDS[town].slice(0,2):null;
+        if(!grouped.has(town))grouped.set(town,{town,coord,events:[],places:[]});
+        grouped.get(town)[type].push(ev);
+      }
+      // Same guest preview restriction as the original cards and places catalogue.
+      if(kind!=='places')(signedIn?events:events.slice(0,3)).forEach(e=>add(e,'events'));
+      if(kind!=='events')(signedIn?places:places.slice(0,3)).forEach(e=>add(e,'places'));
+      return [...grouped.values()].sort((a,b)=>a.town.localeCompare(b.town));
+    }
+    function mapResultRow(ev,isPlace){
+      const id=escapeHtml(ev.id),savedId=isPlace?'':savedAliasId(ev),saved=!isPlace&&state.watchlist.includes(savedId);
+      const where=ev.venue||eventPlaceLabel(ev);
+      const timing=isPlace?'Permanent place · Check opening hours':eventDateLabel(ev.date)+(ev.time?' · '+eventTimeLabel(ev):'');
+      const social=!isPlace&&(ev.socialPlatform==='facebook'||ev.socialPlatform==='instagram')?' data-social-id="'+id+'"':'';
+      return '<article class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[160px] space-y-1"><span class="text-[10px] font-bold '+(isPlace?'text-emerald-700':'text-blue-700')+'">'+escapeHtml(isPlace?'Place · '+ev.category:'Event · '+ev.category)+'</span><h3 class="text-sm font-extrabold text-slate-900">'+escapeHtml(ev.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(timing)+'</p><p class="text-xs text-slate-500">'+escapeHtml(where)+'</p>'+driveHtml(ev)+'</div><div class="flex items-center gap-2 flex-wrap"><a class="text-xs font-bold underline text-blue-700" href="'+escapeHtml(safeUrl(ev.url))+'" target="_blank" rel="noopener noreferrer"'+social+'>'+ (isPlace?'Visitor info':'View details')+'</a>'+directionsButton(ev)+(isPlace?'':'<button type="button" data-star-id="'+escapeHtml(savedId)+'" aria-label="'+(saved?'Remove from Saved':'Save event')+'" title="'+(saved?'Remove from Saved':'Save event')+'" class="text-xl '+(saved?'text-amber-400':'text-slate-400')+'">&#9733;</button>')+'</div></article>';
+    }
+    function renderMapList(){
+      const body=document.getElementById('map-results'),select=document.getElementById('map-town');
+      if(!body||!select)return;
+      if(discoveryTown&&!discoveryGroups.some(g=>g.town===discoveryTown)){discoveryTown='';discoveryPage=0;}
+      select.innerHTML='<option value="">All matching towns</option>'+discoveryGroups.map(g=>'<option value="'+escapeHtml(g.town)+'">'+escapeHtml(g.town)+' ('+(g.events.length+g.places.length)+')</option>').join('');
+      select.value=discoveryTown;
+      const selected=discoveryTown?discoveryGroups.filter(g=>g.town===discoveryTown):discoveryGroups;
+      const rows=selected.flatMap(g=>[...g.events.map(e=>[e,false]),...g.places.map(e=>[e,true])]);
+      const pages=Math.max(1,Math.ceil(rows.length/DISCOVERY_PAGE_SIZE));
+      discoveryPage=Math.max(0,Math.min(discoveryPage,pages-1));
+      const heading=(discoveryTown||'Matching towns')+' · '+rows.length+' result'+(rows.length===1?'':'s');
+      body.innerHTML='<div class="flex flex-wrap justify-between items-center gap-2"><h2 class="font-extrabold text-sm text-slate-800">'+escapeHtml(heading)+'</h2>'+(pages>1?'<span class="text-xs text-slate-500">Page '+(discoveryPage+1)+' of '+pages+'</span>':'')+'</div>'+ (rows.length?rows.slice(discoveryPage*DISCOVERY_PAGE_SIZE,(discoveryPage+1)*DISCOVERY_PAGE_SIZE).map(([e,p])=>mapResultRow(e,p)).join(''):'<p class="text-xs text-slate-600 py-3">No matching activities. Try changing the date, town, or interests; permanent places are separate from dated events.</p>')+
+       (pages>1?'<nav class="pnw-pager" aria-label="Map result pages"><button type="button" data-map-page="'+(discoveryPage-1)+'" '+(discoveryPage===0?'disabled':'')+'>Previous</button><button type="button" data-map-page="'+(discoveryPage+1)+'" '+(discoveryPage>=pages-1?'disabled':'')+'>Next</button></nav>':'')+
+       (!currentUser?'<div class="bg-slate-50 rounded-xl p-3 text-xs text-slate-600">Preview only. <button type="button" data-open-auth="true" class="font-bold text-blue-700 underline">Sign in</button> to use filters, see all matching events and places, and save your plans.</div>':'');
+    }
+    function fitDiscoveryMap(){
+      if(!discoveryMap)return;
+      const coords=discoveryGroups.filter(g=>g.coord).map(g=>g.coord);
+      if(coords.length===1)discoveryMap.setView(coords[0],12);
+      else if(coords.length>1)discoveryMap.fitBounds(coords,{padding:[28,28],maxZoom:12,animate:false});
+      else discoveryMap.setView([48.93,-122.55],8);
+    }
+    function syncDiscoveryMap(){
+      if(discoveryView!=='map'||!discoveryMap)return;
+      const L=window.L;
+      discoveryMarkers.clearLayers();
+      discoveryGroups.filter(g=>g.coord).forEach(g=>{
+        const count=g.events.length+g.places.length,label=g.town+' — '+g.events.length+' events, '+g.places.length+' places (approximate town center)';
+        const icon=L.divIcon({className:'',html:'<span class="pnw-map-bubble '+(!g.events.length?'places-only ':'')+(g.town===discoveryTown?'selected':'')+'">'+count+'</span>',iconSize:[36,36],iconAnchor:[18,18]});
+        const marker=L.marker(g.coord,{icon,title:label,alt:label,keyboard:true}).addTo(discoveryMarkers);
+        marker.on('click',()=>{discoveryTown=g.town;discoveryPage=0;renderMapList();syncDiscoveryMap();});
+      });
+      const key=discoveryGroups.filter(g=>g.coord).map(g=>g.town).join('|');
+      if(key!==discoveryFitKey){discoveryFitKey=key;fitDiscoveryMap();}
+      discoveryMap.invalidateSize({pan:false,animate:false});
+      const missing=discoveryGroups.filter(g=>!g.coord).reduce((n,g)=>n+g.events.length+g.places.length,0);
+      document.getElementById('map-status').textContent=discoveryTileError?'Base map could not load; town pins and the results list remain available.':(missing?missing+' result(s) lack town coordinates and are listed below.':'Select any town pin or use the town selector.');
+    }
+    function loadDiscoveryLibrary(){
+      if(window.L)return Promise.resolve(window.L);
+      if(discoveryLoad)return discoveryLoad;
+      discoveryLoad=new Promise((resolve,reject)=>{
+        const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';css.crossOrigin='anonymous';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+        const js=document.createElement('script');js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';js.crossOrigin='anonymous';js.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+        const fail=()=>reject(new Error('Map assets unavailable'));
+        css.onerror=fail;js.onerror=fail;css.onload=()=>document.head.appendChild(js);
+        js.onload=()=>window.L?resolve(window.L):fail();document.head.appendChild(css);
+        setTimeout(fail,12000);
+      });
+      return discoveryLoad;
+    }
+    async function ensureDiscoveryMap(){
+      if(discoveryMap){syncDiscoveryMap();return;}
+      const status=document.getElementById('map-status');
+      status.textContent='Loading map…';
+      try{
+        const L=await loadDiscoveryLibrary();
+        if(discoveryView!=='map')return;
+        if(!discoveryMap){
+          discoveryMap=L.map('discovery-map',{minZoom:7,maxZoom:17,scrollWheelZoom:false}).setView([48.93,-122.55],8);
+          discoveryMarkers=L.layerGroup().addTo(discoveryMap);
+          // Request only visible tiles, only after map opens. No paid API or automatic geocoding.
+          const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,keepBuffer:1,updateWhenIdle:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});
+          tiles.on('tileerror',()=>{discoveryTileError=true;status.textContent='Base map could not load; town pins and the results list remain available.';});
+          tiles.on('tileload',()=>{if(discoveryTileError){discoveryTileError=false;status.textContent='Select any town pin or use the town selector.';}});
+          tiles.addTo(discoveryMap);
+          fitDiscoveryMap();
+        }
+        syncDiscoveryMap();
+      }catch{discoveryLibraryFailed=true;status.textContent='Interactive map is temporarily unavailable. Use the town selector and results list below; cards and directions still work.';}
+    }
+    function renderDiscovery(items){
+      if(discoveryView!=='map')return;
+      discoveryGroups=mapDiscoveryData(items,filteredExperiences(),discoveryKind,!!currentUser);
+      renderMapList();
+      if(discoveryMap)syncDiscoveryMap();else if(!discoveryLibraryFailed)ensureDiscoveryMap();
+    }
+    function setDiscoveryView(view){
+      if(view==='map'&&discoveryView!=='map'&&discoveryLibraryFailed){discoveryLoad=null;discoveryLibraryFailed=false;}
+      discoveryView=view==='map'?'map':'cards';
+      const show=discoveryView==='map';
+      document.getElementById('view-cards').setAttribute('aria-pressed',String(!show));
+      document.getElementById('view-map').setAttribute('aria-pressed',String(show));
+      document.getElementById('map-panel').hidden=!show;
+      document.getElementById('events-container').hidden=show;
+      document.getElementById('experiences-panel').hidden=show;
+      renderEvents();
+    }
+    function initDiscovery(){
+      document.getElementById('view-map').addEventListener('click',()=>setDiscoveryView('map'));
+      document.getElementById('view-cards').addEventListener('click',()=>setDiscoveryView('cards'));
+      document.getElementById('map-kind').addEventListener('change',e=>{discoveryKind=e.target.value;discoveryTown='';discoveryPage=0;renderEvents();});
+      document.getElementById('map-town').addEventListener('change',e=>{discoveryTown=e.target.value;discoveryPage=0;renderMapList();if(discoveryMap){syncDiscoveryMap();const g=discoveryGroups.find(g=>g.town===discoveryTown);if(g?.coord)discoveryMap.setView(g.coord,12);else fitDiscoveryMap();}});
+      document.getElementById('map-reset').addEventListener('click',()=>{discoveryTown='';discoveryPage=0;renderMapList();syncDiscoveryMap();fitDiscoveryMap();});
+      document.getElementById('map-results').addEventListener('click',e=>{const btn=e.target.closest('[data-map-page]');if(btn){discoveryPage=Number(btn.dataset.mapPage)||0;renderMapList();document.getElementById('map-results').scrollIntoView({block:'start',behavior:'smooth'});}});
+    }
+
     function getAllEvents() {
       return [...cloudEvents, ...state.customEvents, ...state.scannedEvents, ...BUILT_IN_EVENTS.filter(ev=>state.watchlist.includes(ev.id))];
     }
@@ -2176,6 +2330,8 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       document.getElementById('watchlist-count').textContent = state.watchlist.length;
       const fb=document.getElementById('daily-fallback-banner');
       if(fb){fb.classList.toggle('hidden',!dailyFallback.available);document.getElementById('daily-fallback-text').textContent=dailyFallback.used?'No results matched your usual preferences. Showing '+dailyFallback.available+' available activities in '+dailyFallback.town+' today; saved preferences are unchanged.':'Other activities are available in '+dailyFallback.town+' today, outside your saved preferences.';document.getElementById('daily-fallback-toggle').textContent=dailyFallback.used?'Use my preferences only':'Show available activities';}
+
+      if(discoveryView==='map'){renderDiscovery(items);return;}
 
       const sig=JSON.stringify(state.filters)+'|'+items.length+'|'+(items[0]?.id||'')+'|'+(items.at(-1)?.id||'');
       if(sig!==lastPageSignature){eventPage=0;lastPageSignature=sig;}
@@ -2598,7 +2754,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         if(e.target.closest('a[href]')&&!currentUser){e.preventDefault();requireAuth('Sign in free to view visitor information.');}
       });
       // Delegated events grid clicks (auth gate, star & social modal)
-      document.getElementById('events-container').addEventListener('click', e => {
+      const onEventResultClick = e => {
         if (e.target.closest('[data-open-auth]')) {
           requireAuth('');
           return;
@@ -2633,7 +2789,10 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
           const ev = getAllEvents().find(x => x.id === id);
           if (ev) openSocialLoginModal(ev);
         }
-      });
+      };
+      document.getElementById('events-container').addEventListener('click',onEventResultClick);
+      document.getElementById('map-results').addEventListener('click',onEventResultClick);
+      initDiscovery();
 
       // Delegated watchlist clicks
       document.getElementById('watchlist-items').addEventListener('click', e => {
