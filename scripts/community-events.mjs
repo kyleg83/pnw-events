@@ -1,83 +1,52 @@
-// Public publisher pages only; bounded fetches, no API credentials or subscriptions.
-import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {COMMUNITY_SOURCES,parseCommunity,parseDeltaCards} from './community-events.mjs';
 import {qualityReason} from './event-quality.mjs';
-export const COMMUNITY_SOURCES=[
- {id:'richmond-tourism',name:'Tourism Richmond',url:'https://www.tourismrichmond.com/events/',kind:'schema',town:'Richmond',region:'BC'},
- {id:'surrey-city',name:'City of Surrey Events',url:'https://www.surrey.ca/news-events/events',kind:'surrey',path:'/news-events/events/',town:'Surrey',region:'BC'},
- {id:'anacortes-chamber',name:'Anacortes Chamber of Commerce',url:'https://business.anacortes.org/events/',kind:'anacortes',path:'/events/details/',town:'Anacortes',region:'US'},
- {id:'delta-city',name:'City of Delta',url:'https://www.delta.ca/community-culture/happening-delta/events-calendar',fallback:'https://www.delta.ca/community-culture/happening-delta/city-events',kind:'delta',path:'/community-culture/happening-delta/events-calendar/',town:'Delta',region:'BC'},
- {id:'mission-city',name:'City of Mission',url:'https://www.mission.ca/community-environment/community-events',kind:'mission',path:'/community-environment/community-events/',town:'Mission',region:'BC',seeds:['https://www.mission.ca/community-environment/community-events/vancouver-international-mountain-film-festival-0','https://www.mission.ca/community-environment/community-events/paddling-film-fest']},
- {id:'anacortes-rockfish',name:'Anacortes Rockfish Grill',url:'https://anacortesrockfish.com/events/',kind:'schema',venue:'Rockfish Grill, Anacortes, WA',town:'Anacortes',region:'US'},
- {id:'langley-tourism',name:'Tourism Langley',url:'https://www.tourism-langley.ca/events/',kind:'langley',path:'/event/',town:'Langley',region:'BC'},
+const today='2026-12-31';
+const sources=Object.fromEntries([...COMMUNITY_SOURCES].reverse().map(s=>[s.kind,s]));
+const examples=[
+ ['schema','<script type="application/ld+json">{"@type":"Event","name":"New Year&#8217;s Eve at 75 West","eventStatus":"https://schema.org/EventScheduled","startDate":"2026-12-31T17:00:00-07:00","location":{"name":"75 West Coast Grill","address":"7571 Westminster Hwy, Richmond, BC"},"url":"https://www.visitrichmondbc.com/calendar-events/new-years-eve-at-75-west-2/"}</script>', 'https://www.tourismrichmond.com/events/','2026-12-31','17:00'],
+ ['surrey','<h1>New Years Eve Family Disco</h1><span class="smart-date--date">December 31, 2026</span><span class="smart-date--time">6:30pm - 9:00pm</span><div class="icon-field icon-field--address"><div class="icon-field__item">Clayton Community Centre 7155 187A Street, Surrey BC</div></div>','https://www.surrey.ca/news-events/events/new-years-eve-family-disco','2026-12-31','18:30'],
+ ['anacortes','<h1>2027 Anacortes Farmers Market</h1><span itemprop="startDate" content="2027-01-09T17:00:00Z">Saturday Jan 9, 2027</span><div class="gz-event-location"><p>Anacortes Farmers Market 611 R Ave Anacortes WA 98221</p></div>','https://business.anacortes.org/events/details/2027-anacortes-farmers-market-24818','2027-01-09','09:00'],
+ ['delta','<h1>Polar Bear Swim</h1><span class="smart-date--date"><time datetime="2027-01-01T11:30:00-07:00">Fri, Jan 1 2027</time></span><div class="field--name-field-location">Centennial Beach</div>','https://www.delta.ca/community-culture/happening-delta/events-calendar/polar-bear-swim','2027-01-01','11:30'],
+ ['mission','<h1>Vancouver International Mountain Film Festival</h1><div id="upcoming-dates"><li>Fri, Jan 22 2027, 7pm</li></div><div class="field--name-field-address"><div class="field__label">Address</div><div class="field__item">Clarke Foundation Theatre | 33700 Prentis Ave. Mission BC</div></div>','https://www.mission.ca/community-environment/community-events/vancouver-international-mountain-film-festival-0','2027-01-22','19:00'],
+ ['langley','<h1>Polar Ice Plunge</h1><span class="elementor-icon-list-text">January 1, 2027</span><span class="elementor-icon-list-text">Start Time: 8:45 am</span><span class="elementor-icon-list-text">End Time: 10:00 pm</span><span class="elementor-icon-list-text">140-19979 76 Ave, Langley, BC, V2Y 3Y2, CA</span>','https://www.tourism-langley.ca/event/polar-ice-plunge/','2027-01-01','08:45']
 ];
-const clean=v=>String(v??'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&(?:amp|#0*38);/gi,'&').replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:#39|apos|rsquo|#8217);/gi,"'").replace(/&quot;/gi,'"').replace(/\s+/g,' ').trim();
-const attr=(s,n)=>s.match(new RegExp('(?:^|\\s)'+n+'=["\']([^"\']+)["\']','i'))?.[1]||'';
-const absolute=(v,base)=>{try {if(!v)return '';let u=new URL(String(v),base);return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}};
-const iso=(v)=>{const d=String(v||'').slice(0,10);if(!/^20\d{2}-\d{2}-\d{2}$/.test(d))return '';const x=new Date(d+'T00:00:00Z');return Number.isFinite(+x)&&x.toISOString().slice(0,10)===d?d:''};
-const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-const human=s=>{let m=String(s||'').match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(20\d{2})\b/i);return m?iso(m[3]+'-'+String(months.indexOf(m[1].slice(0,3).toLowerCase())+1).padStart(2,'0')+'-'+m[2].padStart(2,'0')):''};
-const clock=s=>{let m=String(s||'').match(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\b/i);return m&&+m[1]>=1&&+m[1]<=12&&+(m[2]||0)<60?String(+m[1]%12+(m[3].toLowerCase()==='p'?12:0)).padStart(2,'0')+':'+(m[2]||'00'):'Check link'};
-function dateTime(v,region){const date=iso(v);if(!date)return {};let m=String(v).match(/T(\d{2}):(\d{2})/);if(!m)return {date,time:'Check link'};if(+m[1]>23||+m[2]>59)return {};if(/Z$|[+-]\d{2}:?\d{2}$/.test(v)){let x=new Date(v);if(!Number.isFinite(+x))return {};let zone=region==='BC'&&+x>=Date.parse('2026-03-08T10:00:00Z')?'Etc/GMT+7':'America/Los_Angeles';let p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(x).map(p=>[p.type,p.value]));return {date:p.year+'-'+p.month+'-'+p.day,time:p.hour+':'+p.minute}}return {date,time:m[1]+':'+m[2]};}
-const localToday=r=>new Intl.DateTimeFormat('en-CA',{timeZone:r==='BC'&&Date.now()>=Date.parse('2026-03-08T10:00:00Z')?'Etc/GMT+7':'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const h1=h=>clean(h.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
-const og=(h,base)=>{for(let m of h.matchAll(/<meta\b([^>]+)>/gi))if(attr(m[1],'property')==='og:image')return absolute(attr(m[1],'content'),base);return ''};
-const byClass=(h,c,t='span')=>[...h.matchAll(new RegExp('<'+t+'\\b[^>]*class=["\'][^"\']*\\b'+c+'\\b[^"\']*["\'][^>]*>([\\s\\S]*?)<\\/'+t+'>','gi'))].map(m=>clean(m[1]));
-function row(s,e,today=localToday(s.region)){
- let title=clean(e.title), date=iso(e.date), venue=clean(e.venue), link=absolute(e.url,s.url);
- if(!title||!date||date<today||!link||link===s.url||!venue)return null;
- let town=s.town;if(s.kind==='langley'&&/\baldergrove\b/i.test(venue))town='Aldergrove';
- if(s.kind==='anacortes'&&!/\banacortes\b/i.test(venue))return null;
- let result={external_id:'expanded-v107-'+s.id+'-'+createHash('sha256').update([link,date,e.time||'Check link'].join('|')).digest('hex').slice(0,32),title,town,area:s.region==='BC'?'BC (~90 min)':'Skagit County',region:s.region,event_date:date,time:e.time||'Check link',category:'Community',who:'All Ages',frequency:'one-time',price:0,drive_min:25,match_score:90,source:s.name,source_group:'Cities & Tourism',social_platform:'',url:link,image_url:e.image||'',description:('Price: Check publisher. '+venue+'. '+clean(e.description)).slice(0,220),_venue:venue};
- return qualityReason(result)?null:result;
+const imported=examples.map(([kind,html,url,date,time])=>{let s=sources[kind],r=parseCommunity(s,html,url,today);assert.equal(r.length,1,kind);assert.equal(r[0].event_date,date);assert.equal(r[0].time,time);assert.equal(r[0].town,s.town);assert.equal(r[0].external_id,parseCommunity(s,html,url,today)[0].external_id);return r[0]});
+assert.equal(new Set(imported.map(r=>r.external_id)).size,6);
+const deltaCards='<div class="m-card"><header class="m-card__header"><h2 class="m-card__title"><a href="https://admin.delta.ca/community-culture/happening-delta/city-events/polar-bear-swim">Polar Bear Swim</a></h2></header><p class="m-card__content">January 1, 2027 | Centennial Beach</p></div>';
+assert.equal(parseDeltaCards(sources.delta,deltaCards,today)[0].event_date,'2027-01-01');
+const rock=COMMUNITY_SOURCES.find(s=>s.id==='anacortes-rockfish'), rockLink='https://anacortesrockfish.com/events/the-lucky-dogs/';
+const rockHtml='<article class="mec-event-article"><a href="'+rockLink+'">The Lucky Dogs</a><span class="mec-start-time">6:30 pm</span></article><script type="application/ld+json">'+JSON.stringify({'@type':'Event',name:'The Lucky Dogs',startDate:'2026-12-31',url:rockLink,location:{name:'',address:''}})+'</script>';
+assert.equal(parseCommunity(rock,rockHtml,rock.url,today)[0].time,'18:30');
+const bad=[
+ {title:'Public Safety Committee - CANCELLED',source_group:'Cities & Tourism'},
+ {title:'Closing Early at 5pm',source_group:'Libraries'},
+ {title:'Library Closes at 3:00',source_group:'Libraries'},
+ {title:"New Year's Eve",source_group:'Local Colleges',description:'Statutory holiday – BCIT closed'},
+ {title:'Christmas Break - School Closed',source_group:'High Schools'},
+ {title:'Massey Theatre',source:'Massey Theatre',url:'https://www.masseytheatre.com/venue/massey-theatre/'}
+];
+for(const e of bad)assert.ok(qualityReason(e),JSON.stringify(e));
+for(const e of [{title:"New Year's Eve Party",source_group:'Cities & Tourism'},{title:'Winter Break Half-Day Camps',source_group:'Cities & Tourism'},{title:'Massey Theatre Presents: A Concert',source:'Massey Theatre'},{title:'Library Book Club',source_group:'Libraries'}])assert.equal(qualityReason(e),'');
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const code=[...html.matchAll(/<script(?:\s[^>]*?)?>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
+const elems=new Map(), el=id=>{if(!elems.has(id))elems.set(id,{id,style:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},dataset:{},value:'',innerHTML:'',textContent:'',addEventListener(){},setAttribute(){},removeAttribute(){},querySelector(){return null},querySelectorAll(){return []},insertAdjacentHTML(){},scrollIntoView(){}});return elems.get(id)};
+const makeContext=agent=>vm.createContext({document:{getElementById:el,querySelectorAll(){return []},querySelector(){return null},addEventListener(){},body:{style:{}},documentElement:{}},window:{addEventListener(){},location:{hash:'',pathname:'/'},supabase:null,confirm:()=>true},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},URL,URLSearchParams,navigator:{userAgent:agent},setTimeout(){},clearTimeout(){},fetch:async()=>({ok:false}),console});
+for(const agent of ['Desktop Chrome','iPhone Safari']){
+ const c=makeContext(agent);vm.runInContext(code,c);const run=x=>vm.runInContext(x,c);
+ run(`state=getDefaultState();state.filters.when='today';state.minMatch=100;const towns=AREA_GROUPS.flatMap(g=>g.towns);const fixture=(town,idx,extra={})=>({id:'cloud-test-'+idx,title:'Community activity '+idx,town,region:idx<16?'US':'BC',date:todayISO(idx<16?'US':'BC'),time:'15:00',category:'Community',originalCategory:'Community',who:'All Ages',frequency:'one-time',match:90,source:'Test Publisher',sourceGroup:'Cities & Tourism',url:'https://example.org/'+idx,desc:'',...extra});cloudEvents=towns.flatMap((town,idx)=>[fixture(town,idx),fixture(town,idx+'-tomorrow',{region:idx<16?'US':'BC',date:'2099-01-01'}),fixture(town,idx+'-cancelled',{region:idx<16?'US':'BC',title:'Community concert - CANCELLED',date:todayISO(idx<16?'US':'BC')})]);`);
+ const towns=run('towns');assert.equal(towns.length,35);assert.equal(new Set(towns).size,35);
+ for(const [i,town] of towns.entries()){run('state.filters.city='+JSON.stringify(town));let rows=run('getFilteredEvents()');assert.equal(rows.length,1,agent+': '+town);assert.equal(rows[0].id,'cloud-test-'+i);assert.ok(run('dailyFallback.used'));assert.equal(run('state.minMatch'),100)}
+ run('state.watchlist=["cloud-test-0-cancelled"];state.filters.city=towns[0]');assert.ok(run('getAllEvents().some(e=>state.watchlist.includes(e.id))'));assert.ok(!run('getFilteredEvents().some(e=>state.watchlist.includes(e.id))'));
+ const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
+ console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
-export function parseDeltaCards(s,h,today=localToday(s.region)){
- const r=[];for(const m of h.matchAll(/<div\b[^>]*class=["']m-card["'][^>]*>([\s\S]*?)(?=<div\b[^>]*class=["']m-card["']|$)/gi)){
-  const a=m[1].match(/<h2\b[^>]*class=["'][^"']*m-card__title[^"']*["'][^>]*>\s*<a\b([^>]+)>([\s\S]*?)<\/a>/i),p=m[1].match(/<p\b[^>]*class=["'][^"']*m-card__content[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
-  if(!a||!p)continue;const stamp=clean(p[1]).split('|').map(x=>x.trim());if(!stamp[1]||/[-–—]\s*\d/.test(stamp[0]))continue;
-  let link=absolute(attr(a[1],'href'),s.fallback);if(!link)continue;
-  // Official card may link to Delta's public content hostname. Preserve the publisher's link.
-  let x=row(s,{title:clean(a[2]),date:human(stamp[0]),time:'Check link',venue:stamp[1],url:link,image:absolute(attr(m[1].match(/<img\b([^>]+)>/i)?.[1]||'','src'),s.fallback)},today); if(x)r.push(x);
- }return r;
-}
-export function linksFor(s,h){let out=new Set();for(let m of h.matchAll(/<a\b([^>]+)>/gi)){let v=absolute(attr(m[1],'href'),s.url);if(!v)continue;let u=new URL(v);if(u.hostname!==new URL(s.url).hostname||!u.pathname.startsWith(s.path)||u.pathname===s.path||/list-event|community-event-hosting-application|surrey-civic-plaza$|cloverdale-fairgrounds$/.test(u.pathname))continue;u.hash='';u.search='';out.add(u.href)}return [...out].slice(0,30);}
-export function parseCommunity(s,h,base=s.url,today=localToday(s.region)){
- const result=[],add=e=>{let r=row(s,e,today);if(r)result.push(r)};
- if(s.kind==='schema'){
-  for(let m of h.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){let x;try{x=JSON.parse(m[1])}catch{continue}if(x['@type']!=='Event'||/cancel|postpon/i.test(x.eventStatus||'')||/OnlineEventAttendanceMode/.test(x.eventAttendanceMode||''))continue;
-    let a=x.location?.address||{},venue=s.venue||[x.location?.name,typeof a==='string'?a:a.streetAddress,typeof a==='string'?'':a.addressLocality||s.town].filter(Boolean).join(', '),d=dateTime(x.startDate,s.region);
-    let link=x.url||x['@id'];if(!link)continue;
-    if(s.id==='anacortes-rockfish'){
-      const card=[...h.matchAll(/<article\b[^>]*class=["'][^"']*mec-event-article[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)].find(m=>m[1].includes(link));
-      const start=card&&byClass(card[1],'mec-start-time')[0]; if(start)d.time=clock(start);
-    }
-    add({title:x.name,...d,venue,url:link,image:absolute(Array.isArray(x.image)?x.image[0]:x.image?.url||x.image,base),description:x.description});
-  }
- }else if(s.kind==='surrey'){
-  let dates=byClass(h,'smart-date--date'),times=byClass(h,'smart-date--time'),venue=clean(h.match(/icon-field--address[\s\S]{0,1500}?<div class=["']icon-field__item["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]);
-  // Date strings have explicit years. Each repeated detail date must have its own published time.
-  dates.forEach((d,i)=>add({title:h1(h),date:human(d),time:clock(times[i]),venue,url:base,image:og(h,base)}));
- }else if(s.kind==='anacortes'){
-  let start=[...h.matchAll(/<span\b([^>]+)>/gi)].find(m=>attr(m[1],'itemprop')==='startDate');
-  let loc=clean(h.match(/class=["'][^"']*gz-event-location[^"']*["'][^>]*>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
-  add({title:h1(h),...dateTime(attr(start?.[1]||'','content'),s.region),venue:loc,url:base,image:og(h,base)});
- }else if(s.kind==='delta'){
-  let dates=[...h.matchAll(/<span\b[^>]*class=["'][^"']*smart-date--date[^"']*["'][^>]*>\s*<time\b([^>]+)>/gi)];
-  let venue=clean(h.match(/class=["'][^"']*field--name-field-(?:location|where|venue)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1])||'Delta, BC';
-  dates.forEach(m=>add({title:h1(h),...dateTime(attr(m[1],'datetime'),s.region),venue,url:base,image:og(h,base)}));
- }else if(s.kind==='mission'){
-  const dates=h.match(/id=["']upcoming-dates["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]||'';
-  const venue=clean(h.match(/field--name-field-address[\s\S]{0,600}?<div class=["']field__item["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]);
-  for(let m of dates.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi))add({title:h1(h),date:human(clean(m[1])),time:clock(clean(m[1])),venue,url:base,image:og(h,base)});
- }else if(s.kind==='langley'){
-  let fields=byClass(h,'elementor-icon-list-text'),start=fields.find(v=>/^Start Time:/i.test(v)),date=fields.find(v=>human(v)&&!/^End Time:/i.test(v)),venue=fields.find(v=>/\b(?:Langley|Aldergrove)\b.*\bBC\b/i.test(v));
-  // Preserve one actual start; never invent daily instances from date ranges.
-  if(date&&!/[-–—]\s*(?:[A-Za-z]+\s+)?\d/.test(date))add({title:h1(h),date:human(date),time:clock(start),venue,url:base,image:og(h,base)});
-  else if(date&&/\b20\d{2}[-–—]/.test(date))add({title:h1(h),date:human(date.split(/[-–—]/)[0]),time:clock(start),venue,url:base,image:og(h,base)});
- }
- return [...new Map(result.map(r=>[r.external_id,r])).values()];
-}
-async function get(url){let res=await fetch(url,{headers:{'User-Agent':'PNWEventsBot/2.0 (public calendar sync)'},signal:AbortSignal.timeout(14000)});if(!res.ok)throw Error('HTTP '+res.status);return (await res.text()).slice(0,5_000_000)}
-async function pool(a,n,fn){let i=0,out=[];await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(i<a.length){let j=i++;try{out[j]=await fn(a[j])}catch(e){console.warn('Publisher detail skipped: '+e.message);out[j]=[]}}}));return out.flat()}
-export async function fetchCommunityEvents(){let rows=await pool(COMMUNITY_SOURCES,3,async s=>{let today=localToday(s.region),r=[];try{let html=await get(s.url);r=s.kind==='schema'?parseCommunity(s,html,s.url,today):await pool([...new Set([...(s.seeds||[]),...linksFor(s,html)])],3,async u=>parseCommunity(s,await get(u),u,today));}catch(e){console.warn('Publisher '+s.name+' skipped: '+e.message)}
- if(!r.length&&s.fallback)try{r=parseDeltaCards(s,await get(s.fallback),today)}catch(e){console.warn('Publisher '+s.name+' alternate listing skipped: '+e.message)}
- console.log('v10.7 '+s.name+': '+r.length+' verified-date candidates');return r});return [...new Map(rows.map(r=>[r.external_id,r])).values()]}
+const sync=fs.readFileSync(new URL('./sync-events.mjs',import.meta.url),'utf8'),c=vm.createContext({URL,Map,Set,qualityReason});
+vm.runInContext(sync.slice(sync.indexOf('function normalizeIdentity'),sync.indexOf('async function existingUpcomingEvents'))+sync.slice(sync.indexOf('function dedupeEvents'),sync.indexOf('function recurringFallbackEvents')),c);
+const e=imported[0],old={...e,external_id:'existing-event',_venue:e._venue},newBad={...e,external_id:'invalid',title:'Event - CANCELLED'};
+assert.equal(c.dedupeEvents([e,newBad],[old]).length,0);
+assert.equal(c.dedupeEvents([e,e],[]).length,1);
+assert.equal(c.dedupeEvents([{...old,title:'Event - CANCELLED'}],[old])[0].external_id,old.external_id);
+console.log('PASS six source fixtures; quality classification; idempotent existing-ID and duplicate handling.');
