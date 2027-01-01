@@ -45,6 +45,24 @@ for(const agent of ['Desktop Chrome','iPhone Safari']){
  assert.ok(run('EXPERIENCE_CATALOG.every(e=>!e.date&&e.frequency==="permanent"&&e.url.startsWith("https://"))'));
  for(const town of towns){run('state.filters.city='+JSON.stringify(town));assert.equal(run('filteredExperiences().length'),1);assert.equal(run('filteredExperiences()[0].town'),town);}
  assert.ok(run('getAllEvents().every(e=>!e.id.startsWith("experience-"))'));
+ // Map groups reuse the filtered, deduplicated records, never modifying saved IDs.
+ run('state.filters.city=towns[0]');
+ assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true).length'),1);
+ assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true)[0].events.length'),1);
+ assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"both",true)[0].places.length'),1);
+ assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"events",true)[0].places.length'),0);
+ assert.equal(run('mapDiscoveryData(getFilteredEvents(),filteredExperiences(),"places",true)[0].events.length'),0);
+ assert.equal(run('mapDiscoveryData([...getFilteredEvents(),...getFilteredEvents()],[],"events",true)[0].events.length'),1);
+ assert.equal(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",false).reduce((s,g)=>s+g.places.length,0)'),3);
+ assert.equal(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",true).reduce((s,g)=>s+g.places.length,0)'),35);
+ assert.ok(run('mapDiscoveryData([],EXPERIENCE_CATALOG,"places",true).every(g=>Array.isArray(g.coord))'));
+ assert.equal(run('mapDiscoveryData([],[],"both",true).length'),0);
+ assert.equal(run('mapDiscoveryData([{id:"unknown",title:"Unknown",town:"Unknown town"}],[],"events",true)[0].coord'),null);
+ assert.ok(run('mapResultRow(getFilteredEvents()[0],false)').includes('data-star-id=') && run('mapResultRow(getFilteredEvents()[0],false)').includes('cloud-test-0'));
+ assert.ok(run('mapResultRow(filteredExperiences()[0],true)').includes('data-directions-id=') && run('mapResultRow(filteredExperiences()[0],true)').includes('experience-'));
+ assert.ok(!run('mapResultRow(filteredExperiences()[0],true).includes("data-star-id")'));
+ console.log('PASS map data: '+agent+'; city/day filters, separate permanent places, guest scope, stable saved IDs, no duplicate rows, unmapped fallback.');
+
  const controls=run('DEFAULT_FEEDS.map(f=>f.name.toLowerCase().trim())');assert.equal(new Set(controls).size,controls.length);
  console.log('PASS 35 communities: '+agent+'; today, fallback, exact city, wrong-date rejection, quality suppression, saved reference and unique provider controls.');
 }
