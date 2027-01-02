@@ -32,6 +32,7 @@ async function webhook(req:Request){
  const obj=e.data?.object;let id='';
  if(['customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'].includes(e.type))id=obj?.id;
  else if(e.type==='checkout.session.completed')id=obj?.subscription;
+  else if(['invoice.paid','invoice.payment_failed'].includes(e.type))id=obj?.subscription||obj?.parent?.subscription_details?.subscription;
  else return response({ok:true});
  if(!id||!/^sub_[A-Za-z0-9]+$/.test(id))return response({ok:true});
  // Fetch the current subscription, not the possibly out-of-order event payload.
@@ -40,7 +41,8 @@ async function webhook(req:Request){
  if(matches.length!==1)return response({ok:true});
  const prices=[env('STRIPE_MONTHLY_PRICE_ID'),env('STRIPE_ANNUAL_PRICE_ID')],item=sub.items?.data?.find((x:any)=>prices.includes(x.price?.id));
  if(!item)return response({ok:true});
- const paidThrough=new Date(Number(sub.current_period_end)*1000).toISOString();
+ const period=Number(sub.current_period_end??item.current_period_end);if(!Number.isFinite(period)||period<=0)throw Error('Invalid subscription period');
+  const paidThrough=new Date(period*1000).toISOString();
  // An atomic DB function rejects an older observation of the same subscription.
  await db('rpc/pnw_record_stripe_subscription','POST',{p_id:id,p_user:matches[0].user_id,p_status:sub.status,p_price:item.price.id,p_period:paidThrough,p_observed:observed});
  return response({ok:true});
@@ -49,7 +51,7 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:cors});
  if(req.method!=='POST')return response({error:'Method'},405);
  try{
-  if(!stripeKey()||!serviceKey())return response({error:'Billing unavailable'},503);
+  if(!/^(?:sk|rk)_live_/.test(stripeKey())||!serviceKey())return response({error:'Billing unavailable'},503);
   if(req.headers.has('stripe-signature'))return await webhook(req);
   if(req.headers.get('origin')!==origin)return response({error:'Origin'},403);
   const bearer=req.headers.get('authorization');
@@ -68,6 +70,7 @@ Deno.serve(async req=>{
    return response({url:portal.url});
   }
   if(action!=='checkout'||!['monthly','annual'].includes(plan))return response({error:'Unknown plan'},400);
+    if(await db('rpc/pnw_checkout_exempt','POST',{p_user:user.id})!==false)return response({error:'Your membership already includes full access'},403);
   const priceId=env(plan==='monthly'?'STRIPE_MONTHLY_PRICE_ID':'STRIPE_ANNUAL_PRICE_ID');
   if(!priceId||!env('STRIPE_WEBHOOK_SECRET'))return response({error:'Billing not configured'},503);
   const price=await stripe('prices/'+eq(priceId));
