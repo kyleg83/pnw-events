@@ -63,7 +63,7 @@
     .pnw-landing-secondary{color:#24537c;font-size:13px;font-weight:700;padding:12px 0;text-decoration:underline;text-underline-offset:3px}
     .pnw-landing-footnote{font-size:12px;color:#64748b;margin-top:15px}
     .pnw-landing-visual{position:relative;min-height:410px;background:#dce9e7;overflow:hidden}
-    .pnw-landing-visual img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:55% center}
+    .pnw-landing-visual img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:78% 10%}
     .pnw-landing-caption{position:absolute;left:0;right:0;bottom:0;padding:48px 24px 20px;background:linear-gradient(transparent,#091d2dcc);color:#fff;display:flex;flex-direction:column;gap:5px}
     .pnw-landing-caption span{font-size:18px;font-weight:750}.pnw-landing-caption small{font-size:12px;color:#e1ecf4}
     .pnw-landing-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:17px 0}
@@ -76,8 +76,8 @@
     .pnw-landing button:focus-visible,.pnw-landing a:focus-visible{outline:3px solid #60a5fa;outline-offset:4px}
     #events-container{scroll-margin-top:155px}
     #auth-name-fields[hidden],#auth-complete-name-modal.hidden{display:none!important}
-    @media(max-width:850px){.pnw-landing-hero{grid-template-columns:1fr}.pnw-landing-visual{min-height:300px;order:-1}.pnw-landing-copy{padding:32px 26px}.pnw-landing-benefits{grid-template-columns:1fr;gap:9px}.pnw-landing-benefits article{padding:17px}.pnw-landing-preview{align-items:flex-start;flex-direction:column}}
-    @media(max-width:480px){.pnw-landing-hero{border-radius:18px}.pnw-landing-visual{min-height:230px}.pnw-landing-copy{padding:26px 20px}.pnw-landing-actions{display:grid;gap:6px}.pnw-landing-primary{width:100%}.pnw-landing-secondary{text-align:center}.pnw-landing-caption{padding:36px 16px 12px}.pnw-landing-caption span{font-size:15px}.pnw-landing-preview{padding:14px 2px 0}}
+    @media(max-width:850px){.pnw-landing-hero{grid-template-columns:1fr}.pnw-landing-visual{min-height:0;aspect-ratio:3/2;order:-1}.pnw-landing-visual img{object-position:center top}.pnw-landing-copy{padding:32px 26px}.pnw-landing-benefits{grid-template-columns:1fr;gap:9px}.pnw-landing-benefits article{padding:17px}.pnw-landing-preview{align-items:flex-start;flex-direction:column}}
+    @media(max-width:480px){.pnw-landing-hero{border-radius:18px}.pnw-landing-visual{min-height:0;aspect-ratio:3/2}.pnw-landing-copy{padding:26px 20px}.pnw-landing-actions{display:grid;gap:6px}.pnw-landing-primary{width:100%}.pnw-landing-secondary{text-align:center}.pnw-landing-caption{padding:36px 16px 12px}.pnw-landing-caption span{font-size:15px}.pnw-landing-preview{padding:14px 2px 0}}
     #discovery-map{height:clamp(280px,44vh,470px);isolation:isolate;background:#e9eff3;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden}
     #discovery-map .leaflet-control-attribution{font-size:10px;max-width:100%;white-space:normal}
     .pnw-map-bubble{background:#1d4ed8;border:2px solid white;color:white;box-shadow:0 2px 7px #0f172a55;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;min-width:32px;min-height:32px}
@@ -132,7 +132,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v12.2</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v12.2.1</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; British Columbia</p>
         </div>
@@ -353,7 +353,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v12.2 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v12.2.1 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
