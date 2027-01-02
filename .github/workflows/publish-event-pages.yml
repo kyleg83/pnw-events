@@ -30,7 +30,7 @@ jobs:
       - name: Generate public pages and preserve the app
         run: |
           mkdir -p _site
-          cp index.html CNAME robots.txt sitemap.xml social-preview.jpg _site/
+          cp index.html membership-admin.html CNAME robots.txt sitemap.xml social-preview.jpg _site/
           node generate-event-pages.mjs _site
       - name: Archive public catalog health snapshot
         uses: actions/upload-artifact@v4
