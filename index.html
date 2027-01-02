@@ -98,7 +98,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.8</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.9</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -295,7 +295,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.8 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v11.9 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -805,19 +805,41 @@
     let currentUser = null;
     let syncPrefsTimer = null;
     let recoveryMode=false,recoveryBusy=false;
-    let cloudEvents = [];
+    let cloudEvents = [], savedCloudEvents=[];
+    async function loadSavedCloudEvents(){
+      if(!supabaseClient||!currentUser)return;
+      const owner=currentUser.id,ids=state.watchlist.filter(id=>typeof id==='string'&&id.startsWith('cloud-')&&!cloudEvents.some(e=>e.id===id)).map(id=>id.slice(6));
+      if(!ids.length){savedCloudEvents=[];return;}
+      const found=[];
+      for(let i=0;i<ids.length;i+=100){
+        const {data,error}=await supabaseClient.from('events').select('*').in('id',ids.slice(i,i+100));
+        if(!error&&Array.isArray(data))found.push(...data.map(cloudRowToEvent));
+      }
+      if(currentUser?.id===owner){savedCloudEvents=found;renderWatchlist();}
+    }
     let publicEventPages = Object.create(null);
     fetch('/event-pages.json', {cache:'no-cache'}).then(r=>r.ok?r.json():null).then(data=>{
       if(!data || typeof data!=='object' || Array.isArray(data))return;
       publicEventPages=Object.assign(Object.create(null),data);
       if(cloudEvents.length)renderEvents();
     }).catch(()=>{ /* Public links are optional; the original app remains functional. */ });
-    function publicEventLink(ev){
-      if(!ev || !String(ev.id).startsWith('cloud-'))return '';
-      const path=publicEventPages[ev.id];
-      return typeof path==='string' && /^\/events\/[a-f0-9]{24}\/$/.test(path)
-        ? '<a class="font-semibold text-blue-700 whitespace-nowrap hover:underline" href="'+escapeHtml(path)+'" target="_blank" rel="noopener noreferrer" title="Open a shareable event page">Share event</a>' : '';
+    function publicEventPath(ev){
+      const v=publicEventPages[ev.id],p=typeof v==='string'?v:v?.path;
+      return typeof p==='string'&&/^\/events\/[a-f0-9]{24}\/$/.test(p)?p:'';
     }
+    function eventLinkInfo(ev){
+      if(ev.frequency==='permanent')return {url:safeUrl(ev.url,''),label:'Visitor info',note:''};
+      const v=publicEventPages[ev.id], direct=typeof v==='object'&&v!==null&&'official' in v?v.official:eventOfficialUrl(ev);
+      if(direct&&eventLinkKind(direct)==='direct')return {url:direct,label:'View details',note:''};
+      const kind=eventLinkKind(ev.url),path=publicEventPath(ev);
+      const note=kind==='calendar'?'Calendar listing only — the publisher has not supplied a separate event page.':kind==='publisher'?'Publisher calendar only — individual details are not available.':v?.broken?'Publisher link is unavailable; see the event information here.':'An individual publisher link is not available.';
+      return {url:path,label:path?'Event information':'Details unavailable',note};
+    }
+    function publicEventLink(ev){
+      const path=publicEventPath(ev);
+      return path?'<a class="font-semibold text-blue-700 whitespace-nowrap hover:underline" href="'+escapeHtml(path)+'" target="_blank" rel="noopener noreferrer" title="Open a shareable event page">Share event</a>':'';
+    }
+
 
 
     // Do not reuse the legacy unowned browser cache: it may mix several accounts.
@@ -847,6 +869,129 @@
       const trimmed = url.trim();
       return /^https?:\/\//i.test(trimmed) ? trimmed : fallback;
     }
+
+// Shared event quality, timing, link and activity policy. No account or DB writes.
+function eventActivity(e){
+ const title=String(e.title||''),desc=String(e.desc||e.description||''),category=String(e.category||'');
+ const rules=ACTIVITY_RULES;
+ const exact=rules.filter(x=>!['family','school','sport','outdoor'].includes(x[0]));
+ if(/\b(trivia|pub quiz|quiz night|music bingo|bingo)\b/i.test(title))return 'trivia';
+ return exact.find(x=>x[1].test(title))?.[0] || exact.find(x=>x[1].test(category))?.[0] || exact.find(x=>x[1].test(desc.slice(0,240)))?.[0] || rules.find(x=>x[1].test(title))?.[0] || rules.find(x=>x[1].test(category))?.[0] || 'community';
+}
+const ACTIVITY_RULES=[
+ ['swimming',/\b(swim(?:s|ming|mer|mers)?|aquatics?|polar (?:bear )?(?:plunge|dip|swim)|pool swim|water polo)\b/i],
+ ['basketball',/\b(basketball|hoops)\b/i],
+ ['football',/\b(football|gridiron|flag football)\b/i],
+ ['soccer',/\b(soccer|futsal)\b/i],
+ ['baseball',/\b(baseball|softball|little league)\b/i],
+ ['hockey',/\b(hockey|ice hockey)\b/i],
+ ['volleyball',/\b(volleyball|beach volleyball)\b/i],
+ ['wrestling',/\b(wrestling|wrestler|grappling)\b/i],
+ ['running',/\b(run(?:ning|ners?|s)?|walk.run|5k|10k|half marathon|marathon|track and field|cross.country|fun run)\b/i],
+ ['cycling',/\b(cycl(?:e|es|ing|ist|ists)|bik(?:e|es|ing)|mtb|bmx|mountain biking)\b/i],
+ ['hiking',/\b(hik(?:e|es|ing|ers?)|trail walk|nature walk|walking tour|guided walk|trekking)\b/i],
+ ['pickleball',/\b(pickleball)\b/i],['tennis',/\b(tennis|badminton|racquetball|squash)\b/i],
+ ['skating',/\b(skating|skateboard(?:ing)?|ice skat(?:e|ing)|roller skating)\b/i],
+ ['snow',/\b(ski(?:ing|ers?)?|snowboard(?:ing)?|snowshoe(?:ing)?)\b/i],
+ ['paddle',/\b(kayak(?:ing)?|canoe(?:ing)?|paddleboard(?:ing)?|rowing|paddling)\b/i],
+ ['fishing',/\b(fish(?:ing|er(?:man|men))|angling)\b/i],
+ ['golf',/\b(golf(?:ing)?|disc golf)\b/i],
+ ['gymnastics',/\b(gymnastics|gymnast|cheerleading|cheer team)\b/i],
+ ['martial',/\b(karate|judo|taekwondo|martial arts|boxing)\b/i],
+ ['trivia',/\b(trivia|pub quiz|quiz night|music bingo|bingo)\b/i],
+ ['knit',/\b(knit(?:ting|ters?)?|crochet|needlework|quilting|sewing|yarn)\b/i],
+ ['meditate',/\b(meditation|meditat(?:e|ing)|mindfulness|breathwork|tai chi|yoga)\b/i],
+ ['tech',/\b(tech help|technology|digital help|computer|coding|robotics|device help|software|laptop)\b/i],
+ ['read',/\b(story\s?time|book club|reading|novel|author|poetry|literacy|library books)\b/i],
+ ['market',/\b(farmers?[’']? market|craft fair|artisan market|holiday market|farm market|flea market|marketplace)\b/i],
+ ['brewery',/\b(brewery|brewing|taproom|beer tasting|wine tasting|wine bar|cidery)\b/i],
+ ['theater',/\b(theat(?:re|er)|musical|stage play|performing arts|improv|comedy|dramatic performance)\b/i],
+ ['movie',/\b(movie|cinema|film screening|film festival)\b/i],
+ ['music',/\b(music|concert|choir|jazz|symphony|acoustic|karaoke|open mic|guitar|band performance)\b/i],
+ ['dance',/\b(danc(?:e|ing|ers?)|ballet|ballroom|salsa dance)\b/i],
+ ['art',/\b(art|craft|painting|pottery|drawing|gallery|ceramics|maker|exhibit|workshop art)\b/i],
+ ['museum',/\b(museum|history exhibition|heritage exhibit|science center)\b/i],
+ ['celebrate',/\b(new year(?:s|[’']s)?|nye|countdown|gala|party|celebration|festival|fireworks|holiday lights)\b/i],
+ ['games',/\b(lego|board games?|gaming|chess|puzzles?|game night)\b/i],
+ ['food',/\b(food|cafe|café|restaurant|coffee|baking|cooking|food truck|dinner)\b/i],
+ ['outdoor',/\b(park|forest|outdoors?|nature|garden|birding|harbor|camping|trail)\b/i],
+ ['family',/\b(family|children|kids|toddler|preschool|youth|day camp)\b/i],
+ ['school',/\b(school|college|university|graduation|student|education)\b/i],
+ ['sport',/\b(sports?|athletics?|tournament|fitness)\b/i]
+];
+function eventNonActivity(e){
+ const t=String(e.title||'').trim(),d=String(e.desc||e.description||'').trim();
+ if(/\b(?:cancelled|canceled|cancellation|postponed)\b/i.test(t)||/^(?:status:\s*)?(?:this (?:event|program|class|game|performance) (?:has been|is) )?(?:cancelled|canceled|postponed)\b/i.test(d))return true;
+ if(/\b(?:city hall|town hall|municipal (?:office|hall|building)s?|city (?:office|building|facility|facilities)s?|county (?:office|building)s?|district offices?|library|libraries|branches?|campus|school|offices?|administration|government offices?)\b.{0,50}\b(?:closed|closure|closing early|closes|not open)\b/i.test(t))return true;
+ if(/^(?:closed (?:for|on|today|due to)|office closure|holiday closure|statutory holiday|no public services|administrative day|professional development day|non.instructional day|early dismissal|no school)\b/i.test(t))return true;
+ return /^(?:closed|closure|cancelled|canceled|postponed|venue-placeholder|placeholder|duplicate|private)$/i.test(e.qualityReason||e.quality_reason||'');
+}
+function eventLocalNow(region,now=new Date()){
+ const tz=['BC','CA'].includes(region)?(now.getTime()>=Date.parse('2026-03-08T10:00:00Z')?'Etc/GMT+7':'America/Vancouver'):'America/Los_Angeles';
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+ return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
+}
+function eventEnd(e){
+ const d=String(e.date||e.event_date||''), time=String(e.time||'').trim(),desc=String(e.desc||e.description||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';
+ const marker=desc.match(/\[PNW_END:(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\]/);
+ if(marker&&marker[1]>=d+'T00:00')return marker[1];
+ const cleaned=time.replace(/\b([ap])\.m\./gi,'$1m').replace(/\s+/g,' ');
+ const range=cleaned.match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:[-–—]|\bto\b|\buntil\b)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+ const tokens=range?[range[1].trim(),range[2].trim()]:[];
+ if(tokens.length<2||!tokens.some(x=>/:|am|pm/i.test(x)))return '';
+ const toMin=(token,mer='')=>{const m=token.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);if(!m)return null;const mode=(m[3]||mer).toLowerCase(),h=+m[1],mm=+(m[2]||0);if(mm>59||h>23||mode&&(!h||h>12))return null;return (mode?h%12+(mode==='pm'?12:0):h)*60+mm;};
+ const last=tokens.at(-1),first=tokens[0],mer=last.match(/(am|pm)$/i)?.[1]||'';
+ let a=toMin(first,mer),b=toMin(last);if(a===null||b===null)return '';
+ // A same-suffix range such as 11–1 pm can cross noon: retain rather than guess a wrong end date.
+ if(b<a&&!/am|pm/i.test(first))a-=720;
+ const date=new Date(d+'T12:00:00Z');if(b<a)date.setUTCDate(date.getUTCDate()+1);
+ return date.toISOString().slice(0,10)+'T'+String(Math.floor(b/60)).padStart(2,'0')+':'+String(b%60).padStart(2,'0');
+}
+function eventExpired(e,now=new Date(),localOverride=''){
+ if(e.frequency==='permanent')return false;
+ const date=String(e.date||e.event_date||'');if(!date)return false;
+ const local=localOverride||eventLocalNow(e.region,now),end=eventEnd(e);
+ return end?local>=end:date<local.slice(0,10);
+}
+function eventDescription(e){return String(e.desc||e.description||'').replace(/\s*\[PNW_END:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\]/g,'').trim();}
+function eventLinkKind(value){
+ try{
+ const u=new URL(value);if(!/^https?:$/.test(u.protocol)||u.username||u.password)return 'none';
+ const path=u.pathname.toLowerCase().replace(/\/+$/,'');
+ if(/\.ics$|(?:^|\/)ical(?:endar)?(?:[./]|$)|calendar-feed|\/feed$|\/rss(?:\.xml)?$/.test(path)||[...u.searchParams.keys()].some(k=>/^(?:ical|ics|feed|format)$/i.test(k)&&/ical|ics|calendar|rss|^1$/i.test(u.searchParams.get(k))))return 'calendar';
+ if(/(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|(^|\.)duckduckgo\.com$|(^|\.)search\.yahoo\.com$/.test(u.hostname)&&(/search|\/url$/.test(path)||u.searchParams.has('q')))return 'search';
+ if(/\.(?:jpe?g|png|gif|webp|pdf|zip)$/i.test(path))return 'none';
+ if([...u.searchParams.keys()].some(k=>/^(?:eventid|event_id|eid|event|event_id|showid|programid|performanceid)$/i.test(k)&&u.searchParams.get(k)))return 'direct';
+ if(!path||/\/(?:events?|calendar|schedule|what[’']?s-?on|whats-on|events-tickets|event-directory|upcoming|list|search|tickets|current-shows|on-stage-new|activities|programs|index\.php|calendar\.aspx)$/.test(path)||/\/(?:events?|calendar)\/(?:list|month|week|day)$/.test(path))return 'publisher';
+ if(/\/search(?:\/|$)/.test(path)||u.searchParams.has('search')||u.searchParams.has('q'))return 'search';
+ return 'direct';
+ }catch{return 'none';}
+}
+function eventOfficialUrl(e){
+ const original=String(e.url||'');
+ if(eventLinkKind(original)==='direct')return original;
+ const candidates=eventDescription(e).match(/https?:\/\/[^\s<>"'\])]+/gi)||[];
+ for(const raw of candidates){const v=raw.replace(/[.,;]+$/,'');if(eventLinkKind(v)!=='direct')continue;
+   try{const a=new URL(v),b=original?new URL(original):null;if((b&&a.hostname.replace(/^www\./,'')===b.hostname.replace(/^www\./,''))||/\/(?:events?|programs?|shows?|performances?|tickets?)\//i.test(a.pathname))return v;}catch{}
+ }
+ return '';
+}
+function activityPhotoMatches(topic,metadata){
+ const s=String(metadata||'');
+ if(/\b(?:logo|poster|diagram|illustration|drawing|screenshot|flag|map|stamp|icon|artifact|artefact|shard|excavation|specimen)\b/i.test(s))return false;
+ const aliases={swimming:/\b(swim\w*|aquatic\w*|water polo|pool|polar plunge)\b/i,basketball:/\b(basketball|hoop)\b/i,football:/\b(american football|gridiron|flag football|touch football|football helmet)\b/i,soccer:/\b(soccer|association football|futsal)\b/i,baseball:/\b(baseball|softball)\b/i,running:/\b(running|runner\w*|marathon|5k|10k|road race|cross.country)\b/i,cycling:/\b(cycl\w*|bicycl\w*|mountain bik\w*|bmx)\b/i,hiking:/\b(hik\w*|trek\w*|trail walk)\b/i,trivia:/\b(trivia|pub quiz|quiz night|quiz competition|bingo)\b/i,read:/\b(book\w*|read\w*|storytime|librar\w*)\b/i,tech:/\b(computer\w*|laptop\w*|coding|robotics|typing)\b/i,market:/\b(market|produce stall|farmers market)\b/i,brewery:/\b(brew\w*|taproom|beer|wine|cidery)\b/i,theater:/\b(theat\w*|stage play|musical|comedy|performing arts)\b/i,movie:/\b(movie|cinema|film screening)\b/i,community:/\b(community|gathering|public event|workshop|festival)\b/i,art:/\b(art|craft\w*|paint\w*|potter\w*|ceramic\w*|gallery|exhibit\w*)\b/i,meditate:/\b(meditat\w*|yoga|mindfulness|tai chi)\b/i,knit:/\b(knit\w*|crochet\w*|quilting|sewing|yarn)\b/i,celebrate:/\b(confetti|balloon\w*|firework\w*|festival|celebrat\w*|new year)\b/i};
+ return !!(aliases[topic]||ACTIVITY_RULES.find(x=>x[0]===topic)?.[1])?.test(s);
+}
+function publisherPhotoMatches(e,topic){
+ const image=String(e.image||e.image_url||'');if(!image)return false;
+ try{const u=new URL(image),label=decodeURIComponent(u.pathname).replace(/[-_+.\/]/g,' ');
+ if(/\b(?:logo|banner|placeholder|default|favicon|sprite|avatar|generic|social share)\b/i.test(label))return false;
+ if(activityPhotoMatches(topic,label))return true;
+ const words=String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(x=>x.length>=5&&!['event','their','there','school','library','community','annual','program'].includes(x));
+ return words.length>=2&&words.filter(x=>label.toLowerCase().includes(x)).length>=2;
+ }catch{return false;}
+}
 
     // Event-location dates, independent of the device's timezone.
     function eventRegion(ev) {
@@ -880,7 +1025,8 @@
     function eventTimeLabel(ev) {
       if(!ev.time) return '';
       if (/^(all day|check link|tbd)$/i.test(ev.time.trim())) return ev.time;
-      return formatClock(ev.time) + (eventRegion(ev)==='BC' ? ' (BC local)' : ' (WA local)');
+      const end=eventEnd(ev),marker=/\[PNW_END:/.test(ev.desc||'');
+      return formatClock(ev.time)+(marker&&end&&end.slice(0,10)===ev.date?' – '+formatClock(end.slice(11)):'') + (eventRegion(ev)==='BC' ? ' (BC local)' : ' (WA local)');
     }
     function eventPlaceLabel(ev) {
       // WCLS is county-wide; distinguish each named branch without altering saved town filters.
@@ -911,16 +1057,8 @@
       ['family', /\b(toddler|preschool|kids|youth|family|children|winter break|half[- ]day camp|day camp)\b/i,'⭐','Family',38]
     ];
     function eventHeaderTopic(ev) {
-      // The title is the strongest signal; publisher boilerplate never outranks it.
-      const title=String(ev.title||''), desc=String(ev.desc||'');
-      if (/\b(festival of lights|light display|holiday lights|fireworks)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='celebrate');
-      if (/\b(trivia|quiz|music bingo)\b/i.test(title)) return HEADER_TOPICS[0];
-      if (/\b(libraries? clos(?:e[sd]?|ing)|libraries close[sd]?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='read');
-      if (/\b(winter break|day camps?)\b/i.test(title)) return HEADER_TOPICS.find(x=>x[0]==='family');
-      const activityTopic = ['Theater & Performing Arts','Comedy & Improv','School & College Performances'].includes(ev.category)?'movie':['Races & Running','Cycling & Mountain Biking','Community Sports'].includes(ev.category)?'sport':null;
-      if(activityTopic)return HEADER_TOPICS.find(x=>x[0]===activityTopic);
-      const match=HEADER_TOPICS.find(x=>x[1].test(title))||HEADER_TOPICS.find(x=>x[1].test(desc))||HEADER_TOPICS.find(x=>x[1].test(ev.category||''));
-      return match||['community',null,'📍','Community',210];
+      const topic=eventActivity(ev);
+      return HEADER_TOPICS.find(x=>x[0]===topic)||[topic,null,'',topic.replace(/-/g,' '),0];
     }
     function headerHash(text) {
       let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;
@@ -979,20 +1117,7 @@
     function photoKey(s){try{const u=new URL(s);if(!/^https?:$/.test(u.protocol))return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^(?:w|h|width|height|size|fit|crop|q|quality|format|auto|fm|dpr|utm_.*)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href;}catch{return '';}}
     function catalogFingerprint(p){return p&&/^[a-f0-9]{16}$/.test(p.hash||'')&&/^[a-f0-9]{384}$/.test(p.rgb||'')?{hi:parseInt(p.hash.slice(0,8),16),lo:parseInt(p.hash.slice(8),16),rgbKey:p.rgb,rgb:Uint8Array.from(p.rgb.match(/../g),x=>parseInt(x,16))}:null}
     function relevantCatalogPhoto(topic,p){
-      const title=String(p.title||'');
-      // Generic archaeological objects, graphics and screenshots are not event photographs.
-      if (/\b(shard|excavation|archaeolog\w*|artifact|artefact|specimen|stamp|logo|diagram|poster|screenshot|map|flag|icon|illustration)\b/i.test(title))return false;
-      if (/^Representative /i.test(title))return true;
-      const rule=HEADER_TOPICS.find(x=>x[0]===topic)?.[1];
-      return !rule||rule.test(title)||({
-        celebrate:/\b(confetti|balloon|firework|sparklers?|lights?|festiv\w*)\b/i,
-        trivia:/\b(quiz|trivia|board game|dice|player)\b/i,
-        tech:/\b(laptop|desktop|computer|typing)\b/i,
-        read:/\b(book\w*|librar\w*|reading)\b/i,
-        art:/\b(studio|artist|brush\w*|paint\w*|craft\w*|potter\w*|gallery|exhibit\w*)\b/i,
-        family:/\b(child\w*|camp|family|play)\b/i,
-        music:/\b(musician|stage|perform\w*|concert|instrument)\b/i
-      }[topic]?.test(title)??false);
+      return !/^Representative /i.test(p.title||'')&&activityPhotoMatches(topic,[p.title,p.description].filter(Boolean).join(' '))&&/^(?:CC BY(?:-SA)? [1-4]\.\d|CC0|Public domain)/i.test(p.license||'');
     }
     async function loadPhotoCatalog(){
       if(!supabaseClient)return;
@@ -1470,25 +1595,21 @@
       reserved.forEach(p=>claim(p,p.fp||catalogFingerprint(p)));
       for(const ev of items){if(ev.imageVisual&&ev.image&&!known.has(ev.image)){const fp=verifiedImage(ev);if(fp)known.set(ev.image,fp);}}
       // Reserve original publisher images before choosing stock photography.
-      for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title,fp};if(fp&&sourceImageKey(ev.image)&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
+      for(const ev of items){const fp=known.get(ev.image),p={url:ev.image,title:ev.title,fp};if(fp&&sourceImageKey(ev.image)&&publisherPhotoMatches(ev,eventActivity(ev))&&usable(p,fp)){claim(p,fp);assignments.set(ev.id,p);}}
       // Claim exact place photos before any representative photo can take their slot.
       for(const ev of items){
         const p=ev.frequency==='permanent'&&PLACE_PHOTOS[ev.id];
         if(p&&!assignments.has(ev.id)&&usable(p,p.fp)){claim(p,p.fp);assignments.set(ev.id,p);}
       }
       return items.map(ev=>{
-        const permanent=ev.frequency==='permanent',topic=permanent?(ev.category==='Music & Arts'?'art':'outdoor'):eventHeaderTopic(ev)[0],keys=[topic,...(RELATED[topic]||[])],seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
+        const permanent=ev.frequency==='permanent',topic=permanent?(ev.category==='Music & Arts'?'art':'outdoor'):eventActivity(ev),seed=headerHash(String(ev.id)+'|'+ev.title+'|'+ev.date);
         const rotate=list=>list.length?[...list.slice(seed%list.length),...list.slice(0,seed%list.length)]:[];
         const matching=rotate(photoCatalog[topic]||[]);
-        // Verified catalog results outrank unverified seed URLs. Do not let a related
-        // category outrank an exact topic; only broaden once matching photos are exhausted.
-        const topicSeeds=rotate(seedPhotos(topic)).filter(p=>!matching.some(v=>photoKey(v.url)===photoKey(p.url)));
-        const candidates=[...matching,...topicSeeds,...keys.slice(1).flatMap(k=>rotate(photoCatalog[k]||[])),...keys.slice(1).flatMap(k=>rotate(seedPhotos(k))),...rotate(photoCatalog.community||[]),...rotate(seedPhotos('community')),...Object.values(photoCatalog).flatMap(rotate)];
-        const catalogByKey=new Map(Object.values(photoCatalog).flat().map(p=>[photoKey(p.url),p]));
-        const pool=permanent?[...matching,...topicSeeds].map(p=>({...p,representativePlace:true})):candidates;
-        const backup=[...new Map(pool.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),permanent?p:(catalogByKey.get(photoKey(p.url))||p)])).values()];
+        if(permanent)matching.push(...rotate(seedPhotos(topic)));
+        const pool=permanent?matching.map(p=>({...p,representativePlace:true})):matching;
+        const backup=[...new Map(pool.filter(p=>photoKey(p.url)).map(p=>[photoKey(p.url),p])).values()];
         let photo=assignments.get(ev.id);
-        if(!photo){photo=backup.find(p=>usable(p,p.fp))||backup[0];if(photo)claim(photo,photo.fp)}
+        if(!photo){photo=backup.find(p=>usable(p,p.fp))||(permanent?backup[0]:null);if(photo)claim(photo,photo.fp)}
         return {...ev,headerPhoto:photo||null,photoBackups:backup.filter(p=>p.url!==photo?.url).slice(0,8)};
       });
     }
@@ -1497,14 +1618,14 @@
         return '<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml(photo.title)+'">Photo: '+escapeHtml(photo.artist)+'</a> · <a href="'+escapeHtml(photo.licenseUrl)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link">'+escapeHtml(photo.license)+'</a> · '+escapeHtml(photo.title)+' (displayed cropped)';
       }
       if(!photo?.stock)return '';
-      const credit=photo.page&&photoKey(photo.page)?'<a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link" title="'+escapeHtml((photo.artist||'')+' · '+(photo.license||''))+'">'+(photo.representativePlace?'Representative photo · Photo credit':'Photo credit')+'</a>':'<span class="photo-credit-link">Representative photo</span>';
+      const credit=photo.page&&photoKey(photo.page)?'<span>Representative photo · </span><a href="'+escapeHtml(photo.page)+'" rel="noopener noreferrer" target="_blank" class="photo-credit-link">'+escapeHtml(photo.artist||'Photographer')+'</a> · <a href="'+escapeHtml(photo.licenseUrl||photo.page)+'" rel="noopener noreferrer" target="_blank">'+escapeHtml(photo.license||'License')+'</a> · displayed cropped':'<span>Representative photo</span>';
       return credit;
     }
     function recoverEventPhoto(img){
       let list=[];try{list=JSON.parse(img.dataset.backups||'[]')}catch{}
       const used=new Set([...document.querySelectorAll('#events-container img[data-event-photo], #experience-content img[data-event-photo]')].filter(x=>x!==img).map(x=>photoKey(x.src)));
-      let next=list.find(p=>!used.has(photoKey(p.url)))||list[0];
-      if(!next){img.onerror=null;return}
+      let next=list.find(p=>!used.has(photoKey(p.url)));
+      if(!next){img.onerror=null;img.style.display='none';return}
       img.dataset.backups=JSON.stringify(list.filter(p=>p.url!==next.url));img.src=next.url;img.alt=next.placeSpecific?next.title:next.stock?'Representative '+next.title:'Event photo';
       const credit=img.closest('article')?.querySelector('[data-photo-credit]');if(credit)credit.innerHTML=creditHtml(next);
     }
@@ -2038,24 +2159,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       return ev.id;
     }
 
-    async function loadCloudEventsFromSupabase() {
-      if (!supabaseClient) return;
-      try {
-        let data = [];
-        const pageSize = 500;
-        let catalog='pnw_event_catalog';
-        const earliest = [todayISO('US'),todayISO('BC')].sort()[0];
-        for (let offset=0; ; offset+=pageSize) {
-          const {data:page,error} = await supabaseClient.from(catalog)
-            .select('*').gte('event_date', earliest)
-            .order('event_date',{ascending:true}).order('id',{ascending:true})
-            .range(offset,offset+pageSize-1);
-          if(error && offset===0 && catalog!=='events'){catalog='events';offset=-pageSize;data=[];continue;}
-          if(error || !Array.isArray(page)) throw error || new Error('Invalid events page');
-          data.push(...page);
-          if(page.length<pageSize) break;
-        }
-        cloudEvents = data.map((row, idx) => {
+    function cloudRowToEvent(row){
           const ev = {
             id: `cloud-${row.id}`,
             title: row.title || 'Local Event',
@@ -2077,7 +2181,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
             source: row.source || 'Curated Feed',
             sourceGroup: row.source_group || 'Cities & Tourism',
             socialPlatform: row.social_platform || '',
-            url: safeUrl(row.url),
+            url: safeUrl(row.url,''),
             image: row.image_url || '',
             imageVisual: row.image_visual || null,
             venue: row.venue_location || '',
@@ -2085,7 +2189,26 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
           };
 
           return ev;
-        });
+    }
+    async function loadCloudEventsFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        let data = [];
+        const pageSize = 500;
+        let catalog='pnw_event_catalog';
+        const earliest = [todayISO('US'),todayISO('BC')].sort()[0];
+        for (let offset=0; ; offset+=pageSize) {
+          const {data:page,error} = await supabaseClient.from(catalog)
+            .select('*').gte('event_date', earliest)
+            .order('event_date',{ascending:true}).order('id',{ascending:true})
+            .range(offset,offset+pageSize-1);
+          if(error && offset===0 && catalog!=='events'){catalog='events';offset=-pageSize;data=[];continue;}
+          if(error || !Array.isArray(page)) throw error || new Error('Invalid events page');
+          data.push(...page);
+          if(page.length<pageSize) break;
+        }
+        cloudEvents = data.map(cloudRowToEvent);
+        if(currentUser)loadSavedCloudEvents().catch(()=>{});
           renderEvents();
       } catch (err) { console.warn('Event retrieval failed',err); showToast('Could not refresh cloud events. Please try again.'); }
     }
@@ -2219,6 +2342,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
 
         if (Array.isArray(watchRes.data)) {
           state.watchlist = watchRes.data.map(r => r.event_id);
+          loadSavedCloudEvents().catch(()=>{});
         }
 
         if (Array.isArray(custRes.data)) {
@@ -2397,19 +2521,19 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       }
 
       container.innerHTML = saved.map(ev => {
-        const targetUrl = safeUrl(ev.url);
+        const info=eventLinkInfo(ev), targetUrl=info.url;
         const isSocial = ev.socialPlatform === 'facebook' || ev.socialPlatform === 'instagram';
-        const socialAttr = isSocial ? `data-social-id="${escapeHtml(ev.id)}"` : '';
+        const socialAttr = isSocial && targetUrl===ev.url ? `data-social-id="${escapeHtml(ev.id)}"` : '';
         return `
           <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
             <div class="flex items-start justify-between gap-2">
-              <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="text-xs font-extrabold text-slate-900 hover:text-blue-700 leading-snug cursor-pointer">
+              <${targetUrl?'a':'span'} ${targetUrl?'href="'+escapeHtml(targetUrl)+'" target="_blank" rel="noopener noreferrer"':''} ${socialAttr} class="text-xs font-extrabold text-slate-900 leading-snug">
                 ${escapeHtml(ev.title)}
-              </a>
+              </${targetUrl?'a':'span'}>
               <button type="button" data-remove-watch="${escapeHtml(ev.id)}" title="Remove from Saved" class="text-slate-400 hover:text-red-500 text-sm leading-none cursor-pointer shrink-0">&times;</button>
             </div>
             <p class="text-[11px] text-slate-500">
-              ${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(eventDateLabel(ev.date))}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
+              ${eventExpired({...ev,region:eventRegion(ev)})?'Past event &bull; ':''}${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(eventDateLabel(ev.date))}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
             </p>
             ${driveHtml(ev)}
             <div class="flex items-center justify-between pt-1">
@@ -2453,7 +2577,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
 
     // Description formatter (clean 2 sentences)
     function formatTwoSentenceDescription(ev) {
-      const raw = (ev.desc || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      const raw = eventDescription(ev).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
       if (!raw) return 'Local Pacific Northwest event happening soon. Tap the image to view full details and times.';
       const sentences = raw.match(/[^.!?]+[.!?]+/g);
       if (sentences && sentences.length >= 2) return `${sentences[0].trim()} ${sentences[1].trim()}`;
@@ -2513,7 +2637,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const where=ev.venue||eventPlaceLabel(ev);
       const timing=isPlace?'Permanent place · Check opening hours':eventDateLabel(ev.date)+(ev.time?' · '+eventTimeLabel(ev):'');
       const social=!isPlace&&(ev.socialPlatform==='facebook'||ev.socialPlatform==='instagram')?' data-social-id="'+id+'"':'';
-      return '<article class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[160px] space-y-1"><span class="text-[10px] font-bold '+(isPlace?'text-emerald-700':'text-blue-700')+'">'+escapeHtml(isPlace?'Place · '+ev.category:'Event · '+ev.category)+'</span><h3 class="text-sm font-extrabold text-slate-900">'+escapeHtml(ev.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(timing)+'</p><p class="text-xs text-slate-500">'+escapeHtml(where)+'</p>'+driveHtml(ev)+'</div><div class="flex items-center gap-2 flex-wrap"><a class="text-xs font-bold underline text-blue-700" href="'+escapeHtml(safeUrl(ev.url))+'" target="_blank" rel="noopener noreferrer"'+social+'>'+ (isPlace?'Visitor info':'View details')+'</a>'+directionsButton(ev)+(isPlace?'':'<button type="button" data-star-id="'+escapeHtml(savedId)+'" aria-label="'+(saved?'Remove from Saved':'Save event')+'" title="'+(saved?'Remove from Saved':'Save event')+'" class="text-xl '+(saved?'text-amber-400':'text-slate-400')+'">&#9733;</button>')+'</div></article>';
+      return '<article class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[160px] space-y-1"><span class="text-[10px] font-bold '+(isPlace?'text-emerald-700':'text-blue-700')+'">'+escapeHtml(isPlace?'Place · '+ev.category:'Event · '+ev.category)+'</span><h3 class="text-sm font-extrabold text-slate-900">'+escapeHtml(ev.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(timing)+'</p><p class="text-xs text-slate-500">'+escapeHtml(where)+'</p>'+driveHtml(ev)+'</div><div class="flex items-center gap-2 flex-wrap">'+(isPlace||eventLinkInfo(ev).url?'<a class="text-xs font-bold underline text-blue-700" href="'+escapeHtml(isPlace?safeUrl(ev.url):eventLinkInfo(ev).url)+'" target="_blank" rel="noopener noreferrer"'+(isPlace||eventLinkInfo(ev).url===ev.url?social:'')+'>'+escapeHtml(isPlace?'Visitor info':eventLinkInfo(ev).label)+'</a>':'<span class="text-xs text-slate-500">Details unavailable</span>')+''+directionsButton(ev)+(isPlace?'':'<button type="button" data-star-id="'+escapeHtml(savedId)+'" aria-label="'+(saved?'Remove from Saved':'Save event')+'" title="'+(saved?'Remove from Saved':'Save event')+'" class="text-xl '+(saved?'text-amber-400':'text-slate-400')+'">&#9733;</button>')+'</div></article>';
     }
     function renderMapList(){
       const body=document.getElementById('map-results'),select=document.getElementById('map-town');
@@ -2618,7 +2742,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     }
 
     function getAllEvents() {
-      return [...cloudEvents, ...state.customEvents, ...state.scannedEvents, ...BUILT_IN_EVENTS.filter(ev=>state.watchlist.includes(ev.id))];
+      return [...cloudEvents, ...(currentUser?savedCloudEvents.filter(e=>state.watchlist.includes(e.id)&&!cloudEvents.some(c=>c.id===e.id)):[]), ...state.customEvents, ...state.scannedEvents, ...BUILT_IN_EVENTS.filter(ev=>state.watchlist.includes(ev.id))];
     }
 
     function getEventAudiences(ev) {
@@ -2700,10 +2824,11 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const townScope=selectedTownScope(search);
       const allKnownTowns=AREA_GROUPS.flatMap(g=>g.towns);
       const allTownsEnabled=allKnownTowns.every(t=>state.enabledTowns[t]!==false);
+      const now=new Date(),localNow={US:eventLocalNow('US',now),BC:eventLocalNow('BC',now)};
       const eligible=(ev,ignorePreferences=false)=>{
         if (ev.id.startsWith('evt-')) return false; // legacy samples are not verified live events
-        const today=todayISO(eventRegion(ev));
-        if (!ev.date || ev.date < today) return false;
+        const region=eventRegion(ev),today=localNow[region].slice(0,10);
+        if (!ev.date || eventExpired(ev,now,localNow[region]) || eventNonActivity(ev)) return false;
         if(townScope){if(ev.town!==townScope)return false;}
         else if(ev.town&&(state.enabledTowns[ev.town]===false||(!allTownsEnabled&&!allKnownTowns.includes(ev.town))))return false;
         const reason=ev.qualityReason||qualityReason(ev);
@@ -2840,24 +2965,24 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const savedId = savedAliasId(ev);
       const saved = state.watchlist.includes(savedId);
       const priceLabel = ev.price > 0 ? `${ev.price}` : /^Price: Check publisher./i.test(ev.desc||'') ? 'Check price' : 'Free';
-      const targetUrl = safeUrl(ev.url);
+      const info=eventLinkInfo(ev), targetUrl=info.url;
       const desc = escapeHtml(formatTwoSentenceDescription(ev));
       const title = escapeHtml(ev.title);
       const id = escapeHtml(ev.id);
       const isSocial = ev.socialPlatform === 'facebook' || ev.socialPlatform === 'instagram';
-      const socialAttr = isSocial ? `data-social-id="${id}"` : '';
-      const badgeLabel = 'View Details &#8599;';
+      const socialAttr = isSocial && targetUrl===ev.url ? `data-social-id="${id}"` : '';
+      const badgeLabel = escapeHtml(info.label)+(targetUrl?' &#8599;':'');
 
       return `
         <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
-          <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" ${socialAttr} class="relative block h-40 sm:h-44 overflow-hidden group bg-slate-200 cursor-pointer">
+          <${targetUrl?'a':'div'} ${targetUrl?'href="'+escapeHtml(targetUrl)+'" target="_blank" rel="noopener noreferrer"':''} ${socialAttr} class="relative block ${ev.headerPhoto?'h-40 sm:h-44 bg-slate-200':'h-14 bg-slate-700'} overflow-hidden group ${targetUrl?'cursor-pointer':''}">
             ${renderEventHeader(ev)}
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
             <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold shadow-sm">${escapeHtml(ev.category)}</span>
             <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold shadow-sm">${Number(ev.match) || 85}% Match</span>
             <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold backdrop-blur-sm">${badgeLabel}</span>
             <span class="absolute bottom-2.5 left-2.5 text-white text-[11px] font-bold drop-shadow">${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(priceLabel)}</span>
-          </a>
+          </${targetUrl?'a':'div'}>
           <div class="p-4 flex-1 flex flex-col gap-2">
             <div class="flex items-start justify-between gap-2">
               <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${title}</h3>
@@ -2867,6 +2992,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
               ${driveHtml(ev)}
             ${Array.isArray(recommendationReasons)&&recommendationReasons.length?`<p class="text-[11px] font-semibold bg-blue-50 text-blue-900 rounded-lg px-2.5 py-1.5">${escapeHtml(recommendationReasons.slice(0,2).join(' · '))}</p>`:''}
             <p class="text-xs text-slate-600 leading-relaxed flex-1">${desc}</p>
+            ${info.note?'<p class="text-[11px] text-slate-500">'+escapeHtml(info.note)+'</p>':''}
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
               ${publicEventLink(ev)}
@@ -3832,6 +3958,8 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       loadCloudEventsFromSupabase();
       loadPhotoCatalog();
       runFreeRssScan(false);
+      let lastEventClock=new Date();
+      setInterval(()=>{const now=new Date(),previous=lastEventClock;if(document.hidden)return;lastEventClock=now;const zones=["US","BC"],before=Object.fromEntries(zones.map(z=>[z,eventLocalNow(z,previous)])),after=Object.fromEntries(zones.map(z=>[z,eventLocalNow(z,now)]));if(zones.some(z=>before[z].slice(0,10)!==after[z].slice(0,10))||getAllEvents().some(ev=>{const end=eventEnd(ev),z=eventRegion(ev);return end&&end>before[z]&&end<=after[z]}))renderEvents();},60000);
     }
 
     window.addEventListener('DOMContentLoaded', init);
