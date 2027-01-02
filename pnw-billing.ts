@@ -9,7 +9,7 @@ const serviceKey=()=>env('SUPABASE_SERVICE_ROLE_KEY');
 const api=()=>env('SUPABASE_URL');
 async function db(path:string,method='GET',body?:unknown,prefer=''){
  const r=await fetch(api()+'/rest/v1/'+path,{method,headers:{apikey:serviceKey(),Authorization:'Bearer '+serviceKey(),'Content-Type':'application/json',Prefer:prefer},body:body===undefined?undefined:JSON.stringify(body)});
- if(!r.ok)throw Error('database '+r.status);return r.status===204?null:await r.json();
+ if(!r.ok)throw Error('database '+r.status);const data=await r.text();return data?JSON.parse(data):null;
 }
 async function stripe(path:string,fields?:Record<string,string>,idempotency?:string){
  const headers:Record<string,string>={Authorization:'Bearer '+stripeKey(),'Stripe-Version':'2024-06-20'};
