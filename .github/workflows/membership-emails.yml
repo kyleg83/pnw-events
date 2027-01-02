@@ -1,0 +1,27 @@
+name: PNW opt-in trial and membership email
+on:
+  schedule:
+    - cron: '15 16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pnw-membership-emails
+  cancel-in-progress: false
+jobs:
+  send:
+    if: vars.PNW_MEMBERSHIP_EMAIL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Deliver opted-in messages within free quota
+        env:
+          PNW_MEMBERSHIP_EMAIL_ENABLED: ${{ vars.PNW_MEMBERSHIP_EMAIL_ENABLED }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: node membership-emails.mjs
