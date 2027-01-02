@@ -1,14 +1,14 @@
 """Populate a public, attributed, topic-specific photography catalog; no user data accessed."""
-import concurrent.futures,datetime as dt,html,importlib.util,json,os,re,time,urllib.parse,urllib.request
+import concurrent.futures,datetime as dt,html,importlib.util,json,os,re,time,urllib.parse,urllib.request,urllib.error
 from pathlib import Path
 spec=importlib.util.spec_from_file_location("fingerprint",Path(__file__).with_name("fingerprint-images.py"))
 mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
-QUERIES={'swimming': ['swimming competition swimmers pool freestyle', 'open water swimming swimmers', 'swimming pool swimmers'], 'basketball': ['basketball game players court', 'basketball player shooting basket', 'women basketball game'], 'football': ['American football players game', 'flag football game players', 'American football field game'], 'soccer': ['association football soccer players match', 'soccer game players field', 'futsal match'], 'baseball': ['baseball game players pitcher', 'softball game players', 'baseball batting'], 'hockey': ['ice hockey game players rink', 'hockey player skating', 'ice hockey match'], 'volleyball': ['volleyball game players court', 'beach volleyball game', 'volleyball competition'], 'wrestling': ['wrestling match athletes mat', 'freestyle wrestling competition', 'wrestling takedown'], 'running': ['running race athletes', 'marathon runners road race', 'cross country running race'], 'cycling': ['cycling bicycle race cyclists', 'mountain biking riders trail', 'cycling road race'], 'hiking': ['hikers hiking forest trail', 'hiking trail hikers mountains', 'trekking hikers'], 'pickleball': ['pickleball players court', 'pickleball tournament match', 'pickleball game'], 'tennis': ['tennis match player court', 'badminton game', 'tennis players'], 'skating': ['ice skating people rink', 'skateboarding skate park', 'roller skating people'], 'snow': ['skiing skiers snow', 'snowboarding snowboarders', 'snowshoeing trail'], 'paddle': ['kayaking paddlers sea', 'canoeing people lake', 'paddleboarding water'], 'fishing': ['fishing angler river', 'fly fishing anglers', 'fishing boat fisherman'], 'golf': ['golf player course', 'disc golf players', 'golf swing'], 'gymnastics': ['gymnastics athlete competition', 'gymnastics floor exercise', 'cheerleading team performance'], 'martial': ['karate martial arts tournament', 'judo match', 'taekwondo competition'], 'trivia': ['pub quiz trivia night people', 'quiz competition teams', 'music bingo game'], 'knit': ['knitting hands needles yarn', 'crochet yarn hands', 'quilting sewing group'], 'meditate': ['group meditation mindfulness', 'yoga group practice', 'tai chi outdoors'], 'tech': ['computer workshop laptop training', 'computer class students', 'robotics workshop'], 'read': ['book club people reading books', 'library reading room people', 'storytime reading books'], 'market': ['farmers market produce stalls', 'artisan market craft fair', 'outdoor market vendors'], 'brewery': ['brewery taproom craft beer', 'beer tasting glasses brewery', 'wine tasting vineyard'], 'theater': ['theatre stage play actors', 'musical theater performance', 'comedy improv stage'], 'movie': ['cinema auditorium film screening', 'movie theater audience', 'film screening cinema'], 'music': ['live concert musicians stage', 'jazz band performance', 'acoustic music concert'], 'dance': ['dance performance dancers', 'ballet dancers stage', 'ballroom dancing'], 'art': ['painting art workshop', 'pottery workshop wheel', 'craft artists workshop'], 'museum': ['museum exhibition interior visitors', 'heritage museum exhibit', 'science museum visitors'], 'celebrate': ['fireworks celebration festival', 'New Year balloons confetti celebration', 'festival crowds'], 'games': ['board game players chess', 'lego building activity', 'chess game player'], 'food': ['cafe coffee restaurant food', 'cooking class food', 'food truck market'], 'outdoor': ['forest trail Pacific Northwest park', 'Washington state park forest lake', 'British Columbia park nature'], 'family': ['family children activity outdoors', 'children museum activity', 'family outdoor activity'], 'school': ['high school classroom students', 'university campus lecture', 'graduation students'], 'sport': ['sports athletes competition', 'sports training athletes', 'athletics competition'], 'community': ['community gathering public event', 'community workshop people', 'community festival']}
-STOCK_SEED={'trivia': ['1610890716171-6b1bb98ffd09', '1511512578047-dfb367046420', '1529156069898-49953e39b3ac'], 'celebrate': ['1467810563316-b5476525c0f9', '1530103862676-de8c9debad1d', '1492684223066-81342ee5ff30', '1513151233558-d860c5398176', '1511795409834-ef04bbd61622', '1514525253161-7a46d19cd819', '1501281668745-f7f57925c3b4', '1540575467063-178a50c2df87'], 'meditate': ['1506126613408-eca07ce68773', '1544367567-0f2fcb009e0b', '1510894347713-fc3ed6fdf539'], 'knit': ['1604881988970-b7a90a12e5b5', '1610992015732-2449b76344bc'], 'tech': ['1516321318423-f06f85e504b3', '1498050108023-c5249f4df085', '1517336714731-489689fd1ca8'], 'read': ['1521587760476-6c12a4b040da', '1495446815901-a7297e633e8d', '1481627834876-b7833e8f5570', '1507842217343-583bb7270b66', '1512820790803-83ca734da794'], 'art': ['1460661419201-fd4cecdf8a8b', '1513364776144-60967b0f800f', '1513475382585-d06e58bcb0e0'], 'music': ['1511671782779-c97d3d27a1d4', '1459749411175-04bf5292ceea', '1516280440614-37939bbacd81'], 'movie': ['1489599849927-2ee91cede3ba', '1517604931442-7e0c8ed2963c'], 'sport': ['1461896836934-ffe607ba8211', '1517649763962-0c623066013b', '1546519638-68e109498ffc'], 'outdoor': ['1441974231531-c6227db76b6e', '1507525428034-b723cf961d3e', '1501785888041-af3ef285b470', '1472396961693-142e6e269027'], 'food': ['1488459716781-31db52582fe9', '1504674900247-0877df9cc836', '1495474472287-4d71bcdd2085', '1535958636474-b021ee887b13'], 'school': ['1503676260728-1c00da094a0b', '1523580494863-6f3031224c94', '1523050854058-8df90110c9f1'], 'games': ['1632501641765-e568d28b0015', '1610890716171-6b1bb98ffd09', '1511512578047-dfb367046420'], 'family': ['1516627145497-ae6968895b74', '1511895426328-dc8714191300', '1502086223501-7ea6ecd79368'], 'community': ['1517457373958-b7bdd4587205', '1528605248644-14dd04022da1', '1515187029135-18ee286d815b', '1529156069898-49953e39b3ac']}
+QUERIES={'swimming': ['swimming', 'swim competition'], 'basketball': ['basketball', 'basketball game'], 'football': ['American football', 'flag football'], 'soccer': ['association football', 'soccer'], 'baseball': ['baseball', 'softball'], 'hockey': ['ice hockey', 'hockey'], 'volleyball': ['volleyball', 'beach volleyball'], 'wrestling': ['wrestling match', 'wrestling'], 'running': ['marathon', 'running race'], 'cycling': ['cycling race', 'mountain biking'], 'hiking': ['hiking', 'hikers'], 'pickleball': ['pickleball', 'pickleball court'], 'tennis': ['tennis match', 'badminton'], 'skating': ['ice skating', 'roller skating'], 'snow': ['skiing', 'snowboarding'], 'paddle': ['kayaking', 'canoeing'], 'fishing': ['fishing', 'fly fishing'], 'golf': ['golf', 'disc golf'], 'gymnastics': ['gymnastics', 'cheerleading'], 'martial': ['karate', 'judo'], 'trivia': ['pub quiz', 'quiz competition'], 'knit': ['knitting', 'crochet'], 'meditate': ['meditation', 'yoga'], 'tech': ['computer class', 'robotics'], 'read': ['book reading', 'library reading'], 'market': ['farmers market', 'market stalls'], 'brewery': ['beer garden', 'brewery'], 'theater': ['theatre performance', 'stage play'], 'movie': ['cinema auditorium', 'movie theater'], 'music': ['live concert', 'jazz concert'], 'dance': ['dance performance', 'ballet'], 'art': ['art workshop', 'pottery'], 'museum': ['museum exhibition', 'museum interior'], 'celebrate': ['fireworks', 'New Year celebration'], 'games': ['board game', 'chess game'], 'food': ['cooking class', 'food market'], 'outdoor': ['forest trail', 'nature park'], 'family': ['family activities', 'children playing'], 'school': ['classroom', 'graduation'], 'sport': ['sport competition', 'athletics'], 'community': ['community festival', 'community gathering']}
+TERMS={'swimming': 'swim|aquatic|water polo|pool|polar plunge', 'basketball': 'basketball|hoop', 'football': 'american football|gridiron|flag football', 'soccer': 'soccer|association football|futsal', 'baseball': 'baseball|softball', 'running': 'running|runner|marathon|5k|10k|road race|cross.country', 'cycling': 'cycl|bicycl|mountain bik|bmx', 'hiking': 'hik|trek|trail walk', 'skating': 'skating|skateboarding|skater', 'snow': 'skiing|snowboard|snowshoe', 'paddle': 'kayak|canoe|paddleboard|paddler', 'fishing': 'fish|angl', 'gymnastics': 'gymnast|cheerlead', 'martial': 'karate|judo|taekwondo|martial arts', 'trivia': 'trivia|pub quiz|quiz night|quiz competition|bingo', 'knit': 'knit|crochet|quilt|sewing|yarn', 'meditate': 'meditat|yoga|mindfulness|tai chi', 'tech': 'computer|laptop|coding|robotics|typing', 'read': 'book|reading|storytime|library', 'market': 'market|produce stall', 'brewery': 'brew|taproom|beer|wine|cidery', 'theater': 'theat|stage play|musical|comedy|performing arts', 'movie': 'movie|cinema|film screening', 'music': 'concert|musician|live music|jazz|orchestra', 'dance': 'dance|ballet', 'art': 'art|craft|paint|potter|ceramic|gallery|exhibit', 'museum': 'museum|heritage exhibit', 'celebrate': 'confetti|balloon|firework|festival|celebrat|new year', 'games': 'board game|chess|lego|gaming', 'food': 'cooking|food|restaurant|coffee|cafe', 'outdoor': 'park|forest|trail|nature', 'family': 'family|children|kids|parent', 'school': 'school|classroom|campus|university|graduation', 'sport': 'sport|athlet|competition', 'community': 'community|gathering|public event|workshop|festival'}
 UA="PNWEventsPhotoCatalog/1.0 (https://github.com/kyleg83/pnw-events; licensed photo attribution)"
 def clean(s):return html.unescape(re.sub(r'<[^>]+>',' ',str(s or ''))).strip()[:220]
 def commons(query):
-    params={"action":"query","format":"json","generator":"search","gsrsearch":query+" filetype:bitmap","gsrnamespace":"6","gsrlimit":"50","prop":"imageinfo","iiprop":"url|mime|size|extmetadata","iiurlwidth":"640","iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|ImageDescription","maxlag":"5"}
+    params={"action":"query","format":"json","generator":"search","gsrsearch":query+" filetype:bitmap","gsrnamespace":"6","gsrlimit":"40","prop":"imageinfo","iiprop":"url|mime|size|extmetadata","iiurlwidth":"600","iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|ImageDescription","maxlag":"5"}
     req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),headers={"User-Agent":UA})
     with urllib.request.urlopen(req,timeout=15) as res: data=json.load(res)
     out=[]
@@ -24,39 +24,84 @@ def commons(query):
         if not url or not url.startswith("https://upload.wikimedia.org/"):continue
         out.append({"url":url,"page":inf.get("descriptionurl"),"title":label,"description":description,"artist":artist or "Wikimedia Commons contributor","license":license,"licenseUrl":get("LicenseUrl")})
     return out
-def verify_photo(photo):
-    fp=mod.verify(photo["url"])
-    if fp.get("unavailable"):return None
-    return {**photo,"hash":fp["hash"],"rgb":fp["rgb"]}
+
+BAD=re.compile(r"\b(?:logo|poster|diagram|illustration|drawing|screenshot|flag|map|stamp|icon|artifact|artefact|specimen|excavation)\b",re.I)
+def relevant(topic,p):
+    label=str(p.get("title") or "")+" "+str(p.get("description") or "")
+    return bool(re.search(TERMS.get(topic,topic),label,re.I) and not BAD.search(label) and re.match(r"^(?:CC BY(?:-SA)? [1-4]\.\d|CC0|Public domain)",str(p.get("license") or ""),re.I) and p.get("page") and (p.get("licenseUrl") or re.match(r"^(?:CC0|Public domain)",str(p.get("license") or ""),re.I)))
+def fingerprint_photo(photo):
+    # Respect Wikimedia rate limits. Same descriptive contact UA used for API and image.
+    try:
+        url=photo["url"]
+        if not url.startswith("https://upload.wikimedia.org/"):return None
+        req=urllib.request.Request(url,headers={"User-Agent":UA,"Accept":"image/jpeg,image/*;q=0.8"})
+        with urllib.request.urlopen(req,timeout=7) as res:
+            if not res.geturl().startswith("https://upload.wikimedia.org/"):return None
+            if int(res.headers.get("Content-Length") or 0)>mod.MAX_BYTES:return None
+            data=res.read(mod.MAX_BYTES+1)
+        if len(data)>mod.MAX_BYTES:return None
+        return {**photo,**mod.fingerprint(data)}
+    except urllib.error.HTTPError as exc:
+        if exc.code==429:
+            # Stop this run rather than hammer the media host.
+            raise RuntimeError("Wikimedia rate limit; retaining the existing catalog") from None
+        return None
+    except Exception:return None
+def valid_fingerprint(p):
+    return bool(re.fullmatch(r"[0-9a-f]{16}",str(p.get("hash") or ""),re.I) and re.fullmatch(r"[0-9a-f]{384}",str(p.get("rgb") or ""),re.I))
+def duplicate(a,b):
+    if a.get("url")==b.get("url") or a.get("rgb")==b.get("rgb"):return True
+    try:return (int(a["hash"],16)^int(b["hash"],16)).bit_count()<=5 and sum(abs(x-y) for x,y in zip(bytes.fromhex(a["rgb"]),bytes.fromhex(b["rgb"])))/192<=12
+    except (ValueError,TypeError,KeyError):return False
 def main():
     base=os.environ["SUPABASE_URL"].rstrip("/")+"/rest/v1/app_photo_catalog"
     key=os.environ["SUPABASE_SECRET_KEY"]
     headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"}
-    total=0
-    for topic,queries in QUERIES.items():
+    with urllib.request.urlopen(urllib.request.Request(base+"?select=topic,photos",headers=headers),timeout=20) as res:
+        existing={row["topic"]:row.get("photos") or [] for row in json.load(res)}
+    total_added=0;attempted=0;limited=False
+    topics=list(QUERIES)
+    # Rotate starting point weekly, so a rate-limited week does not always favor sports.
+    shift=(dt.datetime.now(dt.timezone.utc).isocalendar().week*7)%len(topics)
+    for topic in topics[shift:]+topics[:shift]:
+        prior=existing.get(topic,[])
+        good=[p for p in prior if isinstance(p,dict) and valid_fingerprint(p) and relevant(topic,p)]
+        if len(good)>=24:continue
         candidates={}
-        for q in queries:
+        for q in QUERIES[topic]:
             try:
-                for p in commons(q):candidates.setdefault(p["url"],p)
-            except Exception as e: print("Commons query unavailable",topic,type(e).__name__)
-            time.sleep(.35)
-        # Match descriptions before spending time on fingerprinting. Generic stock
-        # labels are not sufficient evidence of the photographed activity.
-        terms={
-         "swimming":r"swim|aquatic|water polo|pool|polar plunge","basketball":r"basketball|hoop","football":r"american football|gridiron|flag football","soccer":r"soccer|association football|futsal","baseball":r"baseball|softball","running":r"running|runner|marathon|5k|10k|road race|cross.country","cycling":r"cycl|bicycl|mountain bik|bmx","hiking":r"hik|trek|trail walk","trivia":r"trivia|pub quiz|quiz competition|bingo","read":r"book|reading|storytime|librar","tech":r"computer|laptop|coding|robotics","market":r"market|produce stall","brewery":r"brew|taproom|beer|wine|cidery","theater":r"theat|stage play|musical|comedy|performing arts","movie":r"movie|cinema|film screening","community":r"community|gathering|public event|workshop|festival","art":r"art|craft|paint|potter|ceramic|gallery|exhibit","meditate":r"meditat|yoga|mindfulness|tai chi","knit":r"knit|crochet|quilting|sewing|yarn","celebrate":r"confetti|balloon|firework|festival|celebrat|new year","snow":r"ski|snowboard|snowshoe","paddle":r"kayak|canoe|paddle|rowing","martial":r"karate|judo|taekwondo|martial arts|boxing","skating":r"skating|skateboard","gymnastics":r"gymnast|cheerlead","outdoor":r"park|forest|trail|nature|outdoor","food":r"food|restaurant|cafe|coffee|cooking","family":r"family|child|kid","school":r"school|college|university|classroom|graduation","games":r"board game|chess|lego|puzzle","sport":r"sport|athlet|fitness|competition"
-        }.get(topic,topic)
-        matched=[p for p in candidates.values() if re.search(terms,p["title"]+" "+p.get("description",""),re.I) and (p.get("licenseUrl") or re.match(r"^(CC0|Public domain)",p["license"],re.I)) and not re.search(r"\b(?:logo|poster|diagram|illustration|drawing|screenshot|flag|map|stamp|icon|artifact|artefact)\b",p["title"],re.I)]
-        print(f"{topic}: {len(matched)} activity-matched Commons candidates",flush=True)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-            good=[p for p in pool.map(verify_photo,matched[:45]) if p]
-        distinct={p["rgb"]:p for p in good}
-        photos=list(distinct.values())
-        if photos:
-            data=json.dumps({"topic":topic,"photos":photos,"updated_at":dt.datetime.now(dt.timezone.utc).isoformat()}).encode()
+                for p in commons(q):
+                    if relevant(topic,p):candidates.setdefault(p["url"],p)
+            except urllib.error.HTTPError as exc:
+                print(f"{topic}: Commons HTTP {exc.code}",flush=True)
+                if exc.code==429:limited=True;break
+            except Exception as exc:print(f"{topic}: Commons query unavailable ({type(exc).__name__})",flush=True)
+            time.sleep(.55)
+        if limited:break
+        additions=[]
+        for p in list(candidates.values()):
+            if attempted>=180 or len(additions)>=6 or len(good)+len(additions)>=24:break
+            if any(p["url"]==x.get("url") for x in prior+additions if isinstance(x,dict)):continue
+            attempted+=1
+            try: v=fingerprint_photo(p)
+            except RuntimeError:limited=True;break
+            time.sleep(.45)
+            if v and valid_fingerprint(v) and not any(duplicate(v,x) for x in good+additions):additions.append(v)
+        # Never replace a whole category with a tiny refresh. Retain every existing
+        # record (the app independently enforces semantic relevance/licensing).
+        if additions:
+            merged=prior+additions
+            data=json.dumps({"topic":topic,"photos":merged,"updated_at":dt.datetime.now(dt.timezone.utc).isoformat()}).encode()
             req=urllib.request.Request(base+"?on_conflict=topic",data=data,headers=headers,method="POST")
             with urllib.request.urlopen(req,timeout=20):pass
-        total+=len(photos)
-        print(f"{topic}: {len(photos)} verified photos",flush=True)
-    print(f"Catalog: {total} verified photographs",flush=True)
-    if total<30:raise RuntimeError("Photo catalog did not populate; previous catalog retained")
+            existing[topic]=merged;total_added+=len(additions)
+        print(f"{topic}: {len(good)} existing relevant, {len(additions)} added, {len(candidates)} candidates",flush=True)
+        if limited or attempted>=180:break
+    counts={t:sum(1 for p in existing.get(t,[]) if isinstance(p,dict) and valid_fingerprint(p) and relevant(t,p)) for t in QUERIES}
+    print(f"Catalog refresh: {total_added} new unique photographs, {sum(counts.values())} relevant verified photographs across {sum(n>0 for n in counts.values())}/{len(counts)} topics; {attempted} downloads attempted; rate limited={limited}",flush=True)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+            out.write("## Licensed activity photo catalog\n\n"+f"New verified photos: {total_added}; total relevant verified photos: {sum(counts.values())}; topics covered: {sum(n>0 for n in counts.values())}/{len(counts)}; rate limited: {limited}. Existing records preserved.\n\n"+"| Activity | Relevant verified photos |\n|---|---:|\n"+"".join(f"| {t} | {n} |\n" for t,n in counts.items()))
+    # Low coverage is visible in the summary, not a misleading all-or-nothing error.
+    if not total_added and not sum(counts.values()):raise RuntimeError("No relevant verified photos available; prior catalog retained")
 if __name__=="__main__":main()
