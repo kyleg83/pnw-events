@@ -28,7 +28,7 @@ async function validSignature(raw:string,header:string){
 }
 async function webhook(req:Request){
  const raw=await req.text();if(!await validSignature(raw,req.headers.get('stripe-signature')||''))return response({error:'Invalid signature'},400);
- const e=JSON.parse(raw);if(Boolean(e.livemode)!==stripeKey().startsWith('sk_live_'))return response({error:'Mode mismatch'},400);
+ const e=JSON.parse(raw);if(Boolean(e.livemode)!==/^(?:sk|rk)_live_/.test(stripeKey()))return response({error:'Mode mismatch'},400);
  const obj=e.data?.object;let id='';
  if(['customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'].includes(e.type))id=obj?.id;
  else if(e.type==='checkout.session.completed')id=obj?.subscription;
