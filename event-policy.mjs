@@ -85,9 +85,9 @@ function eventExpired(e,now=new Date(),localOverride=''){
 function eventDescription(e){return String(e.desc||e.description||'').replace(/\s*\[PNW_END:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\]/g,'').trim();}
 function eventLinkKind(value){
  try{
- const u=new URL(value);if(!/^https?:$/.test(u.protocol)||u.username||u.password)return 'none';
+ const u=new URL(value);if(u.protocol==='webcal:')return 'calendar';if(!/^https?:$/.test(u.protocol)||u.username||u.password)return 'none';
  const path=u.pathname.toLowerCase().replace(/\/+$/,'');
- if(/\.ics$|(?:^|\/)ical(?:endar)?(?:[./]|$)|calendar-feed|\/feed$|\/rss(?:\.xml)?$/.test(path)||[...u.searchParams.keys()].some(k=>/^(?:ical|ics|feed|format)$/i.test(k)&&/ical|ics|calendar|rss|^1$/i.test(u.searchParams.get(k))))return 'calendar';
+ if(/\.(?:ics|ical|ifb|rss|xml)$|(?:^|\/)ical(?:endar)?(?:[._/-]|$)|calendar[-_/](?:feed|subscribe|subscription|export)|\/feed(?:\/|$)|\/rss(?:\/|$)/.test(path)||[...u.searchParams.keys()].some(k=>/^(?:ical|ics|feed|format)$/i.test(k)&&/ical|ics|calendar|rss|^1$/i.test(u.searchParams.get(k))))return 'calendar';
  if(/(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|(^|\.)duckduckgo\.com$|(^|\.)search\.yahoo\.com$/.test(u.hostname)&&(/search|\/url$/.test(path)||u.searchParams.has('q')))return 'search';
  if(/\.(?:jpe?g|png|gif|webp|pdf|zip)$/i.test(path))return 'none';
  if([...u.searchParams.keys()].some(k=>/^(?:eventid|event_id|eid|event|event_id|showid|programid|performanceid)$/i.test(k)&&u.searchParams.get(k)))return 'direct';
@@ -96,12 +96,19 @@ function eventLinkKind(value){
  return 'direct';
  }catch{return 'none';}
 }
+function unwrapEventLink(value){
+ try{const u=new URL(String(value||'').replace(/&amp;/gi,'&'));
+ if(/(^|\.)google\.[a-z.]+$/.test(u.hostname)&&u.pathname==='/url'){
+ const target=u.searchParams.get('url')||u.searchParams.get('q');if(target&&/^https?:\/\//i.test(target))return target;
+ }
+ return u.href;}catch{return '';}
+}
 function eventOfficialUrl(e){
- const original=String(e.url||'');
+ const original=unwrapEventLink(e.url);
  if(eventLinkKind(original)==='direct')return original;
- const candidates=eventDescription(e).match(/https?:\/\/[^\s<>"'\])]+/gi)||[];
- for(const raw of candidates){const v=raw.replace(/[.,;]+$/,'');if(eventLinkKind(v)!=='direct')continue;
-   try{const a=new URL(v),b=original?new URL(original):null;if((b&&a.hostname.replace(/^www\./,'')===b.hostname.replace(/^www\./,''))||/\/(?:events?|programs?|shows?|performances?|tickets?)\//i.test(a.pathname))return v;}catch{}
+ const candidates=eventDescription(e).replace(/&amp;/gi,'&').match(/https?:\/\/[^\s<>"'\])]+/gi)||[];
+ for(const raw of candidates){const v=unwrapEventLink(raw.replace(/[.,;]+$/,''));if(eventLinkKind(v)!=='direct')continue;
+   try{const a=new URL(v),b=original?new URL(original):null;if(/\/(?:events?|programs?|shows?|performances?|tickets?|details?)\//i.test(a.pathname)||[...a.searchParams.keys()].some(k=>/^(?:eventid|event_id|eid|showid|programid)$/i.test(k)))return v;}catch{}
  }
  return '';
 }
@@ -115,6 +122,9 @@ function publisherPhotoMatches(e,topic){
  const image=String(e.image||e.image_url||'');if(!image)return false;
  try{const u=new URL(image),label=decodeURIComponent(u.pathname).replace(/[-_+.\/]/g,' ');
  if(/\b(?:logo|banner|placeholder|default|favicon|sprite|avatar|generic|social share)\b/i.test(label))return false;
+ const m=e.imageVisual||e.image_visual,proof=m?.publisher;
+ const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ if(m?.url===image&&!m.unavailable&&proof?.date===String(e.event_date||e.date||'')&&normalize(proof.title)===normalize(e.title)&&eventLinkKind(proof.page)==='direct'&&unwrapEventLink(proof.source)===unwrapEventLink(e.url))return true;
  if(activityPhotoMatches(topic,label))return true;
  const words=String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(x=>x.length>=5&&!['event','their','there','school','library','community','annual','program'].includes(x));
  return words.length>=2&&words.filter(x=>label.toLowerCase().includes(x)).length>=2;

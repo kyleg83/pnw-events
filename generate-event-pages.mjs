@@ -47,11 +47,46 @@ let photos={};
 try{
  const q=new URL(api+'/rest/v1/app_photo_catalog');q.search=new URLSearchParams({select:'topic,photos'});
  const res=await fetch(q,{headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(12000)});
- if(res.ok)for(const row of await res.json())if(Array.isArray(row.photos))photos[row.topic]=row.photos.filter(p=>url(p.url)&&url(p.page)&&/^(?:CC BY(?:-SA)? [1-4]\.\d|CC0|Public domain)/i.test(p.license||'')&&!/^Representative /i.test(p.title||'')&&activityPhotoMatches(row.topic,(p.title||'')+' '+(p.description||'')));
+ if(res.ok)for(const row of await res.json())if(Array.isArray(row.photos))photos[row.topic]=row.photos.filter(p=>url(p.url)&&url(p.page)&&/^(?:CC BY(?:-SA)? [1-4]\.\d|CC0|Public domain)/i.test(p.license||'')&&/^[0-9a-f]{16}$/i.test(p.hash||'')&&/^[0-9a-f]{384}$/i.test(p.rgb||'')&&!/^Representative /i.test(p.title||'')&&activityPhotoMatches(row.topic,(p.title||'')+' '+(p.description||'')));
 }catch{console.warn('Photo catalog unavailable; publishing without unverified fallback images.');}
 const directLinks=new Map();
 for(const [k,group] of grouped)directLinks.set(k,group.map(eventOfficialUrl).find(Boolean)||'');
-// Bounded, rotating free link checks; other links remain source-supplied, not claimed verified.
+// Recover individual links from publisher calendars that expose structured Event entries.
+ // Exact title + calendar date, same publisher origin, unique match; never synthesize a URL.
+ const unresolved=new Map();
+ for(const [k,group] of grouped){
+  if(directLinks.get(k))continue;
+  const r=group[0],u=url(r.url);if(eventLinkKind(u)!=='publisher')continue;
+  try{const x=new URL(u);if(x.protocol!=='https:'||!x.hostname.includes('.')||/^\d|^\[|\.local$|\.internal$|\.localhost$/i.test(x.hostname))continue;
+   if(!unresolved.has(u))unresolved.set(u,[]);unresolved.get(u).push([k,r]);
+  }catch{}
+ }
+ function* listingEvents(value){
+  if(Array.isArray(value)){for(const item of value)yield* listingEvents(item);}
+  else if(value&&typeof value==='object'){
+   if([value['@type']].flat().some(t=>typeof t==='string'&&/(?:^|[\/#])\w*Event$/i.test(t)))yield value;
+   for(const key of ['@graph','mainEntity','itemListElement','item','subEvent'])if(value[key])yield* listingEvents(value[key]);
+  }
+ }
+ let recovered=0;
+ const priority=[...unresolved.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,24);
+ for(let off=0;off<priority.length;off+=4)await Promise.allSettled(priority.slice(off,off+4).map(async ([page,entries])=>{
+  const response=await fetch(page,{redirect:'error',signal:AbortSignal.timeout(7000),headers:{'User-Agent':'PNWEventsLinkCheck/1.0','Accept':'text/html'}});
+  if(!response.ok||!response.headers.get('content-type')?.includes('html')||Number(response.headers.get('content-length')||0)>1500000)return;
+  const reader=response.body.getReader();let size=0,markup='',decoder=new TextDecoder();
+  try{while(true){const {done,value}=await reader.read();if(done){markup+=decoder.decode();break}size+=value.length;if(size>1500000){await reader.cancel();return}markup+=decoder.decode(value,{stream:true});}}finally{reader.releaseLock();}
+  const items=[];
+  for(const m of markup.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
+   try{for(const ev of listingEvents(JSON.parse(m[1]))){
+    if(typeof ev.startDate!=='string'||typeof ev.url!=='string'||!ev.name)continue;
+    const target=new URL(ev.url,page);if(target.origin!==new URL(page).origin||target.href===page||eventLinkKind(target.href)!=='direct')continue;
+    items.push({title:norm(ev.name),date:ev.startDate.slice(0,10),url:target.href});
+   }}catch{}
+  }
+  for(const [k,r] of entries){const candidates=[...new Set(items.filter(i=>i.title===norm(r.title)&&i.date===r.event_date).map(i=>i.url))];if(candidates.length===1){directLinks.set(k,candidates[0]);recovered++;}}
+ }));
+ console.log('Individual publisher links recovered from structured listings: '+recovered);
+ // Bounded, rotating free link checks; other links remain source-supplied, not claimed verified.
 const checkable=[...new Set([...directLinks.values()].filter(Boolean))];
 const badLinks=new Set(),redirected=new Map();
 const safeHost=u=>u.protocol==='https:'&&u.hostname.includes('.')&&!/^\d|^\[|\.local$|\.internal$|\.localhost$/i.test(u.hostname);
