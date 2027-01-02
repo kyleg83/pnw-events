@@ -1,3 +1,4 @@
+import {eventOfficialUrl} from '../event-policy.mjs';
 // scripts/sync-events.mjs
 import { createHash } from "node:crypto";
 import { fetchExpandedEvents } from "./expanded-events.mjs";
@@ -315,6 +316,11 @@ function strictCity(location, towns) {
   const sorted=[...towns].sort((a,b)=>b.length-a.length);
   return sorted.find(t=>new RegExp('(?:^|[^a-z])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z])','i').test(location)) || '';
 }
+function regionalEndMarker(e) {
+  if (!e?.date) return '';
+  const t=e.time==='All Day'?'00:00':e.time;
+  return /^\d{4}-\d{2}-\d{2}$/.test(e.date)&&/^\d{2}:\d{2}$/.test(t||'')?' [PNW_END:'+e.date+'T'+t+']':'';
+}
 function sourceRow(source, event) {
   const town = event.town || strictCity(event.location || '', source.cities) || (source.cities.length===1?source.cities[0]:'');
   // County-wide listing with no known venue: do not assign an arbitrary city.
@@ -326,7 +332,7 @@ function sourceRow(source, event) {
     region:source.country==='CA'?'BC':'US',event_date:event.date,time:event.time||'Check link',
     category,who:/teen/i.test(event.title)?'Teens':/kid|storytime|lego|youth/i.test(event.title)?'Family':'All Ages',
     frequency:'one-time',price:0,drive_min:town==='Lynden'?5:25,match_score:90,source:source.name,source_group:group,
-    social_platform:'',url:event.url||source.website,image_url:/^https?:\/\//i.test(event.image||'')?event.image:'',description:cleanText([event.location,event.description].filter(Boolean).join('. ')).slice(0,220),
+    social_platform:'',url:event.url||source.website,image_url:/^https?:\/\//i.test(event.image||'')?event.image:'',description:cleanText([event.location,event.description].filter(Boolean).join('. ')).slice(0,220)+regionalEndMarker(event.end),
     _venue:event.location||''};
 }
 function googleTemplateDate(s,region='US') {
@@ -341,7 +347,7 @@ function parseRegionalSource(source,payload) {
     for(const x of payload.upcoming) {
       if(typeof x.startDate!=='number'||!x.id||!x.title)continue;
       const loc=x.location||{};
-      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate,false,source.country),idDate:localDateTime(x.startDate).date,idTime:localDateTime(x.startDate).time,location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,image:typeof x.assetUrl==='string'?x.assetUrl:typeof x.image?.assetUrl==='string'?x.image.assetUrl:'',description:x.excerpt||''}));
+      rows.push(sourceRow(source,{key:x.id,title:x.title,...localDateTime(x.startDate,false,source.country),end:typeof x.endDate==='number'?localDateTime(x.endDate,false,source.country):null,idDate:localDateTime(x.startDate).date,idTime:localDateTime(x.startDate).time,location:[loc.addressTitle,loc.addressLine1,loc.addressLine2,loc.addressCountry].filter(Boolean).join(', '),url:new URL(x.fullUrl||source.website,source.website).href,image:typeof x.assetUrl==='string'?x.assetUrl:typeof x.image?.assetUrl==='string'?x.image.assetUrl:'',description:x.excerpt||''}));
     }
   } else if(source.type==='google_calendar_template_html') {
     for(const m of payload.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
@@ -349,7 +355,7 @@ function parseRegionalSource(source,payload) {
       if(!['www.google.com','calendar.google.com'].includes(u.hostname)||!u.pathname.includes('/calendar/event')||u.searchParams.get('action')?.toUpperCase()!=='TEMPLATE')continue;
       const title=u.searchParams.get('text'),location=u.searchParams.get('location')||'';
       const rawDate=(u.searchParams.get('dates')||'').split('/')[0]; const dt=googleTemplateDate(rawDate,source.country), old=googleTemplateDate(rawDate);
-      rows.push(sourceRow(source,{title,location,...dt,idDate:old.date,idTime:old.time,url:source.website,description:u.searchParams.get('details')||''}));
+      rows.push(sourceRow(source,{title,location,...dt,end:googleTemplateDate((u.searchParams.get('dates')||'').split('/')[1],source.country),idDate:old.date,idTime:old.time,url:source.website,description:u.searchParams.get('details')||''}));
     }
   } else if(source.type==='fairgrounds_table') {
     const months=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -394,7 +400,7 @@ async function fetchRegionalEvents() {
   }));
   return results.flat();
 }
-function normalizeIdentity(v) { return String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim(); }
+function normalizeIdentity(v) { return String(v||'').replace(/\s*\[PNW_END:[^\]]+\]/g,'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim(); }
 function eventBase(r) { return [normalizeIdentity(r.title),normalizeIdentity(r.town),r.event_date].join('|'); }
 function knownTime(v) {
   const s=String(v||'');
@@ -504,7 +510,7 @@ function recurringFallbackEvents(actual, today=todayISO()) {
         return hay.includes(venue)||hay.includes(address)||venueWords.every(w=>hay.includes(w));
       });
       if(matching)continue;
-      const row=sourceRow({id:f.id,name:f.venue,country:'US',region:'Whatcom County',cities:[f.city],category:'Nightlife',website:f.sourceUrl},{key:f.id,title:f.title,date,time:f.startTime,location:f.venue+', '+f.address,url:f.sourceUrl,description:'Weekly event, published through '+f.until});
+      const row=sourceRow({id:f.id,name:f.venue,country:'US',region:'Whatcom County',cities:[f.city],category:'Nightlife',website:f.sourceUrl},{key:f.id,title:f.title,date,time:f.startTime,end:f.endTime?{date,time:f.endTime}:null,location:f.venue+', '+f.address,url:f.sourceUrl,description:'Weekly event, published through '+f.until});
       if(row)out.push(row);
     }
   }
@@ -588,6 +594,9 @@ async function fetchOneIcalFeed(feed, today) {
       const dtRaw=get('DTSTART');
       const tzid=block.match(/^DTSTART;[^:\r\n]*TZID="?([^;:"\r\n]+)"?/im)?.[1]||'';
       const dt = icalDateWithZone(dtRaw,feed.region,tzid);
+      const endRaw=get('DTEND'),endZone=block.match(/^DTEND;[^:\r\n]*TZID="?([^;:"\r\n]+)"?/im)?.[1]||tzid;
+      const end=endRaw?icalDateWithZone(endRaw,feed.region,endZone):null;
+      const endMarker=end?.date&&(end.time==='All Day'||/^\d{2}:\d{2}$/.test(end.time))?' [PNW_END:'+end.date+'T'+(end.time==='All Day'?'00:00':end.time)+']':'';
       const priorDt=icalDateWithZone(dtRaw); // retain IDs assigned by v9.2
       // Retain cancellation evidence on exact existing IDs; new cancelled records are skipped by quality gate.
       const cancelled=/^(cancelled|canceled)$/i.test(get('STATUS'));
@@ -598,7 +607,7 @@ async function fetchOneIcalFeed(feed, today) {
       const rawDesc=get('DESCRIPTION')||get('X-ALT-DESC');
       const providedImage=[get('IMAGE'),get('ATTACH'),rawDesc.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i)?.[1]].find(v=>/^https?:\/\//i.test(v||'')&&/\.(?:jpeg|jpg|png|webp|gif)(?:[?#]|$)/i.test(v));
       const desc = stripHtml(rawDesc).slice(0, 220);
-      const url = get('URL') || feed.url;
+      const url = eventOfficialUrl({url:get('URL')||feed.url,description:rawDesc}) || get('URL') || feed.url;
       const uid = get('UID') || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
       const town = feed.regionWide ? strictCity(location,feed.cities) : inferTownFromLocation(`${location} ${title}`, feed.town);
       if (!town) continue;
@@ -623,7 +632,7 @@ async function fetchOneIcalFeed(feed, today) {
         social_platform: '',
         url: /^https?:\/\//i.test(url) ? url : feed.url,
         image_url: providedImage || '',
-        description: location ? `${location}. ${desc}`.slice(0, 220) : desc
+        description: (location ? `${location}. ${desc}`.slice(0, 220) : desc)+endMarker
       });
       if (items.length >= 25) break; // cap per feed so Supabase stays snappy
     }
@@ -694,7 +703,7 @@ async function fetchGoogleEventsViaSerpApi() {
         source: 'Google Events',
         source_group: 'Cities & Tourism',
         social_platform: '',
-        url: ev.link || 'https://www.google.com/search?q=events+in+bellingham+wa',
+        url: eventOfficialUrl({url:ev.link||'',description:ev.description||''}) || ev.link || '',
         image_url: ev.thumbnail || '',
         description: (ev.description || addr || '').slice(0, 220)
       }];
