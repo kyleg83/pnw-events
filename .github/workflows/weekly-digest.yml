@@ -1,0 +1,27 @@
+name: PNW opt-in weekly event email
+on:
+  schedule:
+    - cron: '35 17 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pnw-weekly-digest
+  cancel-in-progress: false
+jobs:
+  digest:
+    if: vars.PNW_DIGEST_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Deliver opt-in digests within verified free quota
+        env:
+          PNW_DIGEST_ENABLED: ${{ vars.PNW_DIGEST_ENABLED }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: node scripts/weekly-digest.mjs

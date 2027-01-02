@@ -32,6 +32,13 @@ jobs:
           mkdir -p _site
           cp index.html CNAME robots.txt sitemap.xml social-preview.jpg _site/
           node generate-event-pages.mjs _site
+      - name: Archive public catalog health snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-health-${{ github.run_id }}
+          path: pnw-catalog-health.json
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

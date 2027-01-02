@@ -1,5 +1,4 @@
 name: Sync PNW Events to Supabase
-
 on:
   schedule:
     # Runs every 6 hours at :17 past the hour (avoids top-of-hour congestion)
@@ -10,11 +9,9 @@ on:
         description: "Sync only the free expanded publisher calendars (no search API calls)"
         type: boolean
         default: false
-
 concurrency:
   group: sync-pnw-events
   cancel-in-progress: false
-
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -24,7 +21,9 @@ jobs:
         with:
           node-version: '24'
       - name: Regression tests (35 communities, quality and duplicate protections)
-        run: node scripts/test-v107.mjs
+        run: |
+          node scripts/test-v107.mjs
+          node scripts/test-v120.mjs
       - name: Fetch Ticketmaster & RSS events and upsert to Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -33,3 +32,11 @@ jobs:
           PNW_EXPANDED_ONLY: ${{ inputs.expanded_only && '1' || '0' }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: node scripts/sync-events.mjs
+      - name: Archive source-health dashboard snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-health-${{ github.run_id }}
+          path: pnw-source-health.json
+          if-no-files-found: ignore
+          retention-days: 7
