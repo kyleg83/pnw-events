@@ -1,5 +1,5 @@
 import {eventActivity,eventNonActivity,eventExpired,eventEnd,eventDescription,eventLinkKind,eventOfficialUrl,activityPhotoMatches,publisherPhotoMatches,eventLocalNow} from './event-policy.mjs';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -72,6 +72,7 @@ for(let i=0;i<sample.length;i+=10)await Promise.allSettled(sample.slice(i,i+10).
 console.log('Publisher checks: '+sample.length+' attempted; '+badLinks.size+' confirmed unavailable or generic redirects.');
 const manifest=Object.create(null), sitemap=[ORIGIN+'/'];
 const indexEntries=[];
+const health=new Map();
 const clock=t=>{
  const s=plain(t),m=s.match(/^(\d{1,2})(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)(?:\s|$|[-–—])/i);
  if(m&&+m[1]>=1&&+m[1]<=12)return [Number(m[1])%12+(m[3][0].toLowerCase()==='p'?12:0),+(m[2]||0)];
@@ -108,6 +109,7 @@ for(const [k,group] of grouped){
   const sourcePhoto=group.find(x=>x.image_visual?.url===x.image_url&&!x.image_visual?.unavailable&&publisherPhotoMatches(x,topic));
   const pool=photos[topic]||[],stock=!sourcePhoto&&pool.length?pool[parseInt(slug.slice(0,8),16)%pool.length]:null;
   const photo=sourcePhoto?url(sourcePhoto.image_url):stock?url(stock.url):'';
+  const source=plain(r.source)||'Unknown publisher',h=health.get(source)||{source,events:0,noImage:0,calendarOnly:0,missingDirect:0,checkedBroken:0};h.events++;if(!photo)h.noImage++;if(!official)h.missingDirect++;if(broken)h.checkedBroken++;if(eventLinkKind(r.url)==='calendar')h.calendarOnly++;health.set(source,h);
   const original=url(r.url), linkKind=eventLinkKind(original);
   const notice=official?'':linkKind==='calendar'?'Calendar listing only — the publisher did not supply an individual event page. The optional calendar feed downloads a calendar file.':broken?'The publisher link was unavailable during the last check.':'The publisher has not supplied an individual event page.';
   const end=eventEnd(r);
@@ -138,3 +140,13 @@ sitemap.push(ORIGIN+'/events/');
 await writeFile(join(DEST,'event-pages.json'),JSON.stringify(manifest));
 await writeFile(join(DEST,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+sitemap.map(x=>'<url><loc>'+e(x)+'</loc></url>').join('\n')+'\n</urlset>\n');
 console.log('Published '+grouped.size+' unique event pages, '+Object.keys(manifest).length+' catalog ID mappings.');
+
+const sourceRows=[...health.values()].sort((a,b)=>b.checkedBroken-a.checkedBroken||b.missingDirect-a.missingDirect||b.noImage-a.noImage||a.source.localeCompare(b.source));
+const totals=sourceRows.reduce((a,r)=>{for(const k of ['events','noImage','calendarOnly','missingDirect','checkedBroken'])a[k]=(a[k]||0)+r[k];return a;},{});
+const diagnosis={generatedAt:new Date().toISOString(),linksAttempted:sample.length,confirmedBrokenLinks:badLinks.size,totals,sources:sourceRows};
+if(process.env.GITHUB_ACTIONS==='true')try{await writeFile('pnw-catalog-health.json',JSON.stringify(diagnosis,null,2))}catch{console.warn('Optional catalog health report could not be saved.')}
+if(process.env.GITHUB_STEP_SUMMARY)try{
+ const safe=v=>String(v).replace(/[|\r\n]/g,' ').replace(/[<>]/g,'');
+ const report=['## Public event catalog health','', 'Unique upcoming events: '+totals.events+' · No relevant photo: '+totals.noImage+' · No direct link: '+totals.missingDirect+' · Calendar-only source: '+totals.calendarOnly,'','Link check sample: '+sample.length+' · Confirmed unavailable: '+badLinks.size+'. Unchecked or temporarily unavailable links are not claimed verified.','', '| Publisher | Events | Missing photo | Missing direct link | Calendar feed | Confirmed broken |','|---|---:|---:|---:|---:|---:|',...sourceRows.map(r=>'| '+[r.source,r.events,r.noImage,r.missingDirect,r.calendarOnly,r.checkedBroken].map(safe).join(' | ')+' |'),'','No user information is included. Publisher health and failed feed checks are in the Sync PNW Events workflow.',''].join('\n');
+ await appendFile(process.env.GITHUB_STEP_SUMMARY,report+'\n');
+}catch{console.warn('Optional catalog health summary could not be written.');}

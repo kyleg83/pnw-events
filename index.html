@@ -84,7 +84,12 @@
 
     #menu-drawer [data-menu-member][hidden],#auth-facebook-btn[hidden]{display:none!important}
     .menu-header{background:linear-gradient(115deg,#0b2239,#163e66);color:white;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}.menu-header h2{font-size:19px;font-weight:750;line-height:1.2;margin:0}.menu-header p{font-size:11px;color:#dbeafe;margin:4px 0 0}.menu-close{width:36px;height:36px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff15;color:#fff;font-size:25px;line-height:1}.menu-body{background:#fff}.menu-section{padding:10px 0;border-bottom:1px solid #e2e8f0}.menu-section:last-child{border:0}.menu-label{padding:6px 10px;color:#64748b;font-size:10px;letter-spacing:.09em}.menu-row{display:flex;gap:12px;align-items:center;justify-content:flex-start;min-height:45px;padding:10px;border-radius:8px;font-size:13px;font-weight:650;text-align:left}.menu-row:hover{background:#f1f5f9}.menu-copy{min-width:0;flex:1;color:#172b44}.menu-row small{font-size:11px;line-height:1.25;color:#64748b;margin-top:2px}.menu-icon{flex-shrink:0;color:#345b81}.menu-chevron{font-size:18px;color:#94a3b8;flex-shrink:0;line-height:1}.menu-switch{appearance:none;width:36px;height:21px;border-radius:20px;background:#cbd5e1;position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}.menu-switch:after{content:"";width:15px;height:15px;position:absolute;top:3px;left:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .15s}.menu-switch:checked{background:#1d4ed8}.menu-switch:checked:after{transform:translateX(15px)}.menu-footer{padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #e2e8f0;background:white}.menu-auth{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:45px;border-radius:9px;background:#163e66;color:white;font-weight:700;font-size:13px}.menu-auth .menu-icon{color:inherit}.menu-auth:hover{background:#0f2d4a}.menu-auth[data-signed-in="true"]{color:#163e66;border:1px solid #cbd5e1;background:#f8fafc}.menu-auth[data-signed-in="true"]:hover{background:#e2e8f0}.menu-row:focus-visible,.menu-close:focus-visible,.menu-auth:focus-visible,.menu-switch:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}.profile-tile{margin-bottom:4px}
-  </style>
+   .pnw-quick{border:1px solid #cbd5e1;background:white;color:#334155;border-radius:999px;font-weight:650;font-size:12px;padding:7px 12px;white-space:nowrap;cursor:pointer}
+ .pnw-quick[aria-pressed="true"]{background:#dbeafe;border-color:#2563eb;color:#1e40af}
+ .pnw-quick:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+ .pnw-card-action{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#1d4ed8;padding:7px 8px;border-radius:8px;border:1px solid #dbeafe;background:white;white-space:nowrap}
+ .pnw-card-action:hover{background:#eff6ff}
+ </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -98,7 +103,7 @@
         <div class="min-w-0">
           <h1 class="text-sm sm:text-xl font-extrabold tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2 leading-tight">
             <span>PNW Events &amp; Activities</span>
-            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v11.9</span>
+            <span class="inline-block text-[9px] font-bold uppercase tracking-wider bg-white/15 text-blue-100 border border-white/25 px-1.5 py-px rounded-full leading-none shrink-0">v12.0</span>
           </h1>
           <p class="text-[10px] sm:text-[11px] text-blue-100/80 leading-snug">Whatcom &bull; Skagit &bull; BC (~90 min north of Lynden)</p>
         </div>
@@ -192,7 +197,7 @@
           <label for="filter-when" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">When are you going?</label>
           <select id="filter-when" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="all">All Upcoming</option>
-            <option value="today">Today</option>
+            <option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="tonight">Tonight</option>
             <option value="weekend">This Weekend</option>
             <option value="week">Next 7 Days</option>
             <option value="month">Next 30 Days</option>
@@ -245,6 +250,17 @@
         </div>
       </div>
 
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-1.5 items-center" role="group" aria-label="Quick filters">
+        <span class="text-xs font-bold text-slate-600 mr-1">Quick filters</span>
+        <button class="pnw-quick" data-quick-date="today" aria-pressed="false">Today</button>
+        <button class="pnw-quick" data-quick-date="tomorrow" aria-pressed="false">Tomorrow</button>
+        <button class="pnw-quick" data-quick-date="weekend" aria-pressed="false">Weekend</button>
+        <button class="pnw-quick" data-quick-date="tonight" aria-pressed="false">Tonight</button>
+        <button class="pnw-quick" data-quick-filter="free" aria-pressed="false">Free admission</button>
+        <button class="pnw-quick" data-quick-filter="family" aria-pressed="false">Family activities</button>
+        <button class="pnw-quick" data-quick-filter="near" aria-pressed="false" title="Estimated from your starting city">Within ~30 min</button>
+        <button class="text-xs text-blue-700 font-semibold px-2 py-1" id="quick-clear" type="button">Clear</button>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
         <div class="flex-1 min-w-0 w-full sm:min-w-[260px]">
           <label for="search-input" class="block text-xs font-bold text-slate-700 mb-1.5">Search events &amp; places</label>
@@ -295,7 +311,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-center text-[11px] text-slate-500 space-y-1.5">
-    <p>PNW Events &amp; Activities v11.9 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
+    <p>PNW Events &amp; Activities v12.0 &bull; Tap any event card image to open its official page &bull; Sign in to sync preferences across devices</p>
     <p class="flex items-center justify-center gap-3">
       <a href="#privacy" data-legal-open="privacy" class="font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">Privacy Policy</a>
       <span class="text-slate-300">|</span>
@@ -313,7 +329,7 @@
 <button id="menu-profile-btn" data-menu-member class="profile-tile" type="button"><span class="profile-avatar"><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="min-w-0 flex-1"><strong id="menu-profile-name" class="text-sm block truncate">Your profile</strong><small id="menu-profile-city" class="text-xs text-slate-500 block truncate">Set your starting location</small></span><span class="menu-chevron" aria-hidden="true">›</span></button>
 <div class="menu-section" data-menu-member><p class="menu-label">Explore</p><button id="menu-feeds-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/></svg><span class="menu-copy">Preferences<small>Towns, interests &amp; sources</small></span><span class="menu-chevron" aria-hidden="true">›</span></button><label class="menu-row cursor-pointer"><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M6 10v10h12V10M10 20v-5h4v5"/></svg><span class="menu-copy">School Break Mode<small>Family activities</small></span><input id="school-break-toggle" type="checkbox" role="switch" class="menu-switch" /></label><button type="button" class="menu-row" data-pref-open="advanced"><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span class="menu-copy">Display settings<small>Calendar notices &amp; categories</small></span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-scan-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8A8 8 0 1 0 20 16M20 4v5h-5"/></svg><span class="menu-copy">Refresh events</span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-submit-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/></svg><span class="menu-copy">Submit community event</span><span class="menu-chevron" aria-hidden="true">›</span></button></div>
 <div class="menu-section" data-menu-member><p class="menu-label">My plans</p><button id="menu-saved-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span class="menu-copy">Saved events</span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-add-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4m-3 6v5m-2.5-2.5h5"/></svg><span class="menu-copy">Add private event</span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-notes-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="menu-copy">Personal notes</span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-share-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg><span class="menu-copy">Copy saved plans</span><span class="menu-chevron" aria-hidden="true">›</span></button></div>
-<div class="menu-section"><p class="menu-label">Account &amp; help</p><div data-menu-member><button id="menu-account-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span class="menu-copy">Account &amp; sync<small>Membership, email &amp; sync</small></span><span class="menu-chevron" aria-hidden="true">›</span></button></div><button id="menu-tour-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9a2 2 0 1 1 3 2c-1 1-1 1-1 3m0 3h.01"/></svg><span class="menu-copy">App tour<small>Learn how the app works</small></span><span class="menu-chevron" aria-hidden="true">›</span></button></div>
+<div class="menu-section"><p class="menu-label">Account &amp; help</p><div data-menu-member><button id="menu-digest-btn" class="menu-row" type="button"><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="menu-copy">Weekly event email<small>Optional personalized digest</small></span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-recommendations-btn" class="menu-row" type="button"><span class="menu-copy">Recommendation settings<small>Manage device-only activity history</small></span><span class="menu-chevron" aria-hidden="true">›</span></button><button id="menu-account-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span class="menu-copy">Account &amp; sync<small>Membership, email &amp; sync</small></span><span class="menu-chevron" aria-hidden="true">›</span></button></div><button id="menu-tour-btn" type="button" class="menu-row" ><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9a2 2 0 1 1 3 2c-1 1-1 1-1 3m0 3h.01"/></svg><span class="menu-copy">App tour<small>Learn how the app works</small></span><span class="menu-chevron" aria-hidden="true">›</span></button></div>
 </div><div class="menu-footer"><button id="menu-auth-btn" type="button" class="menu-auth"><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m11-9h6v18h-6"/></svg><span id="menu-auth-label">Sign In / Join Free</span></button></div>
 </aside>
 
@@ -407,6 +423,21 @@
       </div>
     </div>
   </div>
+  <div id="digest-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="digest-title"><div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div class="flex items-center justify-between"><h2 id="digest-title" class="font-extrabold text-slate-900">Weekly event email</h2><button data-close-modal="digest-modal" aria-label="Close" class="text-xl text-slate-500">×</button></div>
+    <p class="text-sm text-slate-600">Receive a short list of upcoming events matching your saved towns, interests and sources. Optional, at most once a week, subject to free email capacity. Unsubscribe anytime.</p>
+    <p id="digest-email" class="text-sm font-semibold text-slate-800"></p>
+    <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-3"><input type="checkbox" id="digest-enabled" disabled class="accent-blue-600 w-5 h-5"/><span class="text-sm font-semibold">Send me the weekly event email</span></label>
+    <p id="digest-status" role="status" class="text-xs text-slate-600">Loading preference…</p><button type="button" id="digest-save" disabled class="w-full rounded-xl bg-blue-700 disabled:opacity-40 py-2.5 text-white text-sm font-bold">Save email preference</button>
+  </div></div>
+  <div id="calendar-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="calendar-title"><div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+    <div class="flex justify-between gap-3"><h2 id="calendar-title" class="font-extrabold">Add to calendar</h2><button data-close-modal="calendar-modal" class="text-xl text-slate-500" aria-label="Close">×</button></div>
+    <p id="calendar-event-name" class="font-semibold text-sm"></p><p id="calendar-event-note" class="text-xs text-slate-600"></p>
+    <button id="calendar-google" type="button" class="w-full rounded-xl border border-slate-300 py-2.5 text-sm font-bold text-blue-700">Google Calendar</button>
+    <button id="calendar-ics" type="button" class="w-full rounded-xl bg-blue-700 py-2.5 text-white text-sm font-bold">Apple Calendar / Outlook (.ics)</button>
+    <p class="text-xs text-slate-500">Creates one personal calendar entry; confirm the details with the organizer. This does not add or alter your existing calendar subscriptions.</p>
+  </div></div>
+  <div id="recommend-settings-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="recommend-settings-title"><div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl"><div class="flex justify-between"><h2 id="recommend-settings-title" class="font-extrabold">Recommendation settings</h2><button data-close-modal="recommend-settings-modal" aria-label="Close" class="text-xl text-slate-500">×</button></div><p class="text-sm text-slate-600">Recommendations use your preferences, saved events and starting city. Optionally use a small, device-only record of event categories you open (not addresses or browsing history outside PNW Events).</p><label class="flex items-center gap-3 text-sm font-semibold"><input id="recommend-history" type="checkbox" class="w-5 h-5 accent-blue-600"/> Learn from event details I open</label><button id="recommend-clear" class="text-sm font-bold text-blue-700 underline" type="button">Clear learned interests on this device</button></div></div>
   <!-- Add Custom Event Modal -->
   <div id="add-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
@@ -616,7 +647,7 @@
             <li><strong>Account Information:</strong> When you create an account using Email, Google, or Facebook, we collect your email address, name (if provided by your login provider), and an authentication identifier.</li>
             <li><strong>Saved Preferences &amp; Content:</strong> We store the data you choose to save in our database (hosted by Supabase), including your selected towns/areas, event category sliders, custom RSS/event feeds, starred watchlist events, custom events you add, and personal notes.</li>
             <li><strong>Payment Information (Future Paid Memberships):</strong> When you subscribe to a paid membership, payments are processed securely by <strong>Stripe</strong>. We do not store your full credit card number, CVV, or banking details on our servers. We only store your subscription status (<code>free</code> or <code>pro</code>) and a Stripe customer identifier to manage your access.</li>
-            <li><strong>Technical &amp; Usage Data:</strong> Standard browser storage (<code>localStorage</code>) is used to cache your filters and preferences so the app loads quickly.</li>
+            <li><strong>Technical &amp; Usage Data:</strong> Standard browser storage (<code>localStorage</code>) caches your filters and preferences. If you enable learned interests, recent event-category interactions are saved only on your current device and may be cleared in Recommendation settings. Weekly email is independently opt-in; your verified email address and event preferences are used to deliver the digest through Brevo. You can unsubscribe from the app or each email.</li>
           </ul>
         </section>
         <section class="space-y-2">
@@ -1945,6 +1976,8 @@ function publisherPhotoMatches(e,topic){
       const enabledTowns = {};
       AREA_GROUPS.forEach(g => g.towns.forEach(t => { enabledTowns[t] = true; }));
       return {
+        quickFilters: {free:false,family:false,near:false},
+        learnInterests:false, interestHistory:{},
         filters: { when: 'all', who: 'all', freq: 'all', group: 'none', sort: 'match', search: '', schoolBreak: false, includeNotices: false, strictToday: false },
         minMatch: 0,
         maxEvents: 500,
@@ -1979,6 +2012,8 @@ function publisherPhotoMatches(e,topic){
           ...def,
           ...parsed,
           filters: migrateSearchFilters(def.filters,parsed.filters),
+          quickFilters:{...def.quickFilters,...(parsed.quickFilters||{})},
+          learnInterests:parsed.learnInterests===true,interestHistory:parsed.interestHistory&&typeof parsed.interestHistory==='object'?parsed.interestHistory:{},
           showPlaces: parsed.showPlaces===true,
           categorySliders: { ...def.categorySliders, ...(parsed.categorySliders || {}) },
           enabledTowns: { ...def.enabledTowns, ...(parsed.enabledTowns || {}) },
@@ -2536,6 +2571,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
               ${eventExpired({...ev,region:eventRegion(ev)})?'Past event &bull; ':''}${escapeHtml(eventPlaceLabel(ev))} &bull; ${escapeHtml(eventDateLabel(ev.date))}${ev.time ? ' &bull; ' + escapeHtml(eventTimeLabel(ev)) : ''}
             </p>
             ${driveHtml(ev)}
+            ${eventActions(ev)}
             <div class="flex items-center justify-between pt-1">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(ev.category)}</span>
               ${directionsButton(ev)}
@@ -2637,7 +2673,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const where=ev.venue||eventPlaceLabel(ev);
       const timing=isPlace?'Permanent place · Check opening hours':eventDateLabel(ev.date)+(ev.time?' · '+eventTimeLabel(ev):'');
       const social=!isPlace&&(ev.socialPlatform==='facebook'||ev.socialPlatform==='instagram')?' data-social-id="'+id+'"':'';
-      return '<article class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[160px] space-y-1"><span class="text-[10px] font-bold '+(isPlace?'text-emerald-700':'text-blue-700')+'">'+escapeHtml(isPlace?'Place · '+ev.category:'Event · '+ev.category)+'</span><h3 class="text-sm font-extrabold text-slate-900">'+escapeHtml(ev.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(timing)+'</p><p class="text-xs text-slate-500">'+escapeHtml(where)+'</p>'+driveHtml(ev)+'</div><div class="flex items-center gap-2 flex-wrap">'+(isPlace||eventLinkInfo(ev).url?'<a class="text-xs font-bold underline text-blue-700" href="'+escapeHtml(isPlace?safeUrl(ev.url):eventLinkInfo(ev).url)+'" target="_blank" rel="noopener noreferrer"'+(isPlace||eventLinkInfo(ev).url===ev.url?social:'')+'>'+escapeHtml(isPlace?'Visitor info':eventLinkInfo(ev).label)+'</a>':'<span class="text-xs text-slate-500">Details unavailable</span>')+''+directionsButton(ev)+(isPlace?'':'<button type="button" data-star-id="'+escapeHtml(savedId)+'" aria-label="'+(saved?'Remove from Saved':'Save event')+'" title="'+(saved?'Remove from Saved':'Save event')+'" class="text-xl '+(saved?'text-amber-400':'text-slate-400')+'">&#9733;</button>')+'</div></article>';
+      return '<article class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><div class="flex-1 min-w-[160px] space-y-1"><span class="text-[10px] font-bold '+(isPlace?'text-emerald-700':'text-blue-700')+'">'+escapeHtml(isPlace?'Place · '+ev.category:'Event · '+ev.category)+'</span><h3 class="text-sm font-extrabold text-slate-900">'+escapeHtml(ev.title)+'</h3><p class="text-xs text-slate-600">'+escapeHtml(timing)+'</p><p class="text-xs text-slate-500">'+escapeHtml(where)+'</p>'+driveHtml(ev)+'</div><div class="flex items-center gap-2 flex-wrap">'+(isPlace||eventLinkInfo(ev).url?'<a class="text-xs font-bold underline text-blue-700" href="'+escapeHtml(isPlace?safeUrl(ev.url):eventLinkInfo(ev).url)+'" target="_blank" rel="noopener noreferrer"'+(isPlace||eventLinkInfo(ev).url===ev.url?social:'')+'>'+escapeHtml(isPlace?'Visitor info':eventLinkInfo(ev).label)+'</a>':'<span class="text-xs text-slate-500">Details unavailable</span>')+''+directionsButton(ev)+(isPlace?'':'<button type="button" data-star-id="'+escapeHtml(savedId)+'" aria-label="'+(saved?'Remove from Saved':'Save event')+'" title="'+(saved?'Remove from Saved':'Save event')+'" class="text-xl '+(saved?'text-amber-400':'text-slate-400')+'">&#9733;</button>')+(isPlace?'':eventActions(ev))+'</div></article>';
     }
     function renderMapList(){
       const body=document.getElementById('map-results'),select=document.getElementById('map-town');
@@ -2829,6 +2865,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         if (ev.id.startsWith('evt-')) return false; // legacy samples are not verified live events
         const region=eventRegion(ev),today=localNow[region].slice(0,10);
         if (!ev.date || eventExpired(ev,now,localNow[region]) || eventNonActivity(ev)) return false;
+        if(!pnwQuickMatch(ev,{...state.quickFilters,tonight:state.filters.when==='tonight'},today,state.quickFilters.near?driveEstimate(ev):null))return false;
         if(townScope){if(ev.town!==townScope)return false;}
         else if(ev.town&&(state.enabledTowns[ev.town]===false||(!allTownsEnabled&&!allKnownTowns.includes(ev.town))))return false;
         const reason=ev.qualityReason||qualityReason(ev);
@@ -2865,12 +2902,14 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         if (state.filters.when !== 'all' && ev.date) {
           const evDate = new Date(`${ev.date}T00:00:00Z`);
           const diffDays = Math.round((evDate - new Date(today+'T00:00:00Z')) / 86400000);
-          if (state.filters.when === 'today' && ev.date !== today) return false;
+          if (['today','tonight'].includes(state.filters.when) && ev.date !== today) return false;
+          if (state.filters.when === 'tomorrow' && diffDays!==1) return false;
           if (state.filters.when === 'week' && (diffDays < 0 || diffDays > 7)) return false;
           if (state.filters.when === 'month' && (diffDays < 0 || diffDays > 30)) return false;
           if (state.filters.when === 'weekend') {
             const dow = evDate.getUTCDay();
-            if (diffDays < 0 || diffDays > 7 || (dow !== 0 && dow !== 5 && dow !== 6)) return false;
+            const currentDow=new Date(today+'T12:00:00Z').getUTCDay(),untilSunday=currentDow===0?0:7-currentDow;
+            if (diffDays < 0 || diffDays > untilSunday || (dow !== 0 && dow !== 5 && dow !== 6)) return false;
           }
         }
 
@@ -2879,7 +2918,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const all=getAllEvents();
       let list=dedupeDisplay(all.filter(e=>eligible(e,false)));
       dailyFallback={available:0,used:false,town:townScope};
-      const onlyCityAndToday=!!townScope&&state.filters.when==='today'&&state.filters.who==='all'&&state.filters.freq==='all'&&!search.terms.length&&!state.filters.schoolBreak;
+      const onlyCityAndToday=!!townScope&&state.filters.when==='today'&&state.filters.who==='all'&&state.filters.freq==='all'&&!search.terms.length&&!state.filters.schoolBreak&&!Object.values(state.quickFilters).some(Boolean);
       if(!list.length&&onlyCityAndToday){
         const available=dedupeDisplay(all.filter(e=>eligible(e,true)));
         dailyFallback.available=available.length;
@@ -2903,6 +2942,120 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       return cap >= 500 ? list : list.slice(0, cap);
     }
 
+    // Pure shared discovery/calendar utilities. No external services or tracking.
+function pnwStartTime(time){
+ const raw=String(time||'').trim(), range=raw.match(/^(\d{1,2}(?::\d{2})?)\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*(am|pm)\b/i);
+ const m=(range?range[1]+' '+range[2]:raw).match(/^(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/i);
+ if(!m||(!m[2]&&!m[3])||+m[1]>23||+m[2]>59)return '';
+ let h=+m[1];if(m[3]){if(h<1||h>12)return '';h=h%12+(m[3][0].toLowerCase()==='p'?12:0);}
+ return String(h).padStart(2,'0')+':'+(m[2]||'00');
+}
+function pnwAddDays(date,days){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function pnwConfirmedFree(ev){
+ const s=[ev.title,ev.desc||ev.description].join(' ');
+ return Number(ev.price)===0&&!/\b(?:not free|no free admission|free with (?:paid|purchase)|free for members only|free parking|free refreshments)\b/i.test(s)&&(/\b(?:free admission|free to attend|no admission (?:charge|fee)|admission is free|free event|free entry|no cost to attend|at no cost)\b/i.test(s)||/^free\s/i.test(ev.title||'')||/\bprice:\s*free\b/i.test(s));
+}
+function pnwFamilyFriendly(ev){
+ const text=[ev.title,ev.desc||ev.description,ev.category].join(' ');
+ return !/\b(?:18\+|19\+|21\+|adults only|adult only|adult-only|no children)\b/i.test(text)&&(ev.who==='Family'||ev.category==='Family'||/\b(?:family|families|children|kids|storytime|all ages)\b/i.test(text));
+}
+function pnwQuickMatch(ev,quick,today,drive){
+ if(quick.free&&!pnwConfirmedFree(ev))return false;
+ if(quick.family&&!pnwFamilyFriendly(ev))return false;
+ if(quick.near&&(drive==null||drive>30))return false;
+ if(quick.tonight&&(ev.date!==today||!pnwStartTime(ev.time)||pnwStartTime(ev.time)<'17:00'))return false;
+ return true;
+}
+function pnwCalendarData(ev,region,end,link){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'')||ev.frequency==='permanent')return null;
+ const start=pnwStartTime(ev.time),date=ev.date, tz=region==='BC'?'America/Phoenix':'America/Los_Angeles';
+ const stamp=(d,t)=>d.replaceAll('-','')+'T'+t.replace(':','')+'00';
+ // Unknown times are explicitly date-only; never invent an exact start/end.
+ // Separate timed entries without a published ending time omit DTEND.
+ const allDay=!start,explicitEnd=end&&end>date+'T'+(start||'00:00')?end:'';
+ const description=[ev.desc||ev.description||'',!start?'Time not published — confirm with organizer.':!explicitEnd?'End time not published — confirm with organizer.':'',link].filter(Boolean).join('\n').replace(/\s*\[PNW_END:[^\]]+\]/g,'');
+ return {title:ev.title||'Event',location:[ev.venue||ev.venueLocation||ev.venue_location,ev.town,region==='BC'?'BC, Canada':'WA, USA'].filter(Boolean).join(', '),description,allDay,tz,start:allDay?date.replaceAll('-',''):stamp(date,start),end:allDay?(explicitEnd&&explicitEnd.slice(11)==='00:00'?explicitEnd.slice(0,10):pnwAddDays(date,1)).replaceAll('-',''):explicitEnd?stamp(explicitEnd.slice(0,10),explicitEnd.slice(11)):''};
+}
+function pnwCalendarText(d,id,now=new Date()){
+ const esc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+ const fold=s=>{let a='',line='',size=0;for(const c of s){const n=new TextEncoder().encode(c).length;if(size+n>73){a+=line+'\r\n';line=' ';size=1;}line+=c;size+=n;}return a+line;};
+ const utcStamp=value=>{if(d.allDay)return value;const m=value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/);if(!m)return value;const local=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]);let t=local;for(let i=0;i<3;i++){const f=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:d.tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));const wall=Date.UTC(+f.year,+f.month-1,+f.day,+f.hour,+f.minute,+f.second);t+=local-wall;}return new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');};
+ const dt=d.allDay?';VALUE=DATE:':':';
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PNW Events//Calendar Export//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+esc(String(id).replace(/[^a-zA-Z0-9_-]/g,'-'))+'@pnwevents.app','DTSTAMP:'+now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART'+dt+utcStamp(d.start),...(d.end?['DTEND'+dt+utcStamp(d.end)]:[]),'SUMMARY:'+esc(d.title),'LOCATION:'+esc(d.location),'DESCRIPTION:'+esc(d.description),'END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+}
+function pnwGoogleCalendar(d){
+ const q=new URLSearchParams({action:'TEMPLATE',text:d.title,dates:d.start+'/'+(d.end||d.start),details:d.description,location:d.location,ctz:d.tz});
+ return 'https://calendar.google.com/calendar/render?'+q;
+}
+
+    function updateQuickButtons(){
+      document.querySelectorAll('[data-quick-date]').forEach(b=>b.setAttribute('aria-pressed',String(state.filters.when===b.dataset.quickDate)));
+      document.querySelectorAll('[data-quick-filter]').forEach(b=>b.setAttribute('aria-pressed',String(!!state.quickFilters[b.dataset.quickFilter])));
+    }
+    function eventActions(ev){
+      const id=escapeHtml(ev.id),cal=ev.frequency!=='permanent'&&/^\d{4}-\d{2}-\d{2}$/.test(ev.date||'');
+      const share=publicEventPath(ev)||eventLinkInfo(ev).url;
+      return '<div class="flex flex-wrap items-center gap-1.5">'+(share?'<button type="button" class="pnw-card-action" data-share-event="'+id+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3m-6 7 6 3"/></svg>Share</button>':'')+(cal?'<button type="button" class="pnw-card-action" data-calendar-event="'+id+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4m-4 5v7m-3.5-3.5h7"/></svg>Calendar</button>':'')+'</div>';
+    }
+    function eventShareUrl(ev){const p=publicEventPath(ev);return p?new URL(p,location.origin).href:eventOfficialUrl(ev);}
+    async function shareIndividualEvent(ev){
+      const url=eventShareUrl(ev)||eventLinkInfo(ev).url;if(!url)return showToast('No shareable publisher link is available.');
+      const data={title:ev.title,text:ev.title+' · '+eventDateLabel(ev.date)+' · '+eventPlaceLabel(ev),url:new URL(url,location.origin).href};
+      if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e?.name==='AbortError')return;}}
+      await copyTextToClipboard(data.text+'\n'+data.url);
+    }
+    let selectedCalendar=null;
+    function openEventCalendar(ev){
+      selectedCalendar=pnwCalendarData(ev,eventRegion(ev),eventEnd(ev),eventShareUrl(ev));if(!selectedCalendar)return;
+      document.getElementById('calendar-event-name').textContent=ev.title;
+      document.getElementById('calendar-event-note').textContent=eventDateLabel(ev.date)+' · '+(eventTimeLabel(ev)||'Time not published')+(selectedCalendar.allDay&&!/^all day$/i.test(ev.time||'')?' · Date-only entry; confirm time.':!selectedCalendar.end?' · End time not provided.':'');
+      selectedCalendar.id=ev.id;openModal('calendar-modal');
+    }
+    function trackEventInterest(ev){
+      if(!currentUser||!state.learnInterests||!ev?.category)return;
+      const map=state.interestHistory;const key=String(ev.category).slice(0,60),v=map[key]||{};
+      const now=Date.now();if(now-Number(v.last||0)<120000)return;
+      map[key]={count:Math.min(12,Math.max(0,Number(v.count)||0)+1),last:now};
+      for(const k of Object.keys(map))if(now-Number(map[k]?.last||0)>90*86400000)delete map[k];
+      cacheState();
+    }
+    async function openDigestPreference(){
+      if(!requireAuth('Sign in to manage your weekly event emails.'))return;
+      const owner=currentUser.id, box=document.getElementById('digest-enabled'),save=document.getElementById('digest-save'),status=document.getElementById('digest-status');
+      document.getElementById('digest-confirm')?.remove();closeAllOverlays();openModal('digest-modal');box.disabled=true;save.disabled=true;box.checked=false;status.textContent='Loading preference…';document.getElementById('digest-email').textContent=currentUser.email||'';
+      try{const {data,error}=await supabaseClient.from('pnw_digest_preferences').select('enabled').eq('user_id',owner).maybeSingle();if(error)throw error;if(currentUser?.id!==owner)return;box.checked=data?.enabled===true;box.disabled=false;save.disabled=false;status.textContent='Delivery begins once the free email service is enabled.';}catch{status.textContent='Email preference service is not available yet. Your existing account is unaffected.';}
+    }
+    async function saveDigestPreference(){
+      if(!requireAuth('Sign in to manage email preferences.'))return;
+      const box=document.getElementById('digest-enabled'),btn=document.getElementById('digest-save'),status=document.getElementById('digest-status');if(box.disabled)return;
+      btn.disabled=true;const owner=currentUser.id;
+      try{const {error}=await supabaseClient.rpc('pnw_set_digest',{opted_in:box.checked});if(error)throw error;if(currentUser?.id===owner)status.textContent=box.checked?'Subscribed. You can switch this off anytime.':'Unsubscribed. No future weekly event emails.';}catch{status.textContent='Could not save this preference. Please try again.';}finally{btn.disabled=false;}
+    }
+    function digestUnsubscribe(){
+      const token=location.hash.match(/^#digest-unsubscribe=([a-f0-9-]{36})$/i)?.[1];if(!token||!supabaseClient)return;
+      const box=document.getElementById('digest-enabled'),btn=document.getElementById('digest-save'),status=document.getElementById('digest-status');
+      closeAllOverlays();openModal('digest-modal');box.checked=false;box.disabled=true;btn.disabled=true;document.getElementById('digest-email').textContent='Email unsubscribe';status.textContent='Confirm below to stop receiving weekly event emails.';let confirm=document.createElement('button');confirm.type='button';confirm.className='w-full rounded-xl bg-blue-700 py-2.5 text-white text-sm font-bold';confirm.textContent='Confirm unsubscribe';
+      confirm.addEventListener('click',async()=>{confirm.disabled=true;try{const {error}=await supabaseClient.rpc('pnw_unsubscribe_digest',{token});if(error)throw error;status.textContent='Weekly email unsubscribed.';confirm.remove();history.replaceState(null,'',location.pathname+location.search);}catch{status.textContent='Could not unsubscribe. Please retry or contact support@pnwevents.app.';confirm.disabled=false;}});
+      const prior=document.getElementById('digest-confirm');if(prior)prior.remove();confirm.id='digest-confirm';status.after(confirm);
+    }
+    function bindV12(){
+      document.querySelectorAll('[data-quick-date],[data-quick-filter]').forEach(b=>b.addEventListener('click',()=>{
+        if(!requireAuth('Sign in free to customize discovery filters.'))return;
+        if(b.dataset.quickDate){const v=b.dataset.quickDate;state.filters.when=state.filters.when===v?'all':v;}
+        else{const k=b.dataset.quickFilter;if(k==='near'&&!state.quickFilters.near&&!profileSettings.city){showToast('Choose a starting city to estimate driving time.');openProfile(false);return;}state.quickFilters[k]=!state.quickFilters[k];}
+        eventPage=0;saveState();renderEvents();
+      }));
+      document.getElementById('quick-clear').addEventListener('click',()=>{if(!requireAuth('Sign in to change filters.'))return;state.quickFilters={free:false,family:false,near:false};state.filters.when='all';eventPage=0;saveState();renderEvents();});
+      document.getElementById('menu-digest-btn').addEventListener('click',openDigestPreference);
+      document.getElementById('digest-save').addEventListener('click',saveDigestPreference);
+      document.getElementById('menu-recommendations-btn').addEventListener('click',()=>{if(!requireAuth('Sign in to manage recommendations.'))return;closeAllOverlays();document.getElementById('recommend-history').checked=state.learnInterests;openModal('recommend-settings-modal');});
+      document.getElementById('recommend-history').addEventListener('change',e=>{state.learnInterests=e.target.checked;if(!state.learnInterests)state.interestHistory={};cacheState();renderEvents();});
+      document.getElementById('recommend-clear').addEventListener('click',()=>{state.interestHistory={};cacheState();renderEvents();showToast('Learned interests cleared.');});
+      document.getElementById('calendar-google').addEventListener('click',()=>{if(selectedCalendar)window.open(pnwGoogleCalendar(selectedCalendar),'_blank','noopener,noreferrer');});
+      document.getElementById('calendar-ics').addEventListener('click',()=>{if(!selectedCalendar)return;const url=URL.createObjectURL(new Blob([pnwCalendarText(selectedCalendar,selectedCalendar.id)],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='pnw-event.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});
+      document.addEventListener('click',e=>{const b=e.target.closest('[data-share-event],[data-calendar-event]');if(!b)return;e.preventDefault();if(!requireAuth('Sign in free to use sharing and calendars.'))return;const ev=getAllEvents().find(x=>x.id===(b.dataset.shareEvent||b.dataset.calendarEvent));if(!ev)return;if(b.dataset.shareEvent)shareIndividualEvent(ev);else openEventCalendar(ev);});
+      window.addEventListener('hashchange',digestUnsubscribe);digestUnsubscribe();
+    }
     // Local-only recommendations over the existing filtered and deduplicated event set.
     // No network requests, new personal data, database writes or paid ranking service.
     function recommendedEvents(items,limit=8){
@@ -2928,6 +3081,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
         const reasons=[];
         // A category is a top interest only if the member has actually differentiated weights.
         let score=Math.max(0,cat)*0.24;
+        const learned=state.learnInterests?state.interestHistory[ev.category]:null;if(learned&&Date.now()-Number(learned.last)<90*86400000&&learned.count){score+=Math.min(10,learned.count*1.5);reasons.push('Similar to event details you opened');}
         if(top>low&&cat===top)reasons.push('Matches a top interest');
         if(savedCats.has(ev.category)){
           score+=Math.min(22,12+savedCats.get(ev.category)*2);
@@ -2956,7 +3110,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
       const picks=recommendedEvents(items);
       const reasons=new Map(picks.map(r=>[r.ev.id,r.reasons]));
       const cards=assignEventHeaders(picks.map(r=>r.ev));
-      container.innerHTML='<section class="space-y-3" aria-label="Personalized recommendations"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold text-slate-900">Recommended for You</h2><p class="text-xs text-slate-600">Based on your current filters, interests, saved events and starting city. No extra tracking.</p></div><button type="button" data-all-event-cards class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-blue-700">See all events</button></div>'+
+      container.innerHTML='<section class="space-y-3" aria-label="Personalized recommendations"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold text-slate-900">Recommended for You</h2><p class="text-xs text-slate-600">Based on your filters, interests, saved events, starting city and optional device-only activity history.</p></div><button type="button" data-all-event-cards class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-blue-700">See all events</button></div>'+
         (cards.length?'<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">'+cards.map(ev=>buildCardHtml(ev,reasons.get(ev.id))).join('')+'</div>':'<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No suggested activities match your current filters. Switch to Cards to see all matching listings, or change your filters.</div>')+'</section>';
     }
 
@@ -2964,7 +3118,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     function buildCardHtml(ev,recommendationReasons=[]) {
       const savedId = savedAliasId(ev);
       const saved = state.watchlist.includes(savedId);
-      const priceLabel = ev.price > 0 ? `${ev.price}` : /^Price: Check publisher./i.test(ev.desc||'') ? 'Check price' : 'Free';
+      const priceLabel = ev.price > 0 ? `${ev.price}` : pnwConfirmedFree(ev) ? 'Free' : 'Check price';
       const info=eventLinkInfo(ev), targetUrl=info.url;
       const desc = escapeHtml(formatTwoSentenceDescription(ev));
       const title = escapeHtml(ev.title);
@@ -2975,7 +3129,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
 
       return `
         <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
-          <${targetUrl?'a':'div'} ${targetUrl?'href="'+escapeHtml(targetUrl)+'" target="_blank" rel="noopener noreferrer"':''} ${socialAttr} class="relative block ${ev.headerPhoto?'h-40 sm:h-44 bg-slate-200':'h-14 bg-slate-700'} overflow-hidden group ${targetUrl?'cursor-pointer':''}">
+          <${targetUrl?'a':'div'} ${targetUrl?'href="'+escapeHtml(targetUrl)+'" target="_blank" rel="noopener noreferrer"':''} ${socialAttr} data-engagement-id="${id}" class="relative block ${ev.headerPhoto?'h-40 sm:h-44 bg-slate-200':'h-14 bg-slate-700'} overflow-hidden group ${targetUrl?'cursor-pointer':''}">
             ${renderEventHeader(ev)}
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
             <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-bold shadow-sm">${escapeHtml(ev.category)}</span>
@@ -2995,9 +3149,9 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
             ${info.note?'<p class="text-[11px] text-slate-500">'+escapeHtml(info.note)+'</p>':''}
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
               <div class="min-w-0 space-y-1"><span class="block truncate">${escapeHtml(ev.source || 'Local Feed')}</span><span data-photo-credit>${creditHtml(ev.headerPhoto)}</span></div>
-              ${publicEventLink(ev)}
               ${directionsButton(ev)}
             </div>
+            ${eventActions(ev)}
           </div>
         </article>
       `;
@@ -3006,6 +3160,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     function renderEvents() {
       const container = document.getElementById('events-container');
       const items = getFilteredEvents();
+      updateQuickButtons();document.getElementById('filter-when').value=state.filters.when;
       document.getElementById('places-toggle').checked=state.showPlaces===true;
       document.getElementById('map-kind-control').hidden=!state.showPlaces;
       document.getElementById('map-kind').value=state.showPlaces?discoveryKind:'events';
@@ -3404,6 +3559,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
     // Bind UI Listeners (using event delegation for dynamic lists)
     function init() {
       bindNewFeatures();
+      bindV12();
         // Legal subpage links & Back buttons
       document.addEventListener('click', e => {
         const openLink = e.target.closest('[data-legal-open]');
@@ -3448,6 +3604,7 @@ const title=String(e.title||'').trim(), group=e.source_group||e.sourceGroup||'',
           requireAuth('');
           return;
         }
+        const engagement=e.target.closest('a[data-engagement-id]');if(engagement&&currentUser)trackEventInterest(getAllEvents().find(x=>x.id===engagement.dataset.engagementId));
         const starBtn = e.target.closest('[data-star-id]');
         if (starBtn && !requireAuth('Sign in free to save events to your watchlist.')) return;
         const cardLink = e.target.closest('a[href]');
