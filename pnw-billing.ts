@@ -71,7 +71,7 @@ Deno.serve(async req=>{
   const priceId=env(plan==='monthly'?'STRIPE_MONTHLY_PRICE_ID':'STRIPE_ANNUAL_PRICE_ID');
   if(!priceId||!env('STRIPE_WEBHOOK_SECRET'))return response({error:'Billing not configured'},503);
   const price=await stripe('prices/'+eq(priceId));
-  if(!price.active||price.currency!=='usd'||price.unit_amount!==(plan==='monthly'?495:5000)||price.recurring?.interval!==(plan==='monthly'?'month':'year')||price.recurring?.interval_count!==1)return response({error:'Price mismatch'},503);
+  if(!price.active||price.currency!=='usd'||price.unit_amount!==(plan==='monthly'?595:6000)||price.recurring?.interval!==(plan==='monthly'?'month':'year')||price.recurring?.interval_count!==1)return response({error:'Price mismatch'},503);
   if(!customer){
    const c=await stripe('customers',{email:user.email,'metadata[pnw_user_id]':user.id},'pnw-customer-'+user.id);
    await db('pnw_billing_customers','POST',{user_id:user.id,stripe_customer_id:c.id},'resolution=ignore-duplicates,return=minimal');
