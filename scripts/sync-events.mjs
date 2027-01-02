@@ -1,4 +1,4 @@
-import {eventOfficialUrl} from '../event-policy.mjs';
+import {eventOfficialUrl,eventLinkKind} from '../event-policy.mjs';
 // scripts/sync-events.mjs
 import { createHash } from "node:crypto";
 import { fetchExpandedEvents } from "./expanded-events.mjs";
@@ -447,7 +447,7 @@ async function existingUpcomingEvents() {
   const out=[];const pageSize=1000;
   const base=SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/events';
   for(let offset=0;;offset+=pageSize) {
-    const q=new URLSearchParams({select:'external_id,title,town,event_date,time,url,source,description,venue_location',event_date:'gte.'+todayISO(),order:'external_id.asc',limit:String(pageSize),offset:String(offset)});
+    const q=new URLSearchParams({select:'external_id,title,town,event_date,time,url,image_url,source,description,venue_location',event_date:'gte.'+todayISO(),order:'external_id.asc',limit:String(pageSize),offset:String(offset)});
     const res=await fetch(base+'?'+q,{headers:{apikey:SUPABASE_SECRET_KEY,Authorization:'Bearer '+SUPABASE_SECRET_KEY},signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw Error('Cannot verify existing events before sync (HTTP '+res.status+'); no events written');
     const rows=await res.json();if(!Array.isArray(rows))throw Error('Invalid existing event response');
@@ -477,7 +477,7 @@ function dedupeEvents(rows,existing=[]) {
     // Do not insert bad new records; retain exact existing ID for reversible status updates.
     if(qualityReason(row)&&!byId.has(row.external_id))continue;
     const exactExisting=byId.get(row.external_id);
-    if(exactExisting){kept.set(row.external_id,row);add(row);track(row);if(row._uid)uids.set([row._uid,row.event_date,knownTime(row.time)].join('|'),row.external_id);continue;}
+    if(exactExisting){if(eventLinkKind(row.url)!=="direct"&&eventLinkKind(exactExisting.url)==="direct")row.url=exactExisting.url;if(!row.image_url&&exactExisting.image_url)row.image_url=exactExisting.image_url;kept.set(row.external_id,row);add(row);track(row);if(row._uid)uids.set([row._uid,row.event_date,knownTime(row.time)].join('|'),row.external_id);continue;}
     if(kept.has(row.external_id)){kept.set(row.external_id,row);continue;}
     const uidKey=row._uid?[row._uid,row.event_date,knownTime(row.time)].join('|'):'';
     if(uidKey&&uids.has(uidKey))continue;
@@ -605,9 +605,10 @@ async function fetchOneIcalFeed(feed, today) {
       if (!title || !dt.date || dt.date < todayISO(feed.region)) continue;
       const location = get('LOCATION');
       const rawDesc=get('DESCRIPTION')||get('X-ALT-DESC');
+      const linkDescription=[get('DESCRIPTION'),get('X-ALT-DESC')].filter(Boolean).join(' ');
       const providedImage=[get('IMAGE'),get('ATTACH'),rawDesc.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i)?.[1]].find(v=>/^https?:\/\//i.test(v||'')&&/\.(?:jpeg|jpg|png|webp|gif)(?:[?#]|$)/i.test(v));
       const desc = stripHtml(rawDesc).slice(0, 220);
-      const url = eventOfficialUrl({url:get('URL')||feed.url,description:rawDesc}) || get('URL') || feed.url;
+      const url = eventOfficialUrl({url:get('URL')||feed.url,description:linkDescription}) || get('URL') || feed.url;
       const uid = get('UID') || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
       const town = feed.regionWide ? strictCity(location,feed.cities) : inferTownFromLocation(`${location} ${title}`, feed.town);
       if (!town) continue;
@@ -703,7 +704,7 @@ async function fetchGoogleEventsViaSerpApi() {
         source: 'Google Events',
         source_group: 'Cities & Tourism',
         social_platform: '',
-        url: eventOfficialUrl({url:ev.link||'',description:ev.description||''}) || ev.link || '',
+        url: eventOfficialUrl({url:ev.link||'',description:ev.description||''}) || (Array.isArray(ev.ticket_info)?ev.ticket_info.map(t=>eventOfficialUrl({url:t.link||''})).find(Boolean):'') || ev.link || '',
         image_url: ev.thumbnail || '',
         description: (ev.description || addr || '').slice(0, 220)
       }];

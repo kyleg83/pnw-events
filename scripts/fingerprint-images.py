@@ -157,7 +157,7 @@ def publisher_candidates(page_html, page_url, title, date):
             start = event.get("startDate")
             if not same_event_title(title, event.get("name")):
                 continue
-            if isinstance(start, str) and re.match(r"^\d{4}-\d\d-\d\d", start) and start[:10] != date:
+            if not isinstance(start, str) or not re.match(r"^\d{4}-\d\d-\d\d", start) or start[:10] != date:
                 continue
             urls.extend(image_candidates(event.get("image")))
     # Page-title match plus an event-specific detail URL; never scrape site's
@@ -191,6 +191,10 @@ def discover_publisher_photo(row):
         for candidate in list(dict.fromkeys(publisher_candidates(markup, final_url, row["title"], row["event_date"])))[:3]:
             record = verify(candidate)
             if not record.get("unavailable"):
+                # Provenance is recorded only if JSON-LD confirms exact title, date and image.
+                parser=EventPageParser();parser.feed(markup)
+                if any(normalized_title(ev.get("name"))==normalized_title(row["title"]) and str(ev.get("startDate") or "")[:10]==row["event_date"] and candidate in [urllib.parse.urljoin(final_url,i) for i in image_candidates(ev.get("image"))] for root in parser.ld for ev in event_nodes(root)):
+                    record["publisher"]={"title":row["title"],"date":row["event_date"],"page":final_url,"source":url}
                 return candidate, record
     except Exception:
         pass
@@ -210,8 +214,11 @@ def main():
     # Enrich a bounded set of upcoming events that lack images, after normal sync.
     # No credentials reach external hosts, and no existing event image is replaced.
     try:
-        missing = db("GET", {"select":"id,title,url,event_date,image_url","event_date":"gte."+earliest,
-            "or":"(image_url.is.null,image_url.eq.)","order":"event_date.asc,id.asc","limit":"200"})
+        missing=[]
+        for offset in range(0,3000,500):
+            batch=db("GET", {"select":"id,title,url,event_date,image_url","event_date":"gte."+earliest,"or":"(image_url.is.null,image_url.eq.)","order":"event_date.asc,id.asc","limit":"500","offset":str(offset)})
+            missing.extend(batch)
+            if len(batch)<500:break
         eligible = [r for r in missing if specific_page(r.get("url") or "")]
         # Directory links, search URLs, and duplicates are not event detail pages.
         counts = {}
@@ -257,12 +264,20 @@ def main():
             pending.append(url)
         else:
             cached += 1
-            if any(r.get("image_visual") != record for r in rows):
-                db("PATCH", {"image_url":"eq."+url,"event_date":"gte."+earliest}, {"image_visual":record})
+            for row in rows:
+                prior=row.get("image_visual") or {}
+                if prior!=record and not fresh(prior,url):
+                    cached_record={k:v for k,v in record.items() if k!="publisher"}
+                    if prior.get("url")==url and prior.get("publisher"):cached_record["publisher"]=prior["publisher"]
+                    db("PATCH", {"id":"eq."+str(row["id"]),"image_url":"eq."+url}, {"image_visual":cached_record})
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for url, record in zip(pending[:MAX_URLS], pool.map(verify,pending[:MAX_URLS])):
             # Exact URL guard prevents assigning stale fingerprints if a feed changes mid-run.
-            db("PATCH", {"image_url":"eq."+url,"event_date":"gte."+earliest}, {"image_visual":record})
+            for row in by_url[url]:
+                prior=row.get("image_visual") or {}
+                updated=dict(record)
+                if prior.get("url")==url and prior.get("publisher") and not record.get("unavailable"):updated["publisher"]=prior["publisher"]
+                db("PATCH", {"id":"eq."+str(row["id"]),"image_url":"eq."+url}, {"image_visual":updated})
             if record.get("unavailable"):
                 unavailable += 1
             else:

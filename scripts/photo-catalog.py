@@ -16,7 +16,7 @@ def commons(query):
         inf=(page.get("imageinfo") or [{}])[0]; meta=inf.get("extmetadata",{}); get=lambda k:clean((meta.get(k) or {}).get("value"))
         license=get("LicenseShortName"); artist=get("Artist")
         if not re.match(r"^(CC BY(?:-SA)? [1-4]\.\d|CC0|Public domain)",license,re.I):continue
-        if inf.get("mime")!="image/jpeg" or not inf.get("width") or not inf.get("height") or inf["width"]<400 or inf["height"]<250 or inf["width"]/inf["height"]<1.1:continue
+        if inf.get("mime")!="image/jpeg" or not inf.get("width") or not inf.get("height") or inf["width"]<400 or inf["height"]<250 or inf["width"]/inf["height"]<0.75:continue
         label=clean(page.get("title","").removeprefix("File:"))
         description=get("ImageDescription")
         if re.search(r'\b(map|logo|poster|diagram|illustration|drawing|screenshot|flag|painting by|scanned|stamp|icon)\b',label,re.I):continue
@@ -59,11 +59,13 @@ def main():
     headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"}
     with urllib.request.urlopen(urllib.request.Request(base+"?select=topic,photos",headers=headers),timeout=20) as res:
         existing={row["topic"]:row.get("photos") or [] for row in json.load(res)}
-    total_added=0;attempted=0;limited=False
+    total_added=0;attempted=0;limited=False;limit=180
     topics=list(QUERIES)
     # Rotate starting point weekly, so a rate-limited week does not always favor sports.
-    shift=(dt.datetime.now(dt.timezone.utc).isocalendar().week*7)%len(topics)
-    for topic in topics[shift:]+topics[:shift]:
+    shift=(int(os.environ.get("GITHUB_RUN_NUMBER","0"))*7+dt.datetime.now(dt.timezone.utc).isocalendar().week*7)%len(topics)
+    rotated=topics[shift:]+topics[:shift]
+    count=lambda t:sum(1 for x in existing.get(t,[]) if isinstance(x,dict) and valid_fingerprint(x) and relevant(t,x))
+    for topic in sorted(rotated,key=count):
         prior=existing.get(topic,[])
         good=[p for p in prior if isinstance(p,dict) and valid_fingerprint(p) and relevant(topic,p)]
         if len(good)>=24:continue
@@ -78,11 +80,11 @@ def main():
             except Exception as exc:print(f"{topic}: Commons query unavailable ({type(exc).__name__})",flush=True)
             time.sleep(.55)
         if limited:break
-        additions=[]
+        additions=[];topic_attempts=0
         for p in list(candidates.values()):
-            if attempted>=180 or len(additions)>=6 or len(good)+len(additions)>=24:break
+            if attempted>=limit or topic_attempts>=10 or len(additions)>=4 or len(good)+len(additions)>=24:break
             if any(p["url"]==x.get("url") for x in prior+additions if isinstance(x,dict)):continue
-            attempted+=1
+            attempted+=1;topic_attempts+=1
             try: v=fingerprint_photo(p)
             except RuntimeError:limited=True;break
             time.sleep(.45)
@@ -96,7 +98,7 @@ def main():
             with urllib.request.urlopen(req,timeout=20):pass
             existing[topic]=merged;total_added+=len(additions)
         print(f"{topic}: {len(good)} existing relevant, {len(additions)} added, {len(candidates)} candidates",flush=True)
-        if limited or attempted>=180:break
+        if limited or attempted>=limit:break
     counts={t:sum(1 for p in existing.get(t,[]) if isinstance(p,dict) and valid_fingerprint(p) and relevant(t,p)) for t in QUERIES}
     print(f"Catalog refresh: {total_added} new unique photographs, {sum(counts.values())} relevant verified photographs across {sum(n>0 for n in counts.values())}/{len(counts)} topics; {attempted} downloads attempted; rate limited={limited}",flush=True)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
